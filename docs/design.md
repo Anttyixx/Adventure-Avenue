@@ -839,10 +839,19 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
 - **Team colors** are player colors: teammates share one (`--pc`), so a team reads as one
   player color everywhere. Seat cards in game setup take their team's color too.
 - **Team chip** (`teamChip` in `names.ts`, `.team-chip`, color `--tc`): a pill, 1.5px border in
-  `--tc` over a 22% tint, bold 11px white text. On seat cards in game setup it is a button
-  ("Red team", 2px border, brightens on hover, presses in) that moves the player to the next team;
-  it sits in the foot before the seat tag (on phones it replaces the seat tag). On player cards it
-  is the first item of the tags row and says "with Milo" or "Solo".
+  `--tc` over a 22% tint, bold 11px white text. On team cards in game setup it is the team's name
+  ("Red team"; for the host a button, 2px border, brightens on hover, presses in, that recolors
+  the team). On player cards it is the first item of the tags row and says "with Milo" or "Solo".
+- **Team card** (`teamCards` / `memberRow` in `ui/start.ts`, `.su-team`): the teams game setup's
+  players column has one card per team instead of seat cards: a `.pcard` with the team color
+  (`--pc`) on its 5px left edge, a 55% border and a 30% gradient tint. Head: the team chip left,
+  "2 / 2" (muted bold 11px) right. Rows (`.su-member`, min 40px, 8px radius, a 16% dark inset):
+  the character (28 x 42, gold pencil when it can change), name (Lilita 15px) over the seat tag,
+  the Ready chip or level chip (min 62px), then 20px round icon buttons: switch team ⇄ (light,
+  brighter on hover) and remove × (red on hover); a row without remove keeps a 20px gap so chips
+  line up (likewise without switch). A team of one adds a dashed "Open spot" row. The column is 272px wide in teams mode
+  (200px on phones, where rows slim to 30px and the seat tag hides). Rows carry `data-key`, so
+  `morphSide` slides a player into their new team's card.
 - **New game pop-up** (`pickMode` in `ui/menu.ts`, `.mode-pick`): opened by Play on the main
   menu, a pop-up (Cancel in its head) holding a two-column card grid (`.mode-cards`), built like
   the card grid pop-up (5.9): each card has an 86px grass picture of characters on discs in player

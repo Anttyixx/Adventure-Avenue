@@ -4,7 +4,7 @@ import { cpuSeats } from '../src/headless';
 import { allies, bestPlayer, goalWorth, netWorth, teamTarget, teammate } from '../src/rules';
 import { Game } from '../src/engine';
 import { cpuDecide } from '../src/cpu';
-import { newGame, nextTeamColor, teamColors } from '../src/setup';
+import { MAX_PLAYERS, maxSeats, newGame, nextTeamColor, teamColors } from '../src/setup';
 import type { DecisionRequest } from '../src/decisions';
 import { makeGame, TEST_TOWN } from './helpers';
 
@@ -41,6 +41,16 @@ describe('teams mode', () => {
     // A solo player has no teammate and needs the same goal.
     expect(teammate(G, G.players[4])).toBeUndefined();
     expect(G.target).toBe(teamTarget(5000));
+  });
+
+  it('teams mode seats six: three full teams', () => {
+    expect(maxSeats('teams')).toBe(6);
+    expect(maxSeats('normal')).toBe(MAX_PLAYERS);
+    const seats = cpuSeats(6);
+    const G = newGame({ rules: 'standard', target: 5000, roundCap: 0, seats, mode: 'teams', seed: 9 });
+    // With no wishes, players pair up as they come: three teams of two.
+    expect(G.players.map((p) => p.team)).toEqual([0, 0, 1, 1, 2, 2]);
+    expect(new Set(G.players.map((p) => p.color)).size).toBe(3);
   });
 
   it('team colors: at most two per team and three teams', () => {

@@ -4,7 +4,7 @@ import { BOARDS } from './boards/builtin';
 import { buildDeck } from './cards';
 import { rand, shuffle } from './rng';
 import { computeRows, netWorth, shareOffsets, teamTarget } from './rules';
-import type { CpuStyle, GameState, Market, MatchOptions, Player, Square } from './types';
+import type { CpuStyle, GameMode, GameState, Market, MatchOptions, Player, Square } from './types';
 
 /** Player colors: one more than the most players, so players can swap colors in game setup. */
 export const PLAYER_COLORS = ['#e5484d', '#3e7bfa', '#30a46c', '#a855f7', '#f76b15', '#d6409f'];
@@ -175,6 +175,11 @@ export function newGame(opts: MatchOptions): GameState {
 export const TEAM_SIZE = 2;
 export const MAX_TEAMS = 3;
 
+/** The most players in a game: MAX_PLAYERS, or in teams mode three full teams (six). */
+export function maxSeats(mode?: GameMode): number {
+  return mode === 'teams' ? TEAM_SIZE * MAX_TEAMS : MAX_PLAYERS;
+}
+
 /**
  * Teams mode: each seat's team color (an index into PLAYER_COLORS), in seat order. A team is the
  * players sharing a color: at most TEAM_SIZE on one, at most MAX_TEAMS teams. A seat keeps the
@@ -197,7 +202,7 @@ export function teamColors(wants: (number | null | undefined)[], own: (number | 
     const room = [...count].find(([, n]) => n < TEAM_SIZE)?.[0];
     const mine = own[i];
     const fresh = mine != null && !count.has(mine) ? mine : PLAYER_COLORS.findIndex((_, k) => !count.has(k));
-    // (Three full teams would be six players, more than MAX_PLAYERS, so one always has room.)
+    // (Until six players are placed, three teams can't all be full, so one has room.)
     add(i, room ?? fresh);
   });
   return out;

@@ -16358,3 +16358,181 @@ button.team-chip:active {
     transform: none;
   }
 }
+
+/*
+ * Teams mode game setup: one card per team (`teamCards`), edged and tinted in the team's color.
+ * Its head has the team's name chip (the host taps it to change the team's color) and how full it
+ * is; under it a row per player (`memberRow`): character, name over what kind of player, Ready
+ * (or a bot's level), switch team and remove. A team of one has a dashed open spot.
+ */
+.su-team {
+  flex: none;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  padding: 6px 8px 7px;
+  border-color: color-mix(in srgb, var(--pc) 55%, transparent);
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--pc) 30%, transparent), transparent 80%), var(--glass);
+}
+.su-team-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 1px;
+}
+.su-team-count {
+  color: var(--muted);
+  font: 700 11px var(--body);
+}
+.su-member {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 2px 4px 2px 2px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.16);
+}
+.su-member .char-btn {
+  flex: none;
+  width: 28px;
+  height: 42px;
+  margin: -4px 2px;
+  overflow: visible;
+  background: none;
+  border-radius: 6px;
+}
+.su-member .char-btn img {
+  object-fit: contain;
+  object-position: center bottom;
+}
+.su-member .char-btn-tag {
+  display: none;
+}
+/* Players who can change character: the gold pencil, as on seat cards. */
+.su-member button.char-btn::after {
+  content: '✎';
+  position: absolute;
+  right: -7px;
+  bottom: -3px;
+  color: var(--accent);
+  font: 700 13px/1 var(--body);
+  text-shadow:
+    0 0 2px rgba(16, 26, 51, 0.95),
+    0 0 4px rgba(16, 26, 51, 0.8),
+    0 0 8px rgba(255, 209, 102, 0.55);
+  pointer-events: none;
+}
+.su-member-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.su-member-main .pname,
+.su-member-main .su-rename {
+  min-width: 0;
+  font-size: 15px;
+}
+.su-member .seat-tag {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.su-member .seat-ready,
+.su-member .seat-level {
+  flex: none;
+  align-self: center;
+  min-width: 62px;
+  padding: 1px 8px;
+  font-size: 11px;
+  line-height: 16px;
+}
+.su-kick-gap {
+  flex: none;
+  width: 20px;
+}
+/* Team cards are narrower than seat cards (less dead space between the name and the chips). */
+.su-side.teams {
+  width: 272px;
+}
+.su-member .seat-kick,
+.su-switch {
+  position: static;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text);
+  font: 700 12px/20px var(--body);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    transform 0.15s;
+}
+.su-switch:hover {
+  background: rgba(255, 255, 255, 0.28);
+  transform: scale(1.1);
+}
+.su-member .seat-kick:hover {
+  background: var(--bad);
+  color: #fff;
+  transform: scale(1.1);
+}
+.su-member.away {
+  opacity: 0.55;
+}
+/* A team of one: room for a friend or bot to join. */
+.su-member.open {
+  justify-content: center;
+  min-height: 26px;
+  border: 1.5px dashed var(--glass-line);
+  background: none;
+}
+.su-open-spot {
+  color: var(--muted);
+  font: 700 11px var(--body);
+}
+/* Phones: slimmer rows; the kind of player gives way to the name. */
+@media (max-height: 500px) and (min-width: 540px) {
+  .su-team {
+    gap: 2px;
+    padding: 4px 6px 5px;
+  }
+  .su-member {
+    min-height: 30px;
+    gap: 4px;
+  }
+  .su-member .char-btn {
+    width: 20px;
+    height: 30px;
+    margin: -3px 1px;
+  }
+  .su-member .seat-tag {
+    display: none;
+  }
+  .su-member-main .pname,
+  .su-member-main .su-rename {
+    font-size: 13px;
+  }
+  .su-member .seat-ready,
+  .su-member .seat-level {
+    min-width: 0;
+    padding: 1px 6px;
+    font-size: 10px;
+  }
+  .su-member.open {
+    min-height: 20px;
+  }
+  .su-side.teams {
+    width: 200px;
+  }
+}

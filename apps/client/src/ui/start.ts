@@ -10,7 +10,7 @@ import {
   K,
   cpuLevelName,
   type CpuLevel,
-  MAX_PLAYERS,
+  maxSeats,
   PLAYER_COLORS,
   seatColors,
   nextTeamColor,
@@ -93,6 +93,7 @@ export type SetupRoom = Pick<
   | 'configure'
   | 'setSettings'
   | 'setStarting'
+  | 'setSeatTeam'
   | 'kick'
   | 'onChange'
   | 'seatConfigs'
@@ -249,6 +250,76 @@ export function seatCard(s: SeatView): HTMLElement {
       ),
     ),
   );
+}
+
+/**
+ * Teams mode: one player in a team card, as a row: their character (tap to change), name and what
+ * kind of player under it, then their Ready chip (or a bot's level), the switch-team button and
+ * remove.
+ */
+function memberRow(s: SeatView): HTMLElement {
+  return h(
+    'div',
+    { class: `su-member ${s.kind} ${s.away ? 'away' : ''}`, 'data-key': s.key, title: s.title ?? null },
+    s.look ? charButton(s.look, 'body', s.pick ?? null) : h('span', { class: 'portrait empty' }, '?'),
+    h(
+      'div',
+      { class: 'su-member-main' },
+      seatNameEl(s),
+      h('span', { class: 'seat-tag' }, s.away ? 'Away' : s.tag),
+    ),
+    s.ready ?? null,
+    s.teamPick
+      ? h(
+          'button',
+          {
+            class: 'su-switch',
+            title: 'Switch team',
+            'aria-label': `Move ${s.name} to another team`,
+            onclick: s.teamPick,
+          },
+          '⇄',
+        )
+      : h('span', { class: 'su-kick-gap', 'aria-hidden': 'true' }),
+    s.remove
+      ? h(
+          'button',
+          { class: 'seat-kick', title: s.remove.label, 'aria-label': s.remove.label, onclick: s.remove.act },
+          '×',
+        )
+      : // Keeps the chips lined up with rows that have a remove button.
+        h('span', { class: 'su-kick-gap', 'aria-hidden': 'true' }),
+  );
+}
+
+/**
+ * Teams mode: the players column as one card per team (seats in seat order, each with its team
+ * color in `team`), the first team at the bottom. A card has the team's name chip (with
+ * `recolor`, a button that gives the team another color) and a row per player; a team of one has
+ * a dashed open spot under its player.
+ */
+export function teamCards(seats: SeatView[], recolor?: ((color: number) => void) | null): HTMLElement[] {
+  const teams: number[] = [];
+  for (const s of seats) if (s.team != null && !teams.includes(s.team)) teams.push(s.team);
+  return teams
+    .map((color) => {
+      const members = seats.filter((s) => s.team === color);
+      return h(
+        'div',
+        { class: 'pcard su-team', style: `--pc:${PLAYER_COLORS[color]}` },
+        h(
+          'div',
+          { class: 'su-team-head' },
+          teamChip(color, `${COLOR_NAMES[color]} team`, recolor ? () => recolor(color) : null),
+          h('span', { class: 'su-team-count' }, `${members.length} / 2`),
+        ),
+        ...members.map(memberRow),
+        members.length < 2
+          ? h('div', { class: 'su-member open' }, h('span', { class: 'su-open-spot' }, 'Open spot'))
+          : null,
+      );
+    })
+    .reverse();
 }
 
 /** A player on the host's device or a bot, in game setup. */
@@ -463,7 +534,7 @@ export function rulesPanel(st: RuleSettings, edit?: (patch: Partial<RuleSettings
             h(
               'p',
               { class: 'su-teams-note' },
-              "Up to 3 teams of 1 or 2: tap a player's team chip to change teams. Teammates roll together, share one goal and stay free at each other's shops.",
+              "Up to 3 teams of 1 or 2: tap ⇄ beside a player to switch their team. Teammates roll together, share one goal and stay free at each other's shops.",
             ),
           )
         : null,
@@ -1245,7 +1316,7 @@ export function setupScreen(
 
   /** Everyone in the game. */
   const total = () => people.length + joined() + bots.length;
-  const room4 = () => total() < MAX_PLAYERS;
+  const room4 = () => total() < maxSeats(st.mode);
   const teamsOn = () => st.mode === 'teams';
   /**
    * Teams mode: every seat's team color, in seat order (the room settles them online, from what
@@ -1293,100 +1364,124 @@ export function setupScreen(
   });
 
   /** A player on this device: the character (tap to change), the name (tap to change), remove and Ready. */
-  const personCard = (x: Spot) =>
-    seatCard({
-      rename: renameOf(x),
-      key: `s${x.id}`,
-      color: cardColor(seatOf(x), colorOf(x)),
-      look: x.look,
-      pick: () => void choose(x),
-      name: x.name,
-      tag: x === people[0] ? 'You · host' : 'On this device',
-      kind: 'human',
-      team: teamOfSeat(seatOf(x)),
-      teamPick: teamPick(x),
-      remove:
-        x === people[0]
-          ? undefined
-          : {
-              label: 'Remove this player',
-              act: () => {
-                people.splice(people.indexOf(x), 1);
-                draw();
-              },
+  const personView = (x: Spot): SeatView => ({
+    rename: renameOf(x),
+    key: `s${x.id}`,
+    color: cardColor(seatOf(x), colorOf(x)),
+    look: x.look,
+    pick: () => void choose(x),
+    name: x.name,
+    tag: x === people[0] ? 'You · host' : 'On this device',
+    kind: 'human',
+    team: teamOfSeat(seatOf(x)),
+    teamPick: teamPick(x),
+    remove:
+      x === people[0]
+        ? undefined
+        : {
+            label: 'Remove this player',
+            act: () => {
+              people.splice(people.indexOf(x), 1);
+              draw();
             },
-      // Each player on this device says they are ready with their own button.
-      ready: h(
-        'button',
-        {
-          class: `seat-ready ${x.ready ? 'on' : ''}`,
-          'aria-pressed': String(x.ready),
-          title: x.ready
-            ? 'Tap if you are not ready after all'
-            : `Tap when you are ready to play${loadSave() ? '. Starting replaces your saved game.' : ''}`,
-          onclick: () => {
-            x.ready = !x.ready;
-            draw();
           },
-        },
-        x.ready ? '✓ Ready' : 'Ready',
-      ),
-    });
-
-  const botCard = (x: Spot) =>
-    seatCard({
-      key: `s${x.id}`,
-      color: cardColor(seatOf(x), colorOf(x)),
-      look: x.look,
-      name: x.name,
-      tag: 'Bot',
-      kind: 'bot',
-      team: teamOfSeat(seatOf(x)),
-      teamPick: teamPick(x),
-      // The difficulty chip sits where a person's Ready chip would be.
-      ready: levelChip(x.level ?? botLevel, () => {
-        x.level = nextLevel(x.level ?? botLevel);
-        botLevel = x.level;
-        writeJSON(OPTS_KEY, { ...readJSON(OPTS_KEY, {}), botLevel });
-        draw();
-      }),
-      remove: {
-        label: 'Remove this bot',
-        act: () => {
-          bots.splice(bots.indexOf(x), 1);
+    // Each player on this device says they are ready with their own button.
+    ready: h(
+      'button',
+      {
+        class: `seat-ready ${x.ready ? 'on' : ''}`,
+        'aria-pressed': String(x.ready),
+        title: x.ready
+          ? 'Tap if you are not ready after all'
+          : `Tap when you are ready to play${loadSave() ? '. Starting replaces your saved game.' : ''}`,
+        onclick: () => {
+          x.ready = !x.ready;
           draw();
         },
       },
+      x.ready ? '✓ Ready' : 'Ready',
+    ),
+  });
+
+  const botView = (x: Spot): SeatView => ({
+    key: `s${x.id}`,
+    color: cardColor(seatOf(x), colorOf(x)),
+    look: x.look,
+    name: x.name,
+    tag: 'Bot',
+    kind: 'bot',
+    team: teamOfSeat(seatOf(x)),
+    teamPick: teamPick(x),
+    // The difficulty chip sits where a person's Ready chip would be.
+    ready: levelChip(x.level ?? botLevel, () => {
+      x.level = nextLevel(x.level ?? botLevel);
+      botLevel = x.level;
+      writeJSON(OPTS_KEY, { ...readJSON(OPTS_KEY, {}), botLevel });
+      draw();
+    }),
+    remove: {
+      label: 'Remove this bot',
+      act: () => {
+        bots.splice(bots.indexOf(x), 1);
+        draw();
+      },
+    },
+  });
+
+  /**
+   * Teams mode: give the whole team of `color` the next color no other team has (the host taps
+   * the team's name chip). Joined players on it move too: the host settles every seat's team.
+   */
+  const recolorTeam = (color: number) => {
+    const teams = teamsNow();
+    const used = new Set(teams.filter((c) => c !== color));
+    const next = PLAYER_COLORS.map((_, k) => (color + 1 + k) % PLAYER_COLORS.length).find(
+      (c) => !used.has(c),
+    );
+    if (next == null) return;
+    teams.forEach((c, i) => {
+      if (c !== color) return;
+      const local = [...people, ...bots].find((x) => seatOf(x) === i);
+      if (local) local.team = next;
+      else room?.setSeatTeam(i, next);
     });
+    draw();
+  };
 
   /** The players column: the add chips (until the game is full), then everyone, newest on top. */
   const playersPanel = () => {
     const seats = [
-      ...people.map((x, i) => ({ key: `s${x.id}`, mine: i === 0, el: personCard(x) })),
+      ...people.map((x, i) => ({ key: `s${x.id}`, mine: i === 0, seat: seatOf(x), view: personView(x) })),
       ...lobbySeatsNow()
         .map((x, i) => ({ x, i }))
         .filter(({ x }) => x.kind === 'remote')
-        .map(({ x, i }) => {
-          const look = x.look ?? null;
-          return {
+        .map(({ x, i }) => ({
+          key: `r:${x.name}`,
+          seat: i,
+          view: {
             key: `r:${x.name}`,
-            el: seatCard({
-              key: `r:${x.name}`,
-              color: cardColor(i, x.color ?? i),
-              look,
-              name: x.name,
-              tag: x.online ? 'Joined online' : 'Away',
-              kind: 'joined',
-              team: teamOfSeat(i),
-              remove: { label: `Remove ${x.name}`, act: () => room?.kick(i) },
-              ready: readyBadge(!!x.ready),
-            }),
-          };
-        }),
-      ...bots.map((x) => ({ key: `s${x.id}`, el: botCard(x) })),
+            color: cardColor(i, x.color ?? i),
+            look: x.look ?? null,
+            name: x.name,
+            tag: x.online ? 'Joined online' : 'Away',
+            kind: 'joined',
+            team: teamOfSeat(i),
+            // The host may move anyone to another team.
+            teamPick: () => room?.setSeatTeam(i, nextTeamColor(teamsNow(), i)),
+            remove: { label: `Remove ${x.name}`, act: () => room?.kick(i) },
+            ready: readyBadge(!!x.ready),
+          } as SeatView,
+        })),
+      ...bots.map((x) => ({ key: `s${x.id}`, seat: seatOf(x), view: botView(x) })),
     ];
+    const cards = teamsOn()
+      ? teamCards(
+          seats.sort((a, b) => a.seat - b.seat).map((x) => x.view),
+          recolorTeam,
+        )
+      : byArrival(seen, seats).map((x) => seatCard(x.view));
     return playersColumn(
-      byArrival(seen, seats).map((x) => x.el),
+      cards,
       null,
       room4()
         ? addChips(
@@ -1415,7 +1510,7 @@ export function setupScreen(
     // Someone joined a full game: they took a bot's seat (checked again once the room has the
     // latest seats).
     const fit = () => {
-      bots.splice(Math.max(0, MAX_PLAYERS - people.length - joined()));
+      bots.splice(Math.max(0, maxSeats(st.mode) - people.length - joined()));
       freeBots();
     };
     // A different board or settings: everyone says Ready again (the room asks joined players).
@@ -1449,6 +1544,8 @@ export function setupScreen(
     // The players column fits its seats, morphing when players come and go.
     morphSide(frame.side, () => {
       clear(frame.side);
+      // Team cards need less width than seat cards.
+      frame.side.classList.toggle('teams', teamsOn());
       frame.side.append(...playersPanel());
       // The status line's new text is part of the column's new size, so set it before measuring.
       checkReady();
@@ -1520,7 +1617,7 @@ export function setupScreen(
       : total() < 2
         ? 'Add a bot, a local player or a friend to play'
         : teamsOn() && new Set(teamsNow()).size < 2
-          ? 'Teams needs at least 2 teams: tap a team chip to change teams'
+          ? "Teams needs at least 2 teams: tap ⇄ to switch a player's team"
           : '';
     statusEl.classList.toggle('go', !waiting.length && !blocked);
     // Too few players is just the next step (add someone), not an error.
@@ -1682,65 +1779,69 @@ export function guestSetup(root: HTMLElement, room: GuestSetupRoom, handlers: Gu
     );
     morphSide(frame.side, () => {
       clear(frame.side);
+      const teams = lobby?.mode === 'teams';
+      frame.side.classList.toggle('teams', teams);
+      const views = lobbyRows(lobby?.seats ?? [], (_, i) => i === room.seat).map(({ x, i, key }) => {
+        const mine = i === room.seat;
+        const bot = x.kind === 'cpu';
+        return {
+          key,
+          view: {
+            key,
+            color: PLAYER_COLORS[x.color ?? i],
+            look: x.look ?? null,
+            pick: mine && !lobby?.resuming ? () => pick(lobby!, i) : null,
+            rename: mine && !lobby?.resuming ? rename(x.name) : undefined,
+            name: x.name,
+            tag: mine
+              ? 'You'
+              : x.kind === 'host'
+                ? 'Host'
+                : bot
+                  ? 'Bot'
+                  : x.kind === 'local'
+                    ? "Host's device"
+                    : 'Joined',
+            kind: bot ? 'bot' : mine ? 'human' : 'joined',
+            team: lobby?.mode === 'teams' ? (x.team ?? i) : undefined,
+            // Teams mode: this player changes their own team with the chip.
+            teamPick:
+              mine && lobby?.mode === 'teams' && !lobby.resuming
+                ? () =>
+                    room.setTeam(
+                      nextTeamColor(
+                        lobby.seats.map((q, k) => q.team ?? k),
+                        i,
+                      ),
+                    )
+                : null,
+            ready: lobby?.resuming
+              ? null
+              : bot
+                ? levelChip(x.level ?? 'normal')
+                : mine
+                  ? h(
+                      'button',
+                      {
+                        class: `seat-ready ${x.ready ? 'on' : ''}`,
+                        'aria-pressed': String(!!x.ready),
+                        title: x.ready
+                          ? 'Tap if you are not ready after all'
+                          : 'Tap when you are ready to play',
+                        onclick: () => room.setReady(!x.ready),
+                      },
+                      x.ready ? '✓ Ready' : 'Ready',
+                    )
+                  : bot
+                    ? null
+                    : readyBadge(!!x.ready),
+          } as SeatView,
+        };
+      });
+      // Teams: one card per team (seats in seat order); otherwise a card per seat, newest on top.
       frame.side.append(
         ...playersColumn(
-          byArrival(
-            seen,
-            lobbyRows(lobby?.seats ?? [], (_, i) => i === room.seat),
-          ).map(({ x, i, key }) => {
-            const mine = i === room.seat;
-            const bot = x.kind === 'cpu';
-            return seatCard({
-              key,
-              color: PLAYER_COLORS[x.color ?? i],
-              look: x.look ?? null,
-              pick: mine && !lobby?.resuming ? () => pick(lobby!, i) : null,
-              rename: mine && !lobby?.resuming ? rename(x.name) : undefined,
-              name: x.name,
-              tag: mine
-                ? 'You'
-                : x.kind === 'host'
-                  ? 'Host'
-                  : bot
-                    ? 'Bot'
-                    : x.kind === 'local'
-                      ? "Host's device"
-                      : 'Joined',
-              kind: bot ? 'bot' : mine ? 'human' : 'joined',
-              team: lobby?.mode === 'teams' ? (x.team ?? i) : undefined,
-              // Teams mode: this player changes their own team with the chip.
-              teamPick:
-                mine && lobby?.mode === 'teams' && !lobby.resuming
-                  ? () =>
-                      room.setTeam(
-                        nextTeamColor(
-                          lobby.seats.map((q, k) => q.team ?? k),
-                          i,
-                        ),
-                      )
-                  : null,
-              ready: lobby?.resuming
-                ? null
-                : bot
-                  ? levelChip(x.level ?? 'normal')
-                  : mine
-                    ? h(
-                        'button',
-                        {
-                          class: `seat-ready ${x.ready ? 'on' : ''}`,
-                          'aria-pressed': String(!!x.ready),
-                          title: x.ready
-                            ? 'Tap if you are not ready after all'
-                            : 'Tap when you are ready to play',
-                          onclick: () => room.setReady(!x.ready),
-                        },
-                        x.ready ? '✓ Ready' : 'Ready',
-                      )
-                    : bot
-                      ? null
-                      : readyBadge(!!x.ready),
-            });
-          }),
+          teams ? teamCards(views.map((v) => v.view)) : byArrival(seen, views).map((v) => seatCard(v.view)),
         ),
       );
     });

@@ -4,7 +4,7 @@
  * player whose connection drops until they come back.
  */
 import {
-  MAX_PLAYERS,
+  maxSeats,
   K,
   PLAYER_COLORS,
   seatColors,
@@ -62,8 +62,6 @@ export interface LocalSeat {
   /** Teams mode: the team color the seat asked for. */
   team?: number;
 }
-
-const MAX_SEATS = MAX_PLAYERS;
 
 const cleanSeatName = cleanName;
 
@@ -268,7 +266,7 @@ export class HostRoom implements GameLink {
       ...locals.slice(1).map((l) => ({ kind: 'local' as const, ...l, online: true, pid: -1 })),
       ...remotes,
       ...bots.map((b) => ({ kind: 'cpu' as const, ...b, online: true, pid: -1 })),
-    ].slice(0, MAX_SEATS);
+    ].slice(0, this.maxSeats());
     this.reseat(seats);
   }
 
@@ -318,6 +316,19 @@ export class HostRoom implements GameLink {
       !taken
     )
       seat.want = color;
+    this.changed();
+  }
+
+  /** How many can play: five, or six in teams mode (three teams of two). */
+  private maxSeats(): number {
+    return maxSeats(this.settings.mode);
+  }
+
+  /** Teams mode: the host moves a seat (any seat) to another team color. */
+  setSeatTeam(i: number, team: number) {
+    const seat = this.seats[i];
+    if (!seat || this.started) return;
+    seat.team = team;
     this.changed();
   }
 
@@ -444,12 +455,13 @@ export class HostRoom implements GameLink {
     // A free seat if there is one (after the players already in, before the bots); otherwise
     // the newcomer takes the last bot's seat.
     const lastBot = this.seats.map((s) => s.kind).lastIndexOf('cpu');
-    if (this.seats.length >= MAX_SEATS && lastBot < 0) {
+    const max = this.maxSeats();
+    if (this.seats.length >= max && lastBot < 0) {
       reply({ t: 'reject', reason: 'This game is full.' });
       return;
     }
     const firstBot = this.seats.findIndex((s) => s.kind === 'cpu' || s.kind === 'open');
-    const others = this.seats.filter((_, k) => this.seats.length < MAX_SEATS || k !== lastBot);
+    const others = this.seats.filter((_, k) => this.seats.length < max || k !== lastBot);
     const at = firstBot < 0 ? others.length : Math.min(firstBot, others.length);
     const name = cleanSeatName(msg.name);
     const seat: Seat = {

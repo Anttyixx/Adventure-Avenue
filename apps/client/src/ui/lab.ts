@@ -21,6 +21,8 @@ import {
   lineBonus,
   linesThrough,
   newGame,
+  maxSeats,
+  teamColors,
   ownedShops,
   ranking,
   investRoom,
@@ -112,7 +114,7 @@ const rnd = (n: number) => Math.floor(Math.random() * n);
  * Controls for UI elements that were just added or changed: they shake once and glow so they
  * are easy to find. Update this list with each change.
  */
-const RECENT = new Set(['Mode picker (after Play)', 'Teams setup', 'Joined teams game (locked setup)']);
+const RECENT = new Set(['Teams setup', 'Joined teams game (locked setup)']);
 
 /**
  * Which board the lab plays on: Town with portal links (square, the default) or Twin Lakes (hex),
@@ -2466,7 +2468,19 @@ export async function openLab(app: HTMLElement, section?: string) {
           get joined() {
             return seats.filter((x) => x.kind === 'remote').length;
           },
-          lobby: () => ({ boardName: '', rules: 'standard', target: 0, roundCap: 0, seats }),
+          // Teams: every seat's team settled from what it asked for, as the real room does.
+          lobby: () => {
+            const teams = teamColors(
+              seats.map((x) => x.team),
+              seats.map((x, i) => x.color ?? i),
+            );
+            const shown = mode === 'teams' ? seats.map((x, i) => ({ ...x, team: teams[i] })) : seats;
+            return { boardName: '', rules: 'standard' as const, target: 0, roundCap: 0, mode, seats: shown };
+          },
+          setSeatTeam(i: number, team: number) {
+            if (seats[i]) seats[i].team = team;
+            listeners.forEach((f) => f());
+          },
           configure(locals: LocalSeat[], bots: LocalSeat[]) {
             seats = [
               ...locals.map((l, i) => ({
@@ -2476,7 +2490,7 @@ export async function openLab(app: HTMLElement, section?: string) {
               })),
               ...remotes,
               ...bots.map((b) => ({ kind: 'cpu' as const, ...b, online: true })),
-            ].slice(0, 5);
+            ].slice(0, maxSeats(mode));
             listeners.forEach((f) => f());
           },
           setSettings: () => {},

@@ -51,7 +51,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       },
     ],
     extras: [
-      "Tap a player's team chip in setup to change their team",
+      'Teams setup shows one card per team; switch teams with ⇄. Up to 6 players',
       "Player cards say who your teammate is; bars show the team's progress",
       'The results name the winning team',
     ],

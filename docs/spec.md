@@ -1317,15 +1317,23 @@ two picture cards: **Normal** ("Everyone for themselves. 2 to 5 players.") and *
 Game setup then opens in that mode, so its screen differs by mode: a teams game is titled "New
 Teams Game" (joined players see "Joined Teams Game"), its settings start with a **Teams** note on
 how teams work, its goal reads "Goal per Player" with the team goal under it, and every seat has
-a team chip. A normal game shows none of these. To change mode, go Back and press Play again. A team is the players who share a **team color**: at most **2 players** on a team and
-at most **3 teams**, so a team may also be one player on their own (2 to 5 players in all). Every
-seat card shows a **team chip** in its team's color ("Red team"), and the whole card takes that
-color. Tapping the chip (players on this device and bots for the host; a joined player taps their
-own) moves the player to the next color that has room: a team with one player, or a new color
-while there are fewer than 3 teams (full teams are skipped). New players join the first team
+a team chip. A normal game shows none of these. To change mode, go Back and press Play again.
+
+A team is the players who share a **team color**: at most **2 players** on a team and at most
+**3 teams**, so a team may also be one player on their own (2 to 6 players in all: teams games
+take a sixth player, normal games stay at 5). The players column shows **one card per team**
+instead of a card per player: the team's color down its edge and across its tint, its name chip
+("Red team") and how full it is ("1 / 2") at the top, then a row per player (character, name over
+what kind of player, Ready or a bot's level, a **switch team** button ⇄ and remove). A team of
+one has a dashed "Open spot" row under its player. Team cards are listed with the host's team at
+the bottom, players within a card in seat order; a player who changes team slides into their new
+card. The switch button (the host has it on every player; a joined player on their own row)
+moves the player to the next color that has room: a team with one player, or a new color while
+there are fewer than 3 teams (full teams are skipped). The host can tap a team's name chip to give
+the whole team the next color no other team has. New players join the first team
 with room, in seat order, or start a new team in their own color. In teams mode the character
-picker offers characters only (the chip sets the color). The game needs at least 2 teams: with
-everyone on one team, setup says "Teams needs at least 2 teams: tap a team chip to change teams".
+picker offers characters only (the team sets the color). The game needs at least 2 teams: with
+everyone on one team, setup says "Teams needs at least 2 teams: tap ⇄ to switch a player's team".
 Joined players see the mode (locked) along with everyone's team. In the game, **teammates share their team's color** everywhere (player cards,
 name plates, owned squares), and each player card shows a chip in that color with "with Milo"
 (their teammate) or "Solo".
