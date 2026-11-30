@@ -105,9 +105,12 @@ function showSetup() {
 function rematchOptions(G: GameState, board?: BoardDef): MatchOptions | null {
   const def = board ?? getBoard(G.boardId);
   if (!def) return null;
+  const teams = G.mode === 'teams';
   return {
     rules: G.rules,
-    target: G.target,
+    // Teams: G.target is the team goal; the setting it came from is K.teamGoal times smaller.
+    target: teams ? Math.round(G.target / K.teamGoal / K.targetStep) * K.targetStep : G.target,
+    ...(teams ? { mode: 'teams' as const } : {}),
     roundCap: G.roundCap,
     plots: G.plots,
     stocks: G.stocks,
@@ -118,6 +121,7 @@ function rematchOptions(G: GameState, board?: BoardDef): MatchOptions | null {
       ch: p.ch,
       color: p.color,
       ...(p.cpu ? { level: p.cpuLevel ?? 'normal' } : {}),
+      ...(p.team != null ? { team: p.team } : {}),
     })),
   };
 }

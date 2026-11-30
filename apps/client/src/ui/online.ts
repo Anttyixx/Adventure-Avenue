@@ -2,7 +2,7 @@
  * Online play helpers: the name a player joins with and the Continue game screen (reopening a saved game so friends can rejoin). Hosting and joining happen
  * in game setup (start.ts): Play opens a room, and players who join see the host's setup.
  */
-import { PLAYER_COLORS } from '@aa/engine';
+import { PLAYER_COLORS, teamTarget } from '@aa/engine';
 import type { HostRoom } from '../net/hostroom';
 import { inviteURL, type LobbySeat } from '../net/protocol';
 import { BUILT_IN, listBoards } from '../boardstore';
@@ -172,7 +172,9 @@ export function resumeLobby(
             'dl',
             { class: 'su-saved-facts' },
             ...fact('Rule Set', standard ? 'Standard' : 'Easy'),
-            ...fact('Winning Goal', fmt(lobby.target)),
+            ...(lobby.mode === 'teams'
+              ? [...fact('Mode', 'Teams'), ...fact('Team Goal', fmt(teamTarget(lobby.target)))]
+              : fact('Winning Goal', fmt(lobby.target))),
             ...(standard
               ? fact('Stocks', (lobby.stocks ?? 'dynamic') === 'dynamic' ? 'Dynamic' : 'Classic')
               : []),

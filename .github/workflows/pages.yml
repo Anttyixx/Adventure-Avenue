@@ -2,12 +2,13 @@
 #   main -> site root      (https://<owner>.github.io/<repo>/)
 #   dev  -> /dev/ preview  (https://<owner>.github.io/<repo>/dev/)
 #   ui-refresh -> /ui-refresh/ preview (a test branch for the UI redesign)
+#   teams -> /teams/ preview (a test branch for Teams mode)
 # GitHub Pages must be set to "Deploy from a branch" -> gh-pages / (root).
 name: Deploy to GitHub Pages
 
 on:
   push:
-    branches: [main, dev, ui-refresh]
+    branches: [main, dev, ui-refresh, teams]
   workflow_dispatch:
 
 permissions:
@@ -51,7 +52,7 @@ jobs:
           cd "$SITE"
           if [ "$BRANCH" = "main" ]; then
             # Replace the live site but keep the preview folders.
-            find . -mindepth 1 -maxdepth 1 ! -name .git ! -name dev ! -name ui-refresh -exec rm -rf {} +
+            find . -mindepth 1 -maxdepth 1 ! -name .git ! -name dev ! -name ui-refresh ! -name teams -exec rm -rf {} +
             cp -r "$SRC"/. .
           else
             # Each preview branch has its own folder, named after the branch.

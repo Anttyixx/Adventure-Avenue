@@ -63,6 +63,19 @@ Whenever a player must choose, the engine calls `await this.ask(request)`, which
   `value`, `suit`, `promote`, `venture`, `auctionBid`, `closed`, `gameOver`, `log`... The state
   is already updated when an event arrives; events exist so the client can animate the change.
 
+**Teams mode** (`G.mode === 'teams'`, four players, `Player.team` 0/1) changes the turn flow
+in one place: in `playTurn`, the first teammate of a pair (`G.order` holds both of one team, then
+both of the other) runs `teamRoll` after their pre-roll: a `teamRoll` event per teammate (the
+second asked with a `teamRoll` decision), then a `teamDice` decision for the round's picker (it
+carries each split's routes for both teammates, `TeamReach`, so the client can light both and
+CPUs can score them) and a `teamDice` event. The teammate's die waits in `Player.teamDie` and is
+used by their own `rollAndMove` (a `roll` event with `team: true`). Everything else asks the
+helpers in `rules.ts`: `allies` / `rivalOwned` (teammates' properties are free, no buyouts),
+`goalWorth` (the team's net worth, for the win check and "can win"), and `bestPlayer` (the
+winner when the game ends without reaching the goal). In normal games these give the same
+answers as before. The client draws the dice over the teammates' heads (`BoardView.teamDice`,
+`secondGlow` for the teammate's squares) and the picker's tray (`ui/teamdice.ts`).
+
 Because the engine only waits on `decide` and `emit`, the same code runs CPU-only simulations
 (`headless.ts`: every seat answered by `cpuDecide`, events dropped), unit tests (scripted
 answers) and real games (answers from the UI or the network).

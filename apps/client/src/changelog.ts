@@ -35,6 +35,28 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-11-30-teams',
+    date: 'Nov 30, 2026',
+    title: 'Teams mode',
+    features: [
+      {
+        tag: 'new',
+        title: 'Teams mode',
+        text: "Pick Teams in game setup to play two against two. Teammates share one goal (both net worths added up) and either of them can win at the bank. Stays at your teammate's shops are free.",
+      },
+      {
+        tag: 'new',
+        title: 'Roll together, choose together',
+        text: 'Each team turn, both teammates roll a die. Then one of you picks which die you take, and your teammate gets the other. Tap a die to see where each of you could go. Who picks switches every round.',
+      },
+    ],
+    extras: [
+      'A Teams line in setup to choose who partners whom',
+      "Team chips on seats and player cards; bars show the team's progress",
+      'The results name the winning team',
+    ],
+  },
+  {
     id: '2026-11-23-log-cards',
     date: 'Nov 23, 2026',
     title: 'Clearer venture cards in the game log',

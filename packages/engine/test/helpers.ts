@@ -6,7 +6,7 @@ import { cpuSeats } from '../src/headless';
 import { fromMap } from '../src/boards/maps';
 import { shareOffsets } from '../src/rules';
 import { newGame } from '../src/setup';
-import type { GameState, RuleSet } from '../src/types';
+import type { GameState, MatchOptions, RuleSet } from '../src/types';
 
 /**
  * The original 44-square Town (12 x 7, 28 properties, 5 vacant plots marked a-h), kept as a
@@ -39,7 +39,12 @@ export const TEST_TOWN = fromMap({
 export type Answerer = (req: DecisionRequest) => unknown;
 
 /** A game whose decisions go to `answer` first (return undefined to fall back to the CPU). */
-export function makeGame(rules: RuleSet = 'standard', answer: Answerer = () => undefined, seed = 7) {
+export function makeGame(
+  rules: RuleSet = 'standard',
+  answer: Answerer = () => undefined,
+  seed = 7,
+  extra: Partial<MatchOptions> = {},
+) {
   const G: GameState = newGame({
     rules,
     target: 5000,
@@ -48,6 +53,7 @@ export function makeGame(rules: RuleSet = 'standard', answer: Answerer = () => u
     seed,
     board: TEST_TOWN,
     plots: 'none',
+    ...extra,
   });
   // Restore the fixture's own prices so rule tests are independent of starting-price policy.
   TEST_TOWN.squares.forEach((s, i) => {

@@ -16,6 +16,7 @@ import {
   isClosed,
   isShopLike,
   maxValue,
+  goalWorth,
   netWorth,
   ranking,
   salary,
@@ -144,9 +145,11 @@ export function playerOverview(G: GameState, p: Player, hooks: OverviewHooks): H
 
   // ---------------------------------------------------------------- progress toward the goal
   // The bar toward the goal; hovering (or tapping) it shows how far along they are.
-  const pct = Math.max(0, Math.min(100, (nw / G.target) * 100));
-  const need = G.target - nw;
-  const tip = goalText(G.target, nw, p.bankrupt);
+  // Teams: progress toward the goal is the team's net worth.
+  const goal = goalWorth(G, p);
+  const pct = Math.max(0, Math.min(100, (goal / G.target) * 100));
+  const need = G.target - goal;
+  const tip = (G.mode === 'teams' ? 'Team: ' : '') + goalText(G.target, goal, p.bankrupt);
   colA.append(
     h(
       'div',

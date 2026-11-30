@@ -834,6 +834,31 @@ Tax Office board labels and tile-info headlines show the active player's actual 
 
 Arcade art uses the same rounded painted style as board props (`arcade-v19/`). Memory cards retain their flip, reels retain their spin/lock feedback, and treasure chests crossfade between closed and open sprites; reduced motion suppresses transitions. Keep wheel numbers and alternating red/blue sectors separate from its gold frame so bets remain accurate. Pin sprites use a fixed cream center and recolored body, preserve tip alignment and bobbing, and freeze the bounce with reduced motion. Preserve the earlier CSS and vector art behind independent rollback flags. Wheel numbers sit at 28% of the wheel diameter from the center, with slightly bold white text, a subtle dark outline, and counter-rotation that keeps them upright during and after a spin. Numbers have no circle or background. The wedge under the pointer glows as the wheel spins; the winning wedge and number stay lit after the spin. Once everyone locks in, reveal each player’s portrait, color and wager inside their chosen bet container for two seconds before spinning. Keep these markers visible during the spin, then update the same markers to their gain or loss after it stops. Player names and original bets remain in accessible labels/tooltips; skipped players are named in the subtitle. There is no separate row of bets under the wheel. Landscape phones use compact markers and a flexible betting panel so up to five wagers on one choice remain readable. At viewport widths of at least 1100px and heights of at least 700px, grow the wheel smoothly from 200px to at most 250px (25% larger); retain the 160px phone wheel. Memory cards reserve an inset text area, split shop effects onto two lines, and use dark, bold live text. On landscape phones, five cards above four centered cards fit two rows without shrinking the labels; the wheel grows to 160px with 14px numbers.
 
+### 5.17t Teams mode: team chip and dice tray
+
+- **Team colors** (a meaning color, like the CPU level colors): Team 1 teal `#2ed3c6`, Team 2
+  coral `#ff8f5a`, set as `--tc` on `.team-chip` (`.t0` / `.t1`). They stay clear of the player
+  colors so a chip reads as a team, not a player.
+- **Team chip** (`teamChip` in `names.ts`, `.team-chip`): a pill, 1.5px border in `--tc` over a
+  16% tint, bold 11px text in `--tc` ("Team 1"). On seat cards in game setup it sits in the foot,
+  before the seat tag (on phones it replaces the seat tag); on player cards it is the first
+  item of the tags row.
+- **Teams line** in the rules panel: the arrow cycler (`cycler`) holding the pairing text
+  ("Rosa & Milo vs Ana & Bo"); the mode itself is a segmented pill (Normal / Teams).
+- **Dice tray** (`ui/teamdice.ts`, inside the action bar as a rich prompt): the question centered
+  above `.team-tray`, two `.team-die` buttons (min 92px wide, inset box, 14px radius, 2px border in
+  the roller's `--pc` at 60%) each holding a 44px HTML die face (`dieFace`, `.die-face`: white,
+  2.5px navy border, 9px radius, pips on a 3 x 3 grid, a red 1 like the board's die), the roller's
+  name in their color and "Yours" / "Milo's" in muted 11px. The selected die is gold (accent
+  border, 12% gold fill, soft gold glow) and lifts 3px; reduced motion drops the lift. The gold
+  **Go** button sits beside the tray.
+- **Board while choosing**: the picker's squares glow with pins in their color (`setChoices`), the
+  teammate's glow with rings but no pins in theirs (`BoardView.secondGlow`).
+- **Dice over heads** (`BoardView.teamDice`): a 44px die tumbles 14px above the spot right of the
+  roller's head (as the normal roll), settles and shrinks to 34px there; a die changing hands arcs
+  70px high over to the other teammate, turning once (`T.teamDieSwap`). Two dice closer than 48px
+  spread 24px apart; a held die next to the player now moving goes left of its holder's head.
+
 ### 5.17c Game setup
 
 Reopened online games keep guests on Continue Game until the host presses Resume; no Ready, rename or character controls are shown there. The host then sends the same saved turn to all connected guests before play starts. Reopened local games designate the first human as host, so Resume is always available.

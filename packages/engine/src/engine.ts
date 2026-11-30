@@ -18,6 +18,12 @@ import type {
 import type { GameEvent, TravelKind } from './events';
 import { randInt, rollDie } from './rng';
 import {
+  allies,
+  bestPlayer,
+  goalWorth,
+  rivalOwned,
+  teamMode,
+  teammate,
   buildingAvailable,
   bumpFactor,
   dynamicStocks,
@@ -153,7 +159,8 @@ export class Game {
     const under = this.logUnder ? G.log.find((l) => l.id === this.logUnder) : undefined;
     const parent = details.action ? undefined : (under ?? (root?.action === 'land' ? root : undefined));
     const id = String((G.logSeq = (G.logSeq ?? 0) + 1));
-    const line: LogLine = { text, color, round: G.round, turn: G.turn, kind, id, ...details };
+    const by = this.current?.id;
+    const line: LogLine = { text, color, round: G.round, turn: G.turn, by, kind, id, ...details };
     if (parent?.id) {
       line.parent = parent.id;
       line.sq ??= parent.sq;
@@ -249,7 +256,18 @@ export class Game {
     if (G.over) return;
 
     this.chain = 0;
-    await this.rollAndMove(p);
+    const mate = teammate(G, p);
+    if (p.teamDie != null) {
+      // Teams: the die handed to this player at the start of the team's turn.
+      const die = p.teamDie;
+      delete p.teamDie;
+      await this.rollAndMove(p, die);
+    } else if (mate && !mate.bankrupt && G.order[G.turn + 1] === mate.id) {
+      // Teams: the first of the pair to move starts the team's turn; both roll a die.
+      const die = await this.teamRoll(p, mate);
+      if (G.over) return;
+      await this.rollAndMove(p, die);
+    } else await this.rollAndMove(p);
     if (G.over) return;
 
     await this.settleDebt(p);
@@ -265,7 +283,7 @@ export class Game {
       G.round++;
       G.hist.push(G.players.map((q) => netWorth(G, q)));
       if (G.roundCap && G.round > G.roundCap) {
-        await this.endGame(ranking(G)[0], 'Round limit reached');
+        await this.endGame(bestPlayer(G) ?? ranking(G)[0], 'Round limit reached');
         return;
       }
       await this.emit({ type: 'roundStart', round: G.round });
@@ -331,15 +349,25 @@ export class Game {
 
   // ---------------------------------------------------------------- movement
 
-  async rollAndMove(p: Player) {
-    const n = rollDie(this.G);
+  /**
+   * Roll and walk. `teamDie`: teams mode, the die this player was handed at the start of the
+   * team's turn, used instead of a new roll.
+   */
+  async rollAndMove(p: Player, teamDie?: number) {
+    const team = teamDie != null;
+    const n = team ? teamDie : rollDie(this.G);
     const bonus = Math.max(0, Math.floor(p.motelMoves ?? 0));
     delete p.motelMoves;
-    await this.emit({ type: 'roll', pid: p.id, value: n, ...(bonus ? { bonus } : {}) });
+    await this.emit({
+      type: 'roll',
+      pid: p.id,
+      value: n,
+      ...(bonus ? { bonus } : {}),
+      ...(team ? { team } : {}),
+    });
+    const did = team ? `moves with the ${n}` : `rolled ${bonus ? n : `a ${n}`}`;
     await this.log(
-      bonus
-        ? `${p.name} rolled ${n} + ${bonus} saved spaces: ${n + bonus} spaces to move.`
-        : `${p.name} rolled a ${n}.`,
+      bonus ? `${p.name} ${did} + ${bonus} saved spaces: ${n + bonus} spaces to move.` : `${p.name} ${did}.`,
       p.id,
       'move',
       [],
@@ -347,6 +375,60 @@ export class Game {
     );
     // The saved spaces walk first, then this roll's die (see motelStop).
     await this.move(p, n + bonus, n);
+  }
+
+  /**
+   * Teams mode, at the start of the team's turn: `p` (moving first) and then `mate` roll a die
+   * each, and the team's picker this round (the first of the pair in odd rounds, the other in
+   * even rounds) chooses which die they take. The teammate's die is kept for their own move
+   * later this turn (`teamDie`); returns `p`'s die.
+   */
+  async teamRoll(p: Player, mate: Player): Promise<number> {
+    const G = this.G;
+    const a = rollDie(G);
+    await this.emit({ type: 'teamRoll', pid: p.id, value: a });
+    await this.log(`${p.name} rolled a ${a}.`, p.id, 'move');
+    await this.ask({ kind: 'teamRoll', pid: mate.id, leader: p.id });
+    const b = rollDie(G);
+    await this.emit({ type: 'teamRoll', pid: mate.id, value: b });
+    await this.log(`${mate.name} rolled a ${b}.`, mate.id, 'move');
+    const picker = G.round % 2 === 1 ? p : mate;
+    const other = picker === p ? mate : p;
+    const dice = [
+      { pid: p.id, value: a },
+      { pid: mate.id, value: b },
+    ];
+    let pick = picker === p ? 0 : 1;
+    if (a !== b) {
+      const reach = [0, 1].map((i) => ({
+        pick: i,
+        moves: [picker, other].map((q) => {
+          const die = dice[q === picker ? i : 1 - i].value;
+          const steps = die + Math.max(0, Math.floor(q.motelMoves ?? 0));
+          return { pid: q.id, die, steps, dests: this.destinations(q, steps) };
+        }),
+      }));
+      const ans = await this.ask({ kind: 'teamDice', pid: picker.id, dice, mate: other.id, reach });
+      if (ans === 0 || ans === 1) pick = ans;
+    }
+    const mine = dice[pick].value;
+    const theirs = dice[1 - pick].value;
+    const held = [
+      { pid: picker.id, value: mine },
+      { pid: other.id, value: theirs },
+    ];
+    await this.emit({ type: 'teamDice', picker: picker.id, dice: held });
+    await this.log(
+      a === b
+        ? `${p.name} and ${mate.name} both move ${a}.`
+        : `${picker.name} took the ${mine}; ${other.name} gets the ${theirs}.`,
+      picker.id,
+      'move',
+      [other.id],
+    );
+    const pDie = picker === p ? mine : theirs;
+    mate.teamDie = picker === p ? theirs : mine;
+    return pDie;
   }
 
   /** Every square the player could stop on after exactly n steps, with the best route to each. */
@@ -481,8 +563,8 @@ export class Game {
       );
     } else if (sq.t === 'bank') await this.bankVisit(p, false);
     else if (sq.t === 'plot' && sq.b === 'checkpoint' && sq.owner >= 0) {
-      // A rival pays the toll; the owner pays nothing, but the toll still goes up.
-      if (sq.owner !== p.id) await this.payToll(p, sq);
+      // A rival pays the toll; the owner (or their teammate) pays nothing, but the toll still goes up.
+      if (rivalOwned(this.G, sq, p)) await this.payToll(p, sq);
       else await this.raiseToll(p, sq);
     }
   }
@@ -492,14 +574,16 @@ export class Game {
     if (left <= 0 || sq.t !== 'plot' || sq.b !== 'motel' || sq.owner < 0) return false;
     const owner = this.G.players[sq.owner];
     if (isClosed(owner)) return false;
-    const fee = sq.owner === p.id ? K.motelFee : squareFee(this.G, sq, p);
+    // Your own motel, or your teammate's, costs only the small check-in fee (paid to the bank).
+    const own = allies(this.G, sq.owner, p);
+    const fee = own ? K.motelFee : squareFee(this.G, sq, p);
     const yes = await this.ask({ kind: 'motelStop', pid: p.id, sq: sq.id, fee, left });
     if (yes !== true) return false;
     p.prev = -1;
     p.motelMoves = left;
     await this.emit({ type: 'land', pid: p.id, sq: sq.id });
     await this.logArrival(p, sq);
-    if (sq.owner === p.id) await this.pay(p, null, fee, 'Motel check-in');
+    if (own) await this.pay(p, null, fee, 'Motel check-in');
     else await this.chargeFee(p, sq, fee);
     await this.log(
       `${p.name} checked in at the motel and saved ${left} spaces for their next roll.`,
@@ -513,7 +597,8 @@ export class Game {
   async raiseToll(p: Player, sq: Square) {
     sq.toll += K.tollStep;
     await this.emit({ type: 'value', sqs: [sq.id] });
-    await this.log(`${p.name} passed their checkpoint. Its toll is now ${sq.toll}G.`, p.id, 'property');
+    const whose = sq.owner === p.id ? 'their' : `${this.G.players[sq.owner].name}'s`;
+    await this.log(`${p.name} passed ${whose} checkpoint. Its toll is now ${sq.toll}G.`, p.id, 'property');
   }
 
   /** Jump to a square. `passing` defers a portal-through jackpot to passSquare instead of paying it out. */
@@ -583,8 +668,11 @@ export class Game {
    */
   async bankVisit(p: Player, landed: boolean) {
     const G = this.G;
-    if (netWorth(G, p) >= G.target) {
-      await this.endGame(p, `Reached the ${G.target}G target`);
+    if (goalWorth(G, p) >= G.target) {
+      await this.endGame(
+        p,
+        teamMode(G) ? `Their team reached the ${G.target}G goal` : `Reached the ${G.target}G target`,
+      );
       return;
     }
     let promoted = false;
@@ -755,7 +843,16 @@ export class Game {
     }
     // Landing on your own shop lets you invest in any of your shops.
     if (sq.owner === p.id) return this.investFlow(p, ownedShops(G, p.id));
+    if (allies(G, sq.owner, p)) return this.teammateStay(p, sq);
     return this.rivalShop(p, sq);
+  }
+
+  /** Teams mode: landing on a teammate's property costs nothing and does nothing. */
+  async teammateStay(p: Player, sq: Square) {
+    const owner = this.G.players[sq.owner];
+    await this.log(`${p.name} stayed free at ${owner.name}'s place.`, p.id, 'effect', [owner.id], {
+      sq: sq.id,
+    });
   }
 
   async rivalShop(p: Player, sq: Square) {
@@ -775,7 +872,7 @@ export class Game {
   /** After paying a rival's property, offer to buy it out for 5x its value. */
   async offerBuyout(p: Player, sq: Square) {
     const G = this.G;
-    if (G.over || sq.owner < 0 || sq.owner === p.id || p.bankrupt) return;
+    if (G.over || sq.owner < 0 || allies(G, sq.owner, p) || p.bankrupt) return;
     const price = sq.value * K.buyoutX;
     if (price <= 0 || !canAfford(G, p, price)) return;
     const yes = await this.ask({ kind: 'buyout', pid: p.id, sq: sq.id, price });
@@ -920,6 +1017,7 @@ export class Game {
       return;
     }
     if (sq.owner === p.id) return this.ownPlot(p, sq);
+    if (allies(G, sq.owner, p)) return this.teammateStay(p, sq);
     const owner = G.players[sq.owner];
     if (isClosed(owner)) {
       // Closed: no fee or effect, but it can still be bought out (see rivalShop).
@@ -1362,14 +1460,16 @@ export class Game {
     p.shares = p.shares.map(() => 0);
     await this.log(`${p.name} went bankrupt!`, p.id, 'alert');
     await this.emit({ type: 'bankrupt', pid: p.id });
-    const best = ranking(G)[0];
+    // Teams: a bankrupt player's team loses.
+    const best = teamMode(G) ? bestPlayer(G, p.team) : ranking(G)[0];
     if (best) await this.endGame(best, `${p.name} went bankrupt`);
   }
 
   // ---------------------------------------------------------------- helpers for cards and arcade
 
+  /** The richest player, leaving out `exclude` (and in teams mode, their teammate too). */
   leader(exclude?: Player): Player | undefined {
-    return ranking(this.G).filter((q) => q !== exclude)[0];
+    return ranking(this.G).filter((q) => !exclude || !allies(this.G, q, exclude))[0];
   }
 
   last(exclude?: Player): Player | undefined {

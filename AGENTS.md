@@ -31,7 +31,9 @@ When the spec and the code disagree, ask the owner which is right; then fix the 
   is stable. Pushing `dev` deploys the preview to `/dev/` on GitHub Pages; pushing `main` deploys
   the site root. `ui-refresh` is a test branch for the UI redesign (made from `dev`); pushing it
   deploys to `/ui-refresh/` (https://anttyixx.github.io/Adventure-Avenue/ui-refresh/). It is merged
-  into `dev` only when the owner says so.
+  into `dev` only when the owner says so. `teams` is the test branch for Teams mode (made from
+  `dev`); pushing it deploys to `/teams/` (https://anttyixx.github.io/Adventure-Avenue/teams/),
+  and it is merged into `dev` only when the owner says so.
 - **End every reply that changes something with the playable link** for the branch updated, and
   say which build it is (the short commit hash, shown in the game's version chip):
   - `dev`: https://anttyixx.github.io/Adventure-Avenue/dev/ (e.g. "dev build `bbca06e`")
@@ -121,6 +123,13 @@ Requests refer to parts of the game by these names:
     front card’s row; their extra status content must not size the stack. `Hud.glide` uses a
     generation guard and intended depth transforms so interrupted animations settle correctly.
 - **Game log:** `LogLine.id/parent/sq/action` and `GameState.logSeq` are optional for old saves. `Game.logArrival` makes landing roots; later actions nest until the next roll/arrival. Preserve real tile IDs for clickable history. `BoardView.focusLogTile` only changes the temporary view.
+- **Teams mode:** `G.mode = 'teams'` (optional, old saves: normal), four players, `Player.team` 0/1.
+  Teammates take turns as a pair; the first rolls, then `Game.teamRoll` asks the teammate to roll
+  (`teamRoll`) and the round's picker to choose a die (`teamDice`); the teammate's die waits in
+  `Player.teamDie`. Use `rules.ts` `allies` / `rivalOwned` for "is this a rival?" and `goalWorth`
+  for the goal (never plain `netWorth >= target`). Setup: Mode and Teams (`partner`) in the rules
+  panel (`ui/start.ts`); the tray is `ui/teamdice.ts`, the dice over heads `BoardView.teamDice`.
+  The `teams` branch is the test branch for it (deploys to `/teams/`).
 - **Motel:** `Player.motelMoves` is optional saved movement added once to the next real roll; `roll.bonus` keeps the die face separate from the movement total. Check-in ends movement directly, bypassing normal landing investment/buyout.
 - **District drawing:** Draw places unassigned properties. Its Buildings → Districts mode paints existing properties with an action-bar color; all twelve colors stay available. `assignPropertyDistrict` removes the oldest member from a full district and assigns the new tile. Persist optional `BoardSquareDef.districtOrder` across editor saves/exports/moves. Unassigned properties block play.
 - **New-game entrance:** Only ready-up launches pass the opening flag to `HotSeat` / `StartInfo`. It hides the HUD/tokens before the first frame, plays `gameStart`, then staggers bank jumps before game music and HUD entrance. `game-opening.ts`, `BoardView.prepareOpening/playOpening/finishOpening`, and `TIMING.opening*` own this presentation. Never replay on saved resumes or resyncs; cancellation must release pending work and prevent late music/turns. The game menu has no duplicate Sound controls; use the toolbar Music chip.

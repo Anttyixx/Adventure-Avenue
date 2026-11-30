@@ -1309,6 +1309,62 @@ It works in games on one device and online (each device switches it for its own 
 other players just see the choices arrive). It is not saved: a game continued later starts with
 it off.
 
+## Teams mode
+
+Game setup has a **Mode** choice above the rule set: **Normal** (everyone for themselves) or
+**Teams** (two teams of two). Teams needs exactly four players (people, joined friends or bots):
+with more, setup says "Teams needs exactly 4 players: remove one"; with fewer, "Teams needs 4
+players: add a bot or a friend"; the add chips stop at four. A **Teams** line under the mode
+shows the pairing ("Rosa & Milo vs Ana & Bo") with arrows that cycle through the three ways to
+pair the host with another seat (`partner`, seat 1-3; the other two are the other team). Every
+seat card shows a **team chip** ("Team 1" teal, "Team 2" coral). The mode and pairing are
+remembered with the other settings and shown (locked) to players who join.
+
+**Goal.** The goal picked in setup ("Goal per Player") is each player's share: the **team goal**
+is `K.teamGoal` (1.8) times it, rounded to 100G (10,000G picked: an 18,000G team goal), and setup
+shows it under the picker. A team's net worth is both teammates' added up. When it reaches the
+team goal, either teammate wins for the team by getting to the bank (passing or landing). The
+info chip reads "Team goal", the player cards' bars and "Can win!" glow follow the team's net
+worth (each card still shows the player's own cash and net worth), and the "back to the bank"
+banner names the team ("Rosa & Milo have 18,000G! Back to the bank to win!"). Round limit: the
+team with the most net worth wins. A bankrupt player's team loses (the other team wins).
+
+**Turn order.** Teammates take their turns together: both of one team, then both of the other
+(the starting team and the order within each team are random, and stay the same all game).
+
+**The team roll.** The first teammate to move starts the team's turn as usual (trade, sell stock
+and so on, then **Roll**). Their die tumbles over their head; then their teammate is asked to roll
+("Milo, roll your die!", a Roll button; CPUs roll at once) and their die tumbles over theirs. The
+team's **picker** then chooses which die they take, and their teammate gets the other. The picker
+alternates by round: the first teammate to move picks in odd rounds, the other in even rounds.
+Equal dice skip the choice ("Rosa and Milo both move 3."). The dice tray (action bar) shows the
+question ("Rosa, pick your die. Milo gets the other.") above the two dice, each ringed in its
+roller's color with their name underneath and "Yours" / "Milo's" below that; it starts on the die
+the picker rolled. Tapping (or hovering) a die lights the board: where the picker could stop
+glows with pins in their color, where the teammate could stop glows (without pins) in theirs, and the
+camera frames both teammates and every square either could reach. Tapping the selected die again
+or **Go** confirms. A die that changes hands arcs over to its new holder's head; each teammate's
+die then sits right of their head (dice spread apart when teammates share a square). Each
+teammate moves with their die on their own turn: it becomes the steps-left counter with no new
+tumble ("Rosa moves 6."), and saved motel spaces are still added to it. Roll-on squares and
+"roll again" cards roll a new die for just that player. A die handed out but not yet used is
+saved with the game (`Player.teamDie`) and shows again after resuming. The log reads "Rosa
+rolled a 6.", "Milo rolled a 2.", "Rosa took the 6; Milo gets the 2." and "Milo moves with the 2."
+
+**Teammates' properties.** Landing on a teammate's shop or plot costs nothing and does nothing
+("Rosa stayed free at Milo's place."): no fee, no building effect (no Estate Agency break), and no
+buyout offer. Passing a teammate's checkpoint is free and raises its toll, as for the owner.
+Checking in at a teammate's motel costs only the small check-in fee. The Forced buyout card only
+offers rivals' properties, and "Tax the leader" takes from the richest player on the other team.
+
+**CPUs** pick the split that gives the pair the best moves (each teammate's best route, as that
+teammate would score it), count a teammate's properties as free, aim stock dumps and blocking at
+the other team, and head for the bank when their team has reached the goal.
+
+Everything else (suits, promotions, salary, stocks, cards, trades, auctions) works as in a normal
+game, per player. Teams games change the decisions online, so they need the same build on every
+device (`NET_VERSION`).
+
 ## CPU players
 
 Every CPU has a **difficulty** (Easy, Normal, Hard or Master, picked per bot in game setup) and a

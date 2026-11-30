@@ -7,6 +7,7 @@ import { randInt, rollDie } from './rng';
 import { K } from './constants';
 import {
   canAfford,
+  rivalOwned,
   clampFactor,
   isProperty,
   isShopLike,
@@ -344,9 +345,7 @@ const list: Card[] = [
     text: "You may buy any rival's property for 5 times its value.",
     run: async (g, p) => {
       const options = g.G.nodes
-        .filter(
-          (s) => isProperty(s) && s.owner >= 0 && s.owner !== p.id && canAfford(g.G, p, s.value * K.buyoutX),
-        )
+        .filter((s) => isProperty(s) && rivalOwned(g.G, s, p) && canAfford(g.G, p, s.value * K.buyoutX))
         .map((s) => s.id);
       if (!options.length) {
         await g.log(`${p.name} cannot afford any rival property right now.`, p.id, 'card');

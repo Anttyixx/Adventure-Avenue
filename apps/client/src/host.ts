@@ -6,6 +6,8 @@ import {
   Game,
   SUITS,
   isClosed,
+  goalWorth,
+  teammate,
   netWorth,
   stockPrice,
   stockValue,
@@ -23,7 +25,7 @@ import {
   type GameState,
 } from '@aa/engine';
 import { BoardView, ZOOM_STEP } from './board';
-import { shortName, squareName } from './names';
+import { shortName, squareName, teamName } from './names';
 import { clearSave, saveGame } from './save';
 import { SUIT_CHARS } from './icons';
 import { FAST_CPU_SPEED, TIMING as T } from './timing';
@@ -35,6 +37,7 @@ import { buildPrompt, districtStockModal, stockModal } from './ui/modals';
 import { guideModal } from './ui/guide';
 import { showResults } from './ui/results';
 import { investOnBoard } from './ui/invest';
+import { chooseTeamDie } from './ui/teamdice';
 import { AuctionView, LiveAuction, type AuctionReq } from './ui/auction';
 import { confettiRain, fireworks } from './ui/confetti';
 import { activity, doing, paymentActivity, paymentLogMatches, PRE_ROLL_STEPS } from './ui/activity';
@@ -114,7 +117,7 @@ export class HotSeat implements GameIO {
   /** Which human currently holds the device (for "Pass the device" prompts). */
   holder = -1;
   /** The roll being moved, with any saved motel spaces added to it (`bonus`). */
-  private movementRoll: { pid: number; value: number; bonus?: number } | null = null;
+  private movementRoll: { pid: number; value: number; bonus?: number; team?: boolean } | null = null;
   venture: VentureView | null = null;
   /** The arcade game being played (its board stays up from the first choice to the last result). */
   arcade: ArcadeStage | null = null;
@@ -467,10 +470,21 @@ export class HotSeat implements GameIO {
     const G = this.G;
     if (G.over) return;
     for (const p of G.players) {
-      const ready = !p.bankrupt && netWorth(G, p) >= G.target;
+      const ready = !p.bankrupt && goalWorth(G, p) >= G.target;
       if (ready && !this.winReady.has(p.id)) {
         this.winReady.add(p.id);
-        if (!quiet) {
+        // Teams: one announcement for the team (its teammate is ready at the same moment).
+        const mate = teammate(G, p);
+        if (mate && !quiet && this.winReady.has(mate.id)) continue;
+        if (!quiet && mate) {
+          sound.play('promote');
+          this.hud.banner(
+            `${teamName(G, p.team!)} have ${fmt(G.target)}! Back to the bank to win!`,
+            PLAYER_COLORS[p.color],
+            T.promoteBanner + 600,
+          );
+          this.hud.tick(`${teamName(G, p.team!)} can win: either of them wins at the bank!`, 'suit');
+        } else if (!quiet) {
           sound.play('promote');
           this.hud.banner(
             `${p.name} has ${fmt(G.target)}! Back to the bank to win!`,
@@ -786,7 +800,8 @@ export class HotSeat implements GameIO {
       this.board.directionsPid = req.pid;
       if (this.G.players[req.pid].cpu) return;
     }
-    const roll = this.movementRoll?.pid === req.pid ? this.movementRoll.value : undefined;
+    const roll =
+      this.movementRoll?.pid === req.pid && !this.movementRoll.team ? this.movementRoll.value : undefined;
     const a = activity(this.G, req, roll);
     this.hud.status(a.text, a.kind, req.kind === 'path');
   }
@@ -905,6 +920,28 @@ export class HotSeat implements GameIO {
         this.board.glowColor = PLAYER_COLORS[p.color];
         break;
       }
+      case 'teamRoll':
+        // A CPU teammate rolls straight away.
+        break;
+      case 'teamDice': {
+        // Show where the chosen split takes each teammate for a beat.
+        const r = req.reach.find((x) => x.pick === ans);
+        const [mine, theirs] = [req.pid, req.mate].map((id) => r?.moves.find((m) => m.pid === id));
+        this.board.setChoices(
+          (mine?.dests ?? []).map((d) => d.node),
+          PLAYER_COLORS[p.color],
+          () => {},
+          undefined,
+          { fit: false },
+        );
+        this.board.secondGlow = {
+          ids: (theirs?.dests ?? []).map((d) => d.node),
+          color: PLAYER_COLORS[this.G.players[req.mate].color],
+        };
+        await this.wait(p.cpu ? T.cpuPath : T.afterChoice);
+        this.board.clearChoices();
+        break;
+      }
       case 'preRoll':
         // Only a stock dump is worth a pause; a plain roll goes straight on.
         if ((ans as { act: string }).act !== 'roll') await this.wait(T.cpuPreRoll);
@@ -972,6 +1009,14 @@ export class HotSeat implements GameIO {
         }
       }
 
+      case 'teamRoll': {
+        await hud.prompt(`${p.name}, roll your die!`, [{ label: 'Roll', value: true, main: true }], color);
+        return true;
+      }
+
+      case 'teamDice':
+        return chooseTeamDie(hud, this.board, G, req);
+
       case 'path': {
         const routes = new Map(req.dests.map((d) => [d.node, d.path]));
         this.board.setChoices(
@@ -983,10 +1028,11 @@ export class HotSeat implements GameIO {
         // The glowing squares are the choices; the bar only explains what to do.
         // Saved motel spaces are added to the die: say so, rather than calling the total the roll.
         const mr = this.movementRoll?.pid === p.id ? this.movementRoll : null;
+        const did = mr?.team ? 'moves' : 'rolled';
         const rolled =
           mr?.bonus && mr.value + mr.bonus === req.steps
-            ? `rolled ${mr.value} + ${mr.bonus} saved = ${req.steps} spaces`
-            : `rolled ${req.steps}`;
+            ? `${did} ${mr.value} + ${mr.bonus} saved = ${req.steps} spaces`
+            : `${did} ${req.steps}`;
         const node = await hud.prompt<number>(
           `${p.name} ${rolled}. Tap a glowing square to move there.`,
           [],
@@ -1166,6 +1212,10 @@ export class HotSeat implements GameIO {
         board.die = null;
         board.savedDie = null;
         board.frameIds = null;
+        // Teams: a die handed out earlier this team turn (also after resuming a saved game).
+        for (const q of G.players)
+          if (q.teamDie != null && !board.teamDice.has(q.id))
+            board.teamDice.set(q.id, { value: q.teamDie, t0: 0, phase: 'held' });
         // A beat at the end of the previous turn before the next player starts.
         const handoff = board.activePid >= 0 && board.activePid !== e.pid;
         if (handoff) {
@@ -1203,11 +1253,53 @@ export class HotSeat implements GameIO {
         sound.play('round');
         this.refresh();
         break;
+      case 'teamRoll': {
+        // Teams: each teammate's die tumbles over their own head.
+        board.directionsPid = -1;
+        // Frame both teammates so each die (and later the hand-off) is in view.
+        const roller = G.players[e.pid];
+        const mate = teammate(G, roller);
+        board.frameIds = [roller.node, ...(mate ? [mate.node] : [])];
+        const who = roller.name;
+        hud.action(`team-roll:${e.pid}`, `${who} is rolling...`, 'move');
+        sound.play('roll');
+        await board.rollTeamDie(e.pid, e.value);
+        hud.action(`team-rolled:${e.pid}`, `${who} rolled a ${e.value}.`, 'move');
+        await this.wait(T.dieHold * 0.6);
+        break;
+      }
+      case 'teamDice': {
+        board.clearChoices();
+        const picker = G.players[e.picker];
+        const mine = e.dice.find((d) => d.pid === e.picker)?.value;
+        hud.action('team-dice', `${picker.name} took the ${mine}.`, 'move');
+        await board.holdTeamDice(e.dice);
+        board.frameIds = null;
+        break;
+      }
       case 'roll': {
         // Rolled: the way they can go is shown by the reachable squares now, not the arrows.
         board.directionsPid = -1;
         this.refresh();
-        this.movementRoll = { pid: e.pid, value: e.value, bonus: e.bonus };
+        this.movementRoll = { pid: e.pid, value: e.value, bonus: e.bonus, team: e.team };
+        if (e.team) {
+          // Teams: the die this player was handed is already beside their head.
+          const mover = G.players[e.pid];
+          const total = e.value + (e.bonus ?? 0);
+          hud.action(
+            'roll-result',
+            e.bonus
+              ? `${mover.name} moves ${e.value} + ${e.bonus} saved = ${total} spaces.`
+              : `${mover.name} moves ${e.value}.`,
+            'move',
+          );
+          await board.useTeamDie(e.pid, e.value, e.bonus ?? 0);
+          if (this.localHuman(mover.id)) {
+            const routes = this.game.destinations(mover, total);
+            board.frameIds = [mover.node, ...routes.flatMap((r) => r.path)];
+          }
+          break;
+        }
         hud.action('rolling', `${G.players[e.pid].name} is rolling...`, 'move');
         sound.play('roll');
         const mover = G.players[e.pid];

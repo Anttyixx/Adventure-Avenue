@@ -8,10 +8,19 @@
  * the right seat and broadcasts it. Once per turn the host sends a hash of its state so a copy
  * that drifted can ask for the turn's starting state and replay from there.
  */
-import type { BoardDef, CharId, CpuLevel, GameState, PlotSetting, RuleSet, StockSystem } from '@aa/engine';
+import type {
+  BoardDef,
+  CharId,
+  CpuLevel,
+  GameMode,
+  GameState,
+  PlotSetting,
+  RuleSet,
+  StockSystem,
+} from '@aa/engine';
 
 /** Protocol version: a joiner on a different version is turned away. */
-export const NET_VERSION = 60;
+export const NET_VERSION = 61;
 
 export type SeatKind = 'host' | 'local' | 'remote' | 'open' | 'cpu';
 
@@ -42,6 +51,10 @@ export interface LobbyInfo {
   roundCap: number;
   plots?: PlotSetting;
   stocks?: StockSystem;
+  /** Normal or teams (missing from older hosts: normal). */
+  mode?: GameMode;
+  /** Teams mode: the seat (1-3) that partners the host. */
+  partner?: number;
   /** One per player in the game; open seats are played by a CPU unless a friend joins. */
   seats: LobbySeat[];
   /** Everyone is ready: the host starts the game in a moment (unless someone changes their mind). */

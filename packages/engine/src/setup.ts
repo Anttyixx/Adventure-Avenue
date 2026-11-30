@@ -3,7 +3,7 @@ import { districtStartingValues } from './property-values';
 import { BOARDS } from './boards/builtin';
 import { buildDeck } from './cards';
 import { rand, shuffle } from './rng';
-import { computeRows, netWorth, shareOffsets } from './rules';
+import { computeRows, netWorth, shareOffsets, teamTarget } from './rules';
 import type { CpuStyle, GameState, Market, MatchOptions, Player, Square } from './types';
 
 /** Player colors: one more than the most players, so players can swap colors in game setup. */
@@ -78,6 +78,7 @@ export function newGame(opts: MatchOptions): GameState {
   // One-way links: no stepping from `to` back to `from`.
   for (const [a, b] of board.oneWay ?? []) if (nodes[a]?.nb.includes(b)) (nodes[b].noGo ??= []).push(a);
   const colors = seatColors(opts.seats.map((seat) => seat.color));
+  const teams = teamsFor(opts);
   // Each CPU's play style comes from its own generator off the seed, so rolling it never changes
   // the game's other randomness.
   const styleOf = (i: number): CpuStyle => {
@@ -92,6 +93,7 @@ export function newGame(opts: MatchOptions): GameState {
     color: colors[i],
     cpu: seat.cpu,
     ...(seat.cpu ? { cpuLevel: seat.level ?? 'normal', style: styleOf(i) } : {}),
+    ...(teams ? { team: teams[i] } : {}),
     cash: K.startCash,
     level: 1,
     suits: [false, false, false, false],
@@ -109,7 +111,8 @@ export function newGame(opts: MatchOptions): GameState {
   const G: GameState = {
     version: 1,
     rules: opts.rules,
-    target: opts.target,
+    ...(teams ? { mode: 'teams' as const } : {}),
+    target: teams ? teamTarget(opts.target) : opts.target,
     roundCap: opts.roundCap,
     round: 1,
     turn: 0,
@@ -142,15 +145,36 @@ export function newGame(opts: MatchOptions): GameState {
     G.groups = computeRows(G);
   }
   G.groups.forEach((grp, g) => grp.forEach((id) => (nodes[id].g = g)));
-  G.order = shuffle(
-    G,
-    players.map((p) => p.id),
-  );
+  if (teams) {
+    // Teams take turns as a pair: both of one team, then both of the other.
+    const [first, second] = shuffle(G, [0, 1]);
+    const team = (t: number) =>
+      shuffle(
+        G,
+        players.filter((p) => p.team === t).map((p) => p.id),
+      );
+    G.order = [...team(first), ...team(second)];
+  } else
+    G.order = shuffle(
+      G,
+      players.map((p) => p.id),
+    );
   resetVentureGrid(G);
   G.market = newMarket(G);
   G.market.offset = shareOffsets(G);
   G.hist.push(players.map((p) => netWorth(G, p)));
   return G;
+}
+
+/**
+ * Teams mode: each seat's team (two seats on each), or undefined for a normal game. Four seats
+ * are needed; seats without a valid team split evenly, in seat order.
+ */
+function teamsFor(opts: MatchOptions): number[] | undefined {
+  if (opts.mode !== 'teams' || opts.seats.length !== 4) return undefined;
+  const asked = opts.seats.map((seat) => seat.team);
+  const valid = [0, 1].every((t) => asked.filter((x) => x === t).length === 2);
+  return valid ? (asked as number[]) : [0, 0, 1, 1];
 }
 
 /** Pick the configured number of vacant plots independently in each district, using the game RNG. */

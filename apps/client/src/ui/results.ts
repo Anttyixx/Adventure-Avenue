@@ -2,6 +2,7 @@ import {
   PLAYER_COLORS,
   dominated,
   netWorth,
+  teammate,
   ownedSquares,
   propertyValue,
   ranking,
@@ -12,6 +13,7 @@ import {
 } from '@aa/engine';
 import { bodyURL, portraitURL } from '../sprites';
 import { fmt, h } from './dom';
+import { teamName } from '../names';
 import type { Hud } from './hud';
 import { marketView } from './market';
 import { NET_WORTH_PARTS, netWorthRing } from './overview';
@@ -55,9 +57,12 @@ export function showResults(
   const winner = G.players[G.winner];
   // Finishing order: the winner first, then by net worth, then players who went bankrupt.
   const alive = ranking(G);
+  // Teams: the winner's teammate finishes second.
+  const mate = winner ? teammate(G, winner) : undefined;
+  const first = [winner, mate].filter((p): p is Player => !!p && !p.bankrupt);
   const order = [
-    ...(winner && !winner.bankrupt ? [winner] : []),
-    ...alive.filter((p) => p !== winner),
+    ...first,
+    ...alive.filter((p) => !first.includes(p)),
     ...G.players.filter((p) => p.bankrupt),
   ];
   const standard = G.rules === 'standard';
@@ -152,7 +157,11 @@ export function showResults(
       h(
         'div',
         { class: 'res-title', style: `--pc:${PLAYER_COLORS[winner.color]}` },
-        h('div', { class: 'res-win-name' }, `${winner.name} wins!`),
+        h(
+          'div',
+          { class: 'res-win-name' },
+          mate && winner.team != null ? `${teamName(G, winner.team)} win!` : `${winner.name} wins!`,
+        ),
         h('div', { class: 'res-win-why' }, `${G.endReason}.`),
       ),
       podium(G, podiumPlayers),

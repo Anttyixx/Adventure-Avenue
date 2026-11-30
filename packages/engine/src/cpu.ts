@@ -18,6 +18,9 @@ import { K } from './constants';
 import type { DebtAsset, DecisionAnswer, DecisionKind, DecisionRequest, TradeOffer } from './decisions';
 import { pick, rand, randInt, weighted } from './rng';
 import {
+  allies,
+  goalWorth,
+  rivalOwned,
   buildingAvailable,
   canPromote,
   confidence,
@@ -296,7 +299,7 @@ function distances(G: GameState, from: number): number[] {
 /** The squares the CPU is heading for: the bank if it can promote or win, else missing suits. */
 export function goals(G: GameState, p: Player): number[] {
   const bank = G.nodes.filter((s) => s.t === 'bank').map((s) => s.id);
-  if (canPromote(p) || netWorth(G, p) >= G.target) return bank;
+  if (canPromote(p) || goalWorth(G, p) >= G.target) return bank;
   const out = G.nodes
     .filter((s) => {
       const si = (SUITS as string[]).indexOf(s.t);
@@ -313,7 +316,7 @@ function goalDistance(G: GameState, p: Player, node: number): number {
 
 /** The goals once `held` suits are in hand (the bank once it has all four, or has won). */
 function goalsWith(G: GameState, p: Player, held: boolean[]): Set<number> {
-  const full = held.filter(Boolean).length + p.wild >= 4 || netWorth(G, p) >= G.target;
+  const full = held.filter(Boolean).length + p.wild >= 4 || goalWorth(G, p) >= G.target;
   const out = new Set<number>();
   for (const s of G.nodes) {
     if (full) {
@@ -357,7 +360,7 @@ function walkDistance(G: GameState, node: number, prev: number, goalSet: Set<num
 
 /** How far through the game we are: the best net worth as a share of the goal (0..1). */
 function progress(G: GameState): number {
-  const best = Math.max(...G.players.filter((q) => !q.bankrupt).map((q) => netWorth(G, q)));
+  const best = Math.max(...G.players.filter((q) => !q.bankrupt).map((q) => goalWorth(G, q)));
   return Math.max(0, Math.min(1, best / Math.max(1, G.target)));
 }
 
@@ -398,7 +401,7 @@ function spare(G: GameState, b: Brain): number {
 function leaderAhead(G: GameState, p: Player): Player | null {
   let best: Player | null = null;
   for (const q of G.players) {
-    if (q.id === p.id || q.bankrupt) continue;
+    if (allies(G, q, p) || q.bankrupt) continue;
     if (!best || netWorth(G, q) > netWorth(G, best)) best = q;
   }
   return best && netWorth(G, best) > netWorth(G, p) ? best : null;
@@ -538,12 +541,12 @@ function stockPick(G: GameState, b: Brain): number {
  * stock value (at least C.dumpRivalValue), crashing it.
  */
 function stockDump(G: GameState, p: Player): { act: 'sellStock'; d: number; n: number } | null {
-  const mine = netWorth(G, p);
+  const mine = goalWorth(G, p);
   let best: { act: 'sellStock'; d: number; n: number } | null = null;
   let hurt = 0;
   for (const q of G.players) {
-    if (q.id === p.id || q.bankrupt) continue;
-    const worth = netWorth(G, q);
+    if (allies(G, q, p) || q.bankrupt) continue;
+    const worth = goalWorth(G, q);
     if (worth < G.target * C.dumpNear || worth <= mine) continue;
     p.shares.forEach((n, d) => {
       if (n < K.sellOff) return;
@@ -861,7 +864,7 @@ function routeValue(G: GameState, b: Brain, route: { node: number; path: number[
   const pay = salary(G, p);
   let suits = 0;
   const held = p.suits.slice();
-  const worth = netWorth(G, p);
+  const worth = goalWorth(G, p);
   for (const [index, id] of route.path.entries()) {
     const c = G.nodes[id];
     const at = si(c);
@@ -874,7 +877,7 @@ function routeValue(G: GameState, b: Brain, route: { node: number; path: number[
       else if (held.filter(Boolean).length + p.wild >= 4) suits += pay;
     }
     if (c.t === 'jackpot' && index < route.path.length - 1) suits -= K.jackpotPass;
-    if (c.t === 'plot' && c.b === 'checkpoint' && c.owner >= 0 && c.owner !== p.id) suits -= c.toll;
+    if (c.t === 'plot' && c.b === 'checkpoint' && rivalOwned(G, c, p)) suits -= c.toll;
   }
   // How far the next goal is from here (as the crow flies, or as it must walk).
   if (b.s.plansAhead) {
@@ -884,7 +887,7 @@ function routeValue(G: GameState, b: Brain, route: { node: number; path: number[
   } else suits -= goalDistance(G, p, route.node) * pay * C.pathGoalStep * b.s.goalPull;
   // Money: fees to pay, shops to buy, investing in its own, cards and bonuses.
   let money = 0;
-  if (sq.owner >= 0 && sq.owner !== p.id) {
+  if (rivalOwned(G, sq, p)) {
     const fee = squareFee(G, sq, p);
     money -= fee;
     // A fee it can't pay forces sales at a loss.
@@ -918,7 +921,7 @@ function placeValue(G: GameState, b: Brain, node: number): number {
   let v = -goalDistance(G, b.p, node) * salary(G, b.p) * C.pathGoalStep;
   if (sq.t === 'gain') v += K.cashTile;
   if (sq.t === 'loss') v -= K.cashTile;
-  if (sq.owner >= 0 && sq.owner !== b.p.id) v -= squareFee(G, sq, b.p) * b.s.pathSense * 0.2;
+  if (rivalOwned(G, sq, b.p)) v -= squareFee(G, sq, b.p) * b.s.pathSense * 0.2;
   return v;
 }
 
@@ -945,6 +948,30 @@ function decide(G: GameState, req: DecisionRequest): unknown {
         if (s > bestScore) {
           bestScore = s;
           best = r.node;
+        }
+      }
+      return best;
+    }
+
+    case 'teamRoll':
+      return true;
+
+    case 'teamDice': {
+      // Take the split that gives the pair the best moves: each teammate's best route, as that
+      // teammate would score it.
+      if (careless(G, b)) return pick(G, [0, 1]);
+      let best = 0;
+      let bestScore = -Infinity;
+      for (const r of req.reach) {
+        let s = rand(G) * (5 + b.s.mistakes * 400);
+        for (const m of r.moves) {
+          const q = G.players[m.pid];
+          const qb = q.id === p.id ? b : brain(G, q);
+          s += Math.max(...m.dests.map((d) => routeValue(G, qb, d)), -1e9);
+        }
+        if (s > bestScore) {
+          bestScore = s;
+          best = r.pick;
         }
       }
       return best;

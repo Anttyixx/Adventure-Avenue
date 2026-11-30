@@ -14647,15 +14647,22 @@ button.seat-ready.resume:hover {
   white-space: nowrap;
 }
 
-/* Game settings: every option shown at once, in two columns: rule set and stocks, then the
-   winning goal and vacant plots. */
+/* Game settings: every option shown at once, in two columns: the mode (and the teams pairing
+   in teams mode), rule set and stocks, then the winning goal and vacant plots. */
 .su-rules {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-areas:
+    'mode teams'
     'rules stocks'
     'goal plots';
   gap: 14px 16px;
+}
+.su-r-mode {
+  grid-area: mode;
+}
+.su-r-teams {
+  grid-area: teams;
 }
 .su-r-rules {
   grid-area: rules;
@@ -16114,5 +16121,138 @@ button.char-btn:hover img {
   .game-opening-ui .hud > .cards-wrap,
   .game-opening-ui .hud > .prompt-center {
     animation: none;
+  }
+}
+
+/* ------------------------------------------------------------ teams mode */
+
+/*
+ * Team colors: Team 1 teal, Team 2 coral (kept apart from the player colors, so a chip reads as
+ * a team, not a player). The team chip sits on seat cards in game setup and on player cards.
+ */
+.team-chip {
+  --tc: #2ed3c6;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  padding: 1px 7px;
+  border: 1.5px solid var(--tc);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tc) 16%, transparent);
+  color: var(--tc);
+  font: 700 11px var(--body);
+  white-space: nowrap;
+}
+.team-chip.t1 {
+  --tc: #ff8f5a;
+}
+.su-seat .team-chip {
+  margin-right: 2px;
+}
+
+/* The dice tray: the picker's question above two dice, each ringed in its roller's color. */
+.team-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.team-pick-q {
+  text-align: center;
+}
+.team-tray {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+}
+.team-die {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 92px;
+  padding: 8px 10px 6px;
+  border: 2px solid color-mix(in srgb, var(--pc) 60%, transparent);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  font: 700 12px var(--body);
+  cursor: pointer;
+  transition:
+    transform 0.15s,
+    background 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.team-die:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+.team-die:active {
+  transform: scale(0.96);
+}
+.team-die.on {
+  border-color: var(--accent);
+  background: rgba(255, 209, 102, 0.12);
+  box-shadow: 0 0 14px rgba(255, 209, 102, 0.35);
+  transform: translateY(-3px);
+}
+.team-die .td-roller {
+  color: var(--pc);
+  filter: brightness(1.35);
+}
+.team-die .td-who {
+  min-height: 14px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.team-die.on .td-who {
+  color: var(--accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .team-die,
+  .team-die.on {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* A die face as HTML (the board paints its own): white, rounded, pips on a 3 x 3 grid. */
+.die-face {
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 6px;
+  border: 2.5px solid var(--navy);
+  border-radius: 9px;
+  background: #fff;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
+}
+.die-face i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.die-face i.pip {
+  background: var(--navy);
+}
+.die-face.one i.pip {
+  width: 10px;
+  height: 10px;
+  background: #e5484d;
+}
+.die-face.num {
+  display: flex;
+  justify-content: center;
+  color: var(--navy);
+  font: 22px var(--head);
+}
+
+/* Phones: on a seat card in teams mode the team chip takes the seat tag's place ("Bot", "You ·
+   host"); bots still show their level chip, people their Ready chip. */
+@media (max-height: 500px) and (min-width: 540px) {
+  .su-seat .team-chip + .seat-tag {
+    display: none;
   }
 }

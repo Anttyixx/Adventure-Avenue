@@ -12,6 +12,11 @@ export const K = {
   /** The target net worth is picked in steps of targetStep, up to targetMax. */
   targetStep: 1000,
   targetMax: 90000,
+  /**
+   * Teams mode: the team goal is this many times the goal picked in setup (rounded to 100G). A
+   * team starts with two players' cash but only earns fees from two rivals, so it is a bit under 2.
+   */
+  teamGoal: 1.8,
   /** The die has faces 1 to dieSides. */
   dieSides: 7,
   /** Random vacant plots per four-property district at game creation (Standard rules). */

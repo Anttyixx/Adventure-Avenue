@@ -2,8 +2,8 @@
  * Names and descriptions of squares for the interface: tooltips, prompts, the log and the guide.
  * `BUILDING_INFO` says what each vacant plot building does for a rival and for its owner.
  */
-import { K, netWorth, buildingName, squareFee, type GameState, type Square } from '@aa/engine';
-import { fmt } from './ui/dom';
+import { K, netWorth, buildingName, squareFee, type GameState, type Player, type Square } from '@aa/engine';
+import { fmt, h } from './ui/dom';
 
 const SPECIAL: Record<string, string> = {
   bank: 'Bank',
@@ -31,6 +31,24 @@ const SPECIAL: Record<string, string> = {
   warp: 'Warp',
   blank: 'Blank tile',
 };
+
+/** Teams mode: a team's name, its players' names joined ("Rosa & Milo"). */
+export function teamName(G: GameState, team: number): string {
+  return G.players
+    .filter((p) => p.team === team)
+    .map((p) => p.name)
+    .join(' & ');
+}
+
+/** Teams mode: a small chip in the team's color ("Team 1"). */
+export function teamChip(team: number): HTMLElement {
+  return h('span', { class: `team-chip t${team}` }, `Team ${team + 1}`);
+}
+
+/** Teams mode: "Team 1"... for the player's team (empty outside teams mode). */
+export function teamLabel(p: Player): string {
+  return p.team != null ? `Team ${p.team + 1}` : '';
+}
 
 export function squareName(G: GameState, sq: Square): string {
   if (sq.t === 'shop') return `${G.districts[sq.d]?.name ?? 'Row'} shop (${sq.base}G)`;

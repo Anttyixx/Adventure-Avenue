@@ -5,6 +5,7 @@
  */
 import {
   MAX_PLAYERS,
+  K,
   PLAYER_COLORS,
   seatColors,
   cloneState,
@@ -136,10 +137,21 @@ export class HostRoom implements GameLink {
       if (!s || s.kind !== 'remote') return { ...base, kind: s?.kind ?? ('host' as const), online: true };
       return { ...base, kind: 'remote' as const, online: false, token: s.token };
     });
+    const teams = G.mode === 'teams';
     room.settings = {
       boardName: G.boardName ?? '',
       rules: G.rules,
-      target: G.target,
+      // Teams: shown like game setup, as the goal per player and the seat partnering the host.
+      target: teams ? Math.round(G.target / K.teamGoal / K.targetStep) * K.targetStep : G.target,
+      ...(teams
+        ? {
+            mode: 'teams' as const,
+            partner: Math.max(
+              1,
+              G.players.findIndex((q, i) => i > 0 && q.team === G.players[0].team),
+            ),
+          }
+        : {}),
       roundCap: G.roundCap,
       plots: G.plots,
       stocks: G.stocks ?? 'classic',

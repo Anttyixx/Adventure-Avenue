@@ -11,6 +11,7 @@ import {
   PLAYER_COLORS,
   SUITS,
   canPromote,
+  goalWorth,
   netWorth,
   ranking,
   type GameState,
@@ -553,7 +554,9 @@ function gamePage(G: GameState, openPlayer: (pid: number) => void): HTMLElement 
       { class: 'info-goal' },
       'Reach ',
       h('b', null, fmt(G.target)),
-      ' net worth, then get back to the bank.',
+      G.mode === 'teams'
+        ? ' net worth as a team (both teammates added up), then either teammate gets back to the bank.'
+        : ' net worth, then get back to the bank.',
       G.roundCap ? ` After round ${G.roundCap}, the richest player wins.` : '',
     ),
     ...(leader
@@ -590,12 +593,14 @@ function gamePage(G: GameState, openPlayer: (pid: number) => void): HTMLElement 
  */
 function standingCard(G: GameState, p: Player, place: number, onclick: () => void): HTMLElement {
   const nw = netWorth(G, p);
-  const pct = Math.max(0, Math.min(100, (nw / G.target) * 100));
+  // Teams: the bar and "can win" go by the team's net worth.
+  const goal = goalWorth(G, p);
+  const pct = Math.max(0, Math.min(100, (goal / G.target) * 100));
   const num = (n: number) => Math.round(n).toLocaleString('en-US');
   return h(
     'button',
     {
-      class: `pcard info-pcard ${p.bankrupt ? 'bankrupt' : ''} ${nw >= G.target && !p.bankrupt ? 'can-win' : ''}`,
+      class: `pcard info-pcard ${p.bankrupt ? 'bankrupt' : ''} ${goal >= G.target && !p.bankrupt ? 'can-win' : ''}`,
       style: `--pc:${PLAYER_COLORS[p.color]}`,
       onclick,
       title: `${p.name}: open their page`,

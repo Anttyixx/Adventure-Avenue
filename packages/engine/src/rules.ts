@@ -255,6 +255,64 @@ export function ranking(G: GameState): Player[] {
     .sort((a, b) => netWorth(G, b) - netWorth(G, a));
 }
 
+// ------------------------------------------------------------------ teams mode
+
+/** Whether this game is played in teams (older saves: no). */
+export function teamMode(G: GameState): boolean {
+  return G.mode === 'teams';
+}
+
+/** The player's teammate in teams mode (undefined otherwise). */
+export function teammate(G: GameState, p: Player): Player | undefined {
+  if (!teamMode(G) || p.team == null) return undefined;
+  return G.players.find((q) => q.id !== p.id && q.team === p.team);
+}
+
+/** Whether two players are on the same side: the same player, or teammates in teams mode. */
+export function allies(G: GameState, a: Player | number, b: Player | number): boolean {
+  const pa = typeof a === 'number' ? G.players[a] : a;
+  const pb = typeof b === 'number' ? G.players[b] : b;
+  if (!pa || !pb) return false;
+  return pa.id === pb.id || (teamMode(G) && pa.team != null && pa.team === pb.team);
+}
+
+/** A property owned by someone on the other side (not the player, not their teammate). */
+export function rivalOwned(G: GameState, sq: Square, p: Player): boolean {
+  return sq.owner >= 0 && !allies(G, sq.owner, p);
+}
+
+/** A team's net worth: both teammates' added up. */
+export function teamWorth(G: GameState, team: number): number {
+  return G.players.filter((q) => q.team === team).reduce((s, q) => s + netWorth(G, q), 0);
+}
+
+/**
+ * The net worth that counts toward the goal: the player's own, or in teams mode their team's.
+ */
+export function goalWorth(G: GameState, p: Player): number {
+  return teamMode(G) && p.team != null ? teamWorth(G, p.team) : netWorth(G, p);
+}
+
+/** The team goal for a goal picked in setup (K.teamGoal times it, rounded to 100G). */
+export function teamTarget(target: number): number {
+  return Math.round((target * K.teamGoal) / 100) * 100;
+}
+
+/**
+ * Who wins when the game ends without anyone reaching the goal. Normal: the richest player.
+ * Teams: the richest player on the team with the most net worth, leaving out any team in `lost`.
+ */
+export function bestPlayer(G: GameState, lost?: number): Player | undefined {
+  const r = ranking(G);
+  if (!teamMode(G)) return r[0];
+  const teams = [0, 1].filter((t) => t !== lost && G.players.some((q) => q.team === t));
+  teams.sort((a, b) => teamWorth(G, b) - teamWorth(G, a));
+  const top = teams[0];
+  return G.players
+    .filter((q) => q.team === top)
+    .sort((a, b) => Number(a.bankrupt) - Number(b.bankrupt) || netWorth(G, b) - netWorth(G, a))[0];
+}
+
 export function ownedSquares(G: GameState, pid: number): Square[] {
   return G.nodes.filter((s) => s.owner === pid);
 }

@@ -49,6 +49,13 @@ export type PlotSetting = 'none' | 'few' | 'some' | 'lot' | 'all';
  */
 export type StockSystem = 'classic' | 'dynamic';
 
+/**
+ * 'normal': everyone for themselves. 'teams': two teams of two. Teammates roll a die each and
+ * one of them picks who takes which, they race to one shared goal (their net worth added up),
+ * and they pay nothing at each other's properties.
+ */
+export type GameMode = 'normal' | 'teams';
+
 /** 'home' is retired (replaced by the motel): it is only found in older saves. */
 export type BuildingKey = 'checkpoint' | 'circus' | 'balloon' | 'tax' | 'home' | 'motel' | 'agency' | 'star3';
 
@@ -153,6 +160,13 @@ export interface Player {
   prev: number;
   /** Unused spaces saved by checking into a motel; added to the next roll (old saves: 0). */
   motelMoves?: number;
+  /** Teams mode: the player's team (0 or 1). Missing outside teams mode. */
+  team?: number;
+  /**
+   * Teams mode: the die this player was handed at the start of the team's turn, used for their
+   * own move later in that turn (missing when they have none waiting).
+   */
+  teamDie?: number;
   onBreak: boolean;
   closed: boolean;
   boon: number;
@@ -180,6 +194,8 @@ export interface LogLine {
   card?: string;
   /** The player the line is about (their color), if any. */
   color?: number;
+  /** Whose turn the line was logged in (missing in older saves: read `order[turn]`). */
+  by?: number;
   /** Turn the line belongs to: the round and the index into `order` of the player taking it. */
   round?: number;
   turn?: number;
@@ -215,6 +231,8 @@ export interface District {
 export interface GameState {
   version: 1;
   rules: RuleSet;
+  /** Normal or teams (older saves: normal). In teams mode `target` is the team goal. */
+  mode?: GameMode;
   /** The vacant plot setting the game started with (older saves: undefined, treated as 'few'). */
   plots?: PlotSetting;
   target: number;
@@ -261,6 +279,8 @@ export interface SeatConfig {
   color?: number;
   /** CPUs: how well they play (default normal). */
   level?: CpuLevel;
+  /** Teams mode: the seat's team (0 or 1). */
+  team?: number;
 }
 
 export interface MatchOptions {
@@ -276,6 +296,11 @@ export interface MatchOptions {
   plots?: PlotSetting;
   /** Standard rules: the stock system (default 'dynamic'). */
   stocks?: StockSystem;
+  /**
+   * Normal or teams (default normal). Teams needs four seats, two on each team; `target` is then
+   * each player's share, and the team goal is K.teamGoal times it.
+   */
+  mode?: GameMode;
 }
 
 export interface BoardSquareDef {

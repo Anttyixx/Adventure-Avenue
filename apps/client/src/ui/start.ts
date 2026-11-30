@@ -13,9 +13,11 @@ import {
   MAX_PLAYERS,
   PLAYER_COLORS,
   seatColors,
+  teamTarget,
   validateBoard,
   type BoardDef,
   type CharId,
+  type GameMode,
   type MatchOptions,
   type PlotSetting,
   type StockSystem,
@@ -26,6 +28,7 @@ import { BUILT_IN, shownBoards, getBoard } from '../boardstore';
 import { freeCharacter } from '../sprites';
 import { NAME_MAX, PLAYER_NAMES, cleanName, loadProfile } from '../profile';
 import { nameText } from './marquee';
+import { teamChip } from '../names';
 import { charButton, pickCharacter } from './charpick';
 import { loadSave } from '../save';
 import { titleScene } from './menu';
@@ -130,6 +133,8 @@ export interface SeatView {
   title?: string | null;
   /** Players who may rename themselves here: tapping the name edits it (see `NameEdit`). */
   rename?: NameEdit;
+  /** Teams mode: the seat's team (0 or 1), shown as a chip. */
+  team?: number;
 }
 
 /** Renaming a seat in game setup: the screen keeps the draft, so a redraw doesn't lose it. */
@@ -233,12 +238,23 @@ export function seatCard(s: SeatView): HTMLElement {
       h(
         'div',
         { class: 'pc-row su-seat-foot' },
+        s.team != null ? teamChip(s.team) : null,
         h('span', { class: 'seat-tag' }, s.tag),
         s.away ? h('span', { class: 'seat-away', 'aria-hidden': 'true' }, 'Away') : null,
         s.ready ?? null,
       ),
     ),
   );
+}
+
+/**
+ * Teams mode: each seat's team (seat order), when there are four seats. Seat 0 (the host) and
+ * seat `partner` (1-3) are Team 1; the other two are Team 2.
+ */
+export function seatTeams(count: number, partner: number): number[] | null {
+  if (count !== 4) return null;
+  const mate = partner >= 1 && partner <= 3 ? partner : 1;
+  return [0, 1, 2, 3].map((i) => (i === 0 || i === mate ? 0 : 1));
 }
 
 /** A player on the host's device or a bot, in game setup. */
@@ -339,6 +355,10 @@ export function playersColumn(cards: Node[], foot: Node | null = null, top: Node
 
 /** The rules part of the settings. */
 interface RuleSettings {
+  /** Normal or teams (two teams of two). */
+  mode: GameMode;
+  /** Teams mode: the seat (1-3) that partners the host; the other two are the other team. */
+  partner: number;
   rules: RuleSet;
   target: number;
   roundCap: number;
@@ -419,7 +439,11 @@ function cycler<T>(label: string, values: T[], cur: T, text: (v: T) => string, s
  * steps), stocks and vacant plots (arrows cycle through the amounts). Without `edit` everything is
  * shown but locked.
  */
-export function rulesPanel(st: RuleSettings, edit?: (patch: Partial<RuleSettings>) => void): HTMLElement {
+export function rulesPanel(
+  st: RuleSettings,
+  edit?: (patch: Partial<RuleSettings>) => void,
+  names: string[] = [],
+): HTMLElement {
   const target = digitPicker({
     max: K.targetMax,
     min: K.targetStep,
@@ -432,6 +456,12 @@ export function rulesPanel(st: RuleSettings, edit?: (patch: Partial<RuleSettings
     onChange: (v) => edit?.({ target: cleanTarget(v) }),
   });
   const standard = st.rules === 'standard';
+  const teams = st.mode === 'teams';
+  const pairing = (p: number) => {
+    const rest = [1, 2, 3].filter((i) => i !== p);
+    const n = (i: number) => names[i] ?? `Player ${i + 1}`;
+    return `${n(0)} & ${n(p)} vs ${n(rest[0])} & ${n(rest[1])}`;
+  };
   return h(
     'section',
     { class: 'setup-panel glass rules-panel' },
@@ -439,6 +469,40 @@ export function rulesPanel(st: RuleSettings, edit?: (patch: Partial<RuleSettings
     h(
       'div',
       { class: 'su-rules' },
+      h(
+        'div',
+        { class: 'su-rule su-r-mode' },
+        seg(
+          'Mode',
+          ['normal', 'teams'] as GameMode[],
+          st.mode,
+          (v) => (v === 'teams' ? 'Teams' : 'Normal'),
+          edit && ((v) => edit({ mode: v })),
+        ),
+        h(
+          'p',
+          { class: 'hint' },
+          teams
+            ? 'Two teams of two. Each turn, both teammates roll and choose who takes which die.'
+            : 'Everyone plays for themselves.',
+        ),
+      ),
+      teams
+        ? h(
+            'div',
+            { class: 'su-rule su-r-teams' },
+            names.length === 4
+              ? cycler('Teams', [1, 2, 3], st.partner, pairing, edit && ((v) => edit({ partner: v })))
+              : h('div', { class: 'opt' }, h('div', { class: 'opt-label' }, 'Teams')),
+            h(
+              'p',
+              { class: 'hint' },
+              names.length === 4
+                ? "Teammates share one goal and stay free at each other's shops."
+                : `Teams needs exactly 4 players (now ${names.length}).`,
+            ),
+          )
+        : null,
       h(
         'div',
         { class: 'su-rule su-r-rules' },
@@ -460,9 +524,15 @@ export function rulesPanel(st: RuleSettings, edit?: (patch: Partial<RuleSettings
       h(
         'div',
         { class: 'su-rule opt target-opt su-r-goal' },
-        h('div', { class: 'opt-label' }, 'Winning Goal'),
+        h('div', { class: 'opt-label' }, teams ? 'Goal per Player' : 'Winning Goal'),
         target.el,
-        h('p', { class: 'hint' }, 'Reach it, then return to the bank.'),
+        h(
+          'p',
+          { class: 'hint' },
+          teams
+            ? `Team goal: ${teamTarget(st.target).toLocaleString('en-US')}G together, then return to the bank.`
+            : 'Reach it, then return to the bank.',
+        ),
       ),
       standard
         ? h(
@@ -923,6 +993,8 @@ export function setupScreen(
     plots: 'few' as PlotSetting,
     stocks: 'dynamic' as StockSystem,
     rules: 'standard' as RuleSet,
+    mode: 'normal' as GameMode,
+    partner: 1,
     boardId: 'town',
     botLevel: 'normal' as CpuLevel,
   });
@@ -944,6 +1016,8 @@ export function setupScreen(
     plots: saved.plots ?? 'few',
     stocks: saved.stocks ?? 'dynamic',
     rules: saved.rules,
+    mode: saved.mode === 'teams' ? 'teams' : 'normal',
+    partner: [1, 2, 3].includes(saved.partner) ? saved.partner : 1,
   };
   // The last board played, if it is still in the collection; else the collection's first.
   let boardId: string = shownBoards().some((b) => b.board.id === saved.boardId)
@@ -1203,7 +1277,15 @@ export function setupScreen(
 
   /** Everyone in the game. */
   const total = () => people.length + joined() + bots.length;
-  const room4 = () => total() < MAX_PLAYERS;
+  /** Teams mode plays with exactly four. */
+  const maxSeats = () => (st.mode === 'teams' ? 4 : MAX_PLAYERS);
+  const room4 = () => total() < maxSeats();
+  /** Everyone's names in seat order (for the teams line). */
+  const namesNow = () =>
+    room ? lobbySeatsNow().map((x) => x.name) : [...people, ...bots].map((x) => x.name);
+  /** A seat's team in teams mode (with four seats), else undefined. */
+  const teamOfSeat = (i: number) =>
+    st.mode === 'teams' ? (seatTeams(total(), st.partner)?.[i] ?? undefined) : undefined;
 
   /** Renaming a player on this device: tap the name, type, then Enter or tap away. */
   const renameOf = (x: Spot): NameEdit => ({
@@ -1234,6 +1316,7 @@ export function setupScreen(
       name: x.name,
       tag: x === people[0] ? 'You · host' : 'On this device',
       kind: 'human',
+      team: teamOfSeat(seatOf(x)),
       remove:
         x === people[0]
           ? undefined
@@ -1270,6 +1353,7 @@ export function setupScreen(
       name: x.name,
       tag: 'Bot',
       kind: 'bot',
+      team: teamOfSeat(seatOf(x)),
       // The difficulty chip sits where a person's Ready chip would be.
       ready: levelChip(x.level ?? botLevel, () => {
         x.level = nextLevel(x.level ?? botLevel);
@@ -1304,6 +1388,7 @@ export function setupScreen(
               name: x.name,
               tag: x.online ? 'Joined online' : 'Away',
               kind: 'joined',
+              team: teamOfSeat(i),
               remove: { label: `Remove ${x.name}`, act: () => room?.kick(i) },
               ready: readyBadge(!!x.ready),
             }),
@@ -1341,7 +1426,7 @@ export function setupScreen(
     // Someone joined a full game: they took a bot's seat (checked again once the room has the
     // latest seats).
     const fit = () => {
-      bots.splice(Math.max(0, MAX_PLAYERS - people.length - joined()));
+      bots.splice(Math.max(0, maxSeats() - people.length - joined()));
       freeBots();
     };
     // A different board or settings: everyone says Ready again (the room asks joined players).
@@ -1366,10 +1451,14 @@ export function setupScreen(
     );
     frame.panels(
       boardPanel(),
-      rulesPanel(st, (patch) => {
-        Object.assign(st, patch);
-        draw();
-      }),
+      rulesPanel(
+        st,
+        (patch) => {
+          Object.assign(st, patch);
+          draw();
+        },
+        namesNow(),
+      ),
     );
     // The players column fits its seats, morphing when players come and go.
     morphSide(frame.side, () => {
@@ -1387,7 +1476,13 @@ export function setupScreen(
     stopCountdown();
     writeJSON(OPTS_KEY, { boardId, ...st, botLevel });
     const board = getBoard(boardId) ?? BUILT_IN[0];
-    const base = { ...st, board };
+    const { partner, ...rules } = st;
+    const base = { ...rules, board };
+    /** Teams mode: each seat's team (seat order). */
+    const withTeams = (seats: MatchOptions['seats']) => {
+      const teams = st.mode === 'teams' ? seatTeams(seats.length, partner) : null;
+      return teams ? seats.map((x, i) => ({ ...x, team: teams[i] })) : seats;
+    };
     if (room && joined() > 0) {
       const seats = room.seatConfigs((i) => {
         const b = bots[i - people.length - joined()] ?? newSpot();
@@ -1395,7 +1490,7 @@ export function setupScreen(
       });
       offRoom?.();
       closed = true;
-      handlers.onStart({ ...base, seats }, true);
+      handlers.onStart({ ...base, seats: withTeams(seats) }, true);
       return;
     }
     const seats = [
@@ -1409,7 +1504,7 @@ export function setupScreen(
       })),
     ];
     leaveRoom();
-    handlers.onStart({ ...base, seats }, false);
+    handlers.onStart({ ...base, seats: withTeams(seats) }, false);
   };
 
   const stopCountdown = () => {
@@ -1439,7 +1534,11 @@ export function setupScreen(
       ? 'Fix this board in the board editor to play.'
       : total() < 2
         ? 'Add a bot, a local player or a friend to play'
-        : '';
+        : st.mode === 'teams' && total() !== 4
+          ? total() < 4
+            ? 'Teams needs 4 players: add a bot or a friend'
+            : 'Teams needs exactly 4 players: remove one'
+          : '';
     statusEl.classList.toggle('go', !waiting.length && !blocked);
     // Too few players is just the next step (add someone), not an error.
     statusEl.classList.toggle('bad', !playable(board));
@@ -1587,13 +1686,19 @@ export function guestSetup(root: HTMLElement, room: GuestSetupRoom, handlers: Gu
         board ? boardStage(board, false) : h('p', { class: 'hint' }, lobby ? lobby.boardName : 'Loading...'),
       ),
       lobby
-        ? rulesPanel({
-            rules: lobby.rules,
-            target: lobby.target,
-            roundCap: lobby.roundCap,
-            plots: lobby.plots ?? 'few',
-            stocks: lobby.stocks ?? 'dynamic',
-          })
+        ? rulesPanel(
+            {
+              mode: lobby.mode ?? 'normal',
+              partner: lobby.partner ?? 1,
+              rules: lobby.rules,
+              target: lobby.target,
+              roundCap: lobby.roundCap,
+              plots: lobby.plots ?? 'few',
+              stocks: lobby.stocks ?? 'dynamic',
+            },
+            undefined,
+            lobby.seats.map((x) => x.name),
+          )
         : h('section', { class: 'setup-panel glass rules-panel' }, h('h3', null, 'Game Settings')),
     );
     morphSide(frame.side, () => {
@@ -1623,6 +1728,10 @@ export function guestSetup(root: HTMLElement, room: GuestSetupRoom, handlers: Gu
                       ? "Host's device"
                       : 'Joined',
               kind: bot ? 'bot' : mine ? 'human' : 'joined',
+              team:
+                lobby?.mode === 'teams'
+                  ? (seatTeams(lobby.seats.length, lobby.partner ?? 1)?.[i] ?? undefined)
+                  : undefined,
               ready: lobby?.resuming
                 ? null
                 : bot

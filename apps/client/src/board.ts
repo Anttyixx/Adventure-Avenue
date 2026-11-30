@@ -324,6 +324,21 @@ export class BoardView {
     from: { x: number; y: number };
     gone?: number;
   } | null = null;
+  /**
+   * Teams mode: the dice rolled at the start of a team's turn, by the teammate holding each one
+   * (pid). They tumble over the roller's head ('rolling'), show the number ('shown'), then sit
+   * beside the head of whoever holds them ('held'); `from` is the teammate a die is arcing over
+   * from after the picker chose, starting at `t0`.
+   */
+  teamDice = new Map<
+    number,
+    { value: number; t0: number; phase: 'rolling' | 'shown' | 'held'; from?: number }
+  >();
+  /**
+   * Teams mode, while choosing a die: where the teammate could go with the other die, lit softly
+   * in their color beside the picker's own choices.
+   */
+  secondGlow: { ids: number[]; color: string } | null = null;
   w = 0;
   h = 0;
   dpr = 1;
@@ -1465,6 +1480,47 @@ export class BoardView {
     if (shrinkFirst) await this.wait(T.dieShrink);
   }
 
+  /** Teams mode: one teammate's die tumbles over their head, then shows the number. */
+  async rollTeamDie(pid: number, value: number) {
+    this.teamDice.set(pid, { value, t0: performance.now(), phase: 'rolling' });
+    await this.wait(reducedMotion() ? 250 : T.dieRoll);
+    this.teamDice.set(pid, { value, t0: performance.now(), phase: 'shown' });
+  }
+
+  /**
+   * Teams mode, once the picker chooses: each teammate now holds a die. A die that changes hands
+   * arcs over from the teammate who rolled it.
+   */
+  async holdTeamDice(held: { pid: number; value: number }[]) {
+    const before = new Map([...this.teamDice].map(([pid, d]) => [pid, d.value]));
+    const now = performance.now();
+    let swapped = false;
+    for (const { pid, value } of held) {
+      const from =
+        before.get(pid) === value ? undefined : [...before].find(([q, v]) => q !== pid && v === value)?.[0];
+      if (from != null) swapped = true;
+      this.teamDice.set(pid, { value, t0: now, phase: 'held', from });
+    }
+    if (swapped) await this.wait(reducedMotion() ? 200 : T.teamDieSwap);
+  }
+
+  /**
+   * Teams mode: a teammate moves with the die they hold. It is already beside their head, so it
+   * becomes the steps-left counter there (no new tumble); saved motel spaces still pop out.
+   */
+  async useTeamDie(pid: number, value: number, saved = 0) {
+    this.teamDice.delete(pid);
+    const settled = performance.now() - 1000;
+    this.die = { value, t0: settled, phase: 'small', count: value, prev: value, changed: 0 };
+    this.savedDie = null;
+    if (saved > 0) {
+      const p = this.G?.players[pid];
+      const from = p ? this.center(this.G!.nodes[p.node]) : this.tokenPos(pid);
+      this.savedDie = { value: saved, t0: performance.now(), count: saved, prev: saved, changed: 0, from };
+      await this.wait(T.diePop);
+    }
+  }
+
   /**
    * Checking in at a motel: this turn's die (showing the spaces saved) flies into the motel, and
    * a saved die from last time still showing puffs away (only this turn's die is kept).
@@ -1531,6 +1587,7 @@ export class BoardView {
     this.choiceLabelColors = new Map();
     this.choicePlain = false;
     this.highlight = [];
+    this.secondGlow = null;
   }
 
   previewRoute(id: number | null) {
@@ -2438,7 +2495,8 @@ export class BoardView {
     }
     const G = this.G!;
     // Dim everything that is not a choice so the choices stand out.
-    const lit = new Set([...this.glow, ...this.highlight]);
+    const second = this.secondGlow?.ids.filter((id) => !this.glow.includes(id)) ?? [];
+    const lit = new Set([...this.glow, ...this.highlight, ...second]);
     ctx.save();
     ctx.fillStyle = 'rgba(12, 18, 36, 0.45)';
     for (const sq of G.nodes) {
@@ -2449,6 +2507,10 @@ export class BoardView {
     }
     ctx.restore();
     for (const id of lit) {
+      if (second.includes(id)) {
+        this.glowTile(ctx, now, id, this.secondGlow!.color, true);
+        continue;
+      }
       const strong = this.glow.includes(id) && (!this.highlight.length || this.highlight.includes(id));
       this.glowTile(ctx, now, id, this.glowColor, strong);
     }
@@ -2768,7 +2830,66 @@ export class BoardView {
     ctx.restore();
   }
 
+  /** Teams mode: the dice over (and beside) each teammate's head; see `teamDice`. */
+  private drawTeamDice(ctx: CanvasRenderingContext2D, now: number) {
+    // Where each die sits: right of its holder's head. Teammates sharing a square would stack
+    // their dice, so close dice spread apart side by side.
+    const heads = new Map<number, { x: number; y: number }>();
+    for (const pid of this.teamDice.keys()) {
+      if (!this.tokens.has(pid)) continue;
+      const at = this.tokenPos(pid);
+      heads.set(pid, this.worldToScreen(at.x + 30, at.y - 52));
+    }
+    const spots = [...heads.values()];
+    if (spots.length === 2 && Math.hypot(spots[0].x - spots[1].x, spots[0].y - spots[1].y) < 48) {
+      spots[0].x -= 24;
+      spots[1].x += 24;
+    }
+    // A held die beside the player now moving, whose own die counts down right of their head:
+    // it moves left of its holder's head instead.
+    if (this.die && this.activePid >= 0 && this.tokens.has(this.activePid)) {
+      const at = this.tokenPos(this.activePid);
+      const counter = this.worldToScreen(at.x + 30, at.y - 52);
+      for (const [pid, spot] of heads)
+        if (pid !== this.activePid && Math.hypot(spot.x - counter.x, spot.y - counter.y) < 48) {
+          const own = this.tokenPos(pid);
+          Object.assign(spot, this.worldToScreen(own.x - 30, own.y - 52));
+        }
+    }
+    for (const [pid, d] of this.teamDice) {
+      const head = heads.get(pid);
+      if (!head) continue;
+      ctx.save();
+      if (d.phase === 'rolling') {
+        ctx.translate(head.x, head.y - 14 - Math.abs(Math.sin(now / 90)) * 16);
+        ctx.rotate(Math.sin(now / 60) * 0.3);
+        this.paintDie(ctx, 1 + (Math.floor(now / 70 + pid * 3) % K.dieSides), 44);
+      } else if (d.phase === 'shown') {
+        // The result squashes and settles, a little bigger than when held.
+        const k = Math.min(1, (now - d.t0) / 350);
+        ctx.translate(head.x, head.y - 14 * (1 - ease(Math.min(1, (now - d.t0) / 900))));
+        ctx.scale(1 + Math.sin(k * Math.PI) * 0.25, 1 - Math.sin(k * Math.PI) * 0.2);
+        this.paintDie(ctx, d.value, 44 - 10 * ease(Math.min(1, (now - d.t0) / 900)));
+      } else {
+        const k = d.from != null ? Math.min(1, (now - d.t0) / (reducedMotion() ? 200 : T.teamDieSwap)) : 1;
+        const a = d.from != null ? heads.get(d.from) : undefined;
+        if (k < 1 && a) {
+          // Changing hands: an arc from the teammate who rolled it, turning over as it goes.
+          const e = ease(k);
+          ctx.translate(a.x + (head.x - a.x) * e, a.y + (head.y - a.y) * e - Math.sin(k * Math.PI) * 70);
+          ctx.rotate(e * Math.PI * 2);
+          this.paintDie(ctx, d.value, 34 * (1 + Math.sin(k * Math.PI) * 0.3));
+        } else {
+          ctx.translate(head.x, head.y);
+          this.paintDie(ctx, d.value, 34);
+        }
+      }
+      ctx.restore();
+    }
+  }
+
   private drawDie(ctx: CanvasRenderingContext2D, now: number) {
+    this.drawTeamDice(ctx, now);
     this.drawSavedDie(ctx, now);
     const d = this.die;
     if (!d) return;

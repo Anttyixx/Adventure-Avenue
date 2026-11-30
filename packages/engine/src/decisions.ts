@@ -37,6 +37,20 @@ export interface DebtAsset {
   amount: number;
 }
 
+/** Teams mode: a die rolled by a teammate at the start of the team's turn. */
+export interface TeamDie {
+  /** Who rolled it. */
+  pid: number;
+  value: number;
+}
+
+/** Teams mode: if the picker takes `dice[pick]`, where each teammate could then move. */
+export interface TeamReach {
+  pick: number;
+  /** One entry per teammate: the die they'd hold, with any saved motel spaces, and the routes. */
+  moves: { pid: number; die: number; steps: number; dests: Route[] }[];
+}
+
 export type SquarePurpose = 'balloon' | 'zoom' | 'agency' | 'forcedBuyout' | 'taxi';
 export type DistrictPurpose = 'free20' | 'up20' | 'down20';
 
@@ -47,6 +61,14 @@ export interface DecisionMap {
     PreRollAction,
   ];
   path: [{ dests: Route[]; steps: number }, number];
+  /** Teams mode: the teammate's turn to roll their die at the start of the team's turn. */
+  teamRoll: [{ leader: number }, unknown];
+  /**
+   * Teams mode: both teammates rolled (`dice`, one per teammate, in turn order); the picker
+   * chooses which die they take (an index into `dice`) and their teammate gets the other.
+   * `reach` lists, for each choice, where each teammate could move with their die then.
+   */
+  teamDice: [{ dice: TeamDie[]; mate: number; reach: TeamReach[] }, number];
   buyShop: [{ sq: number; price: number }, boolean];
   build: [
     { sq: number; options: { b: BuildingKey; cost: number }[]; renovate?: boolean },

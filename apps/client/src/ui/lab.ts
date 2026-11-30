@@ -64,6 +64,7 @@ import { buildPrompt, districtStockModal, stockModal } from './modals';
 import { guideModal } from './guide';
 import { showResults } from './results';
 import { investOnBoard } from './invest';
+import { chooseTeamDie } from './teamdice';
 import { AuctionView, LiveAuction } from './auction';
 import { confettiRain } from './confetti';
 import { TIMING as T } from '../timing';
@@ -111,7 +112,7 @@ const rnd = (n: number) => Math.floor(Math.random() * n);
  * Controls for UI elements that were just added or changed: they shake once and glow so they
  * are easy to find. Update this list with each change.
  */
-const RECENT = new Set(['Buyout (5x)', 'Buy prompt', 'Action bar resize test']);
+const RECENT = new Set(['Team dice tray', 'Team roll (dice over heads)', 'Teams setup']);
 
 /**
  * Which board the lab plays on: Town with portal links (square, the default) or Twin Lakes (hex),
@@ -1186,6 +1187,26 @@ export async function openLab(app: HTMLElement, section?: string) {
         );
         setTimeout(() => (board.die = null), 1200);
       }),
+      // Teams mode: both teammates roll over their heads, then the dice change hands.
+      boardBtn('Team roll (dice over heads)', async () => {
+        const p = cur();
+        const mate = G.players[(target + 1) % G.players.length];
+        setActive(p.id);
+        board.frameIds = [p.node, mate.node];
+        const a = 1 + rnd(K.dieSides);
+        const b = 1 + ((a + rnd(K.dieSides - 1)) % K.dieSides);
+        await board.rollTeamDie(p.id, a);
+        await board.rollTeamDie(mate.id, b);
+        await new Promise((r) => setTimeout(r, 700));
+        await board.holdTeamDice([
+          { pid: p.id, value: b },
+          { pid: mate.id, value: a },
+        ]);
+        setTimeout(() => {
+          board.teamDice.clear();
+          board.frameIds = null;
+        }, 1800);
+      }),
       boardBtn('Roll die', async () => {
         setActive(cur().id);
         await board.rollDie(1 + rnd(K.dieSides));
@@ -1631,6 +1652,29 @@ export async function openLab(app: HTMLElement, section?: string) {
           ),
         ),
       ),
+      // Teams mode: the picker chooses a die; the board lights where each teammate could go.
+      btn('Team dice tray', async () => {
+        const p = cur();
+        const mate = G.players[(target + 1) % G.players.length];
+        const a = 1 + rnd(K.dieSides);
+        const b = 1 + ((a + rnd(K.dieSides - 1)) % K.dieSides);
+        const probe = new Game(G, { decide: async () => null as never, emit: () => {} });
+        const dice = [
+          { pid: p.id, value: a },
+          { pid: mate.id, value: b },
+        ];
+        const reach = [0, 1].map((i) => ({
+          pick: i,
+          moves: [p, mate].map((q) => {
+            const die = dice[q === p ? i : 1 - i].value;
+            return { pid: q.id, die, steps: die, dests: probe.destinations(q, die) };
+          }),
+        }));
+        result(
+          'Team dice',
+          await chooseTeamDie(hud, board, G, { kind: 'teamDice', pid: p.id, dice, mate: mate.id, reach }),
+        );
+      }),
       btn('Motel stop', async () => {
         const q = G.players[(target + 1) % G.players.length];
         const plot = G.nodes.find((n) => n.t === 'plot') ?? G.nodes.find((n) => n.t === 'shop')!;
@@ -2544,6 +2588,17 @@ export async function openLab(app: HTMLElement, section?: string) {
       btn('Game setup', () => setup(0)),
       btn('Game setup (friend joined)', () => setup(1)),
       btn('Game setup (offline)', () => setup(-1)),
+      // Game setup with Teams picked (the mode is remembered with the other settings).
+      btn('Teams setup', () => {
+        try {
+          const key = 'adventure-avenue-options';
+          const opts = JSON.parse(localStorage.getItem(key) ?? '{}');
+          localStorage.setItem(key, JSON.stringify({ ...opts, mode: 'teams' }));
+        } catch {
+          /* private browsing */
+        }
+        setup(0);
+      }),
       btn('Joined game (locked setup)', () =>
         overlay((holder, done) => {
           const looks = G.players.map((p) => p.ch);

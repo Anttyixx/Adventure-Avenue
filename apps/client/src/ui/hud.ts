@@ -14,6 +14,7 @@ import {
   dominated,
   isClosed,
   maxValue,
+  teammate,
   netWorth,
   ranking,
   squareFee,
@@ -24,7 +25,15 @@ import {
 } from '@aa/engine';
 import { paintSquare, squareCenter, type BoardView, type PortalGate } from '../board';
 import { closeSoundPopover, soundButton } from './soundpanel';
-import { BUILDING_INFO, buildingLandingLabel, motelFee, shortName, squareInfo, squareName } from '../names';
+import {
+  BUILDING_INFO,
+  buildingLandingLabel,
+  motelFee,
+  shortName,
+  squareInfo,
+  squareName,
+  teamChip,
+} from '../names';
 import { boonIconURL, suitIconURL, wildIconURL } from '../icons';
 import { bodyURL, portraitURL } from '../sprites';
 import { nameText } from './marquee';
@@ -956,7 +965,7 @@ export class Hud {
   render(G: GameState) {
     this.G = G;
     clear(this.chipGoal);
-    this.chipGoal.append('Goal ', h('b', null, fmt(G.target)));
+    this.chipGoal.append(G.mode === 'teams' ? 'Team goal ' : 'Goal ', h('b', null, fmt(G.target)));
     // Easy rules have no stock market.
     this.stocksChip.hidden = G.rules !== 'standard';
     this.renderCards();
@@ -1239,8 +1248,11 @@ export class Hud {
     if (p.motelMoves) tags.push(`Motel +${p.motelMoves} spaces`);
     if (p.bankrupt) tags.push('Bankrupt');
     if (this.autoPids.has(p.id) && !p.bankrupt) tags.push('Auto play');
+    // Teams: progress and "can win" go by the team's net worth (both teammates added up).
+    const mate = teammate(G, p);
+    const goal = mate ? nw + this.worthOf(mate) : nw;
     // Reached the target: net worth and portrait pulse and glow (they win at the bank).
-    const canWin = !p.bankrupt && nw >= G.target && !G.over;
+    const canWin = !p.bankrupt && goal >= G.target && !G.over;
     el.classList.toggle('can-win', canWin);
     el.title = canWin ? `${p.name} can win! Get to the bank.` : '';
     const rank = this.ranks.get(p.id);
@@ -1257,6 +1269,7 @@ export class Hud {
       rank,
       tags,
       nw,
+      goal,
       p.cash,
     ]);
     if (this.cardSigs.get(p.id) === sig) return;
@@ -1278,8 +1291,11 @@ export class Hud {
     clear(el);
     const nwEl = h('span', { class: 'nw' }, plain(prev.nw));
     const cashEl = h('span', { class: 'cash' }, plain(prev.cash));
-    const extras = tags.map((t) => h('span', { class: 'tag' }, t));
-    const pct = Math.max(0, Math.min(100, (nw / G.target) * 100));
+    const extras = [
+      ...(p.team != null ? [teamChip(p.team)] : []),
+      ...tags.map((t) => h('span', { class: 'tag' }, t)),
+    ];
+    const pct = Math.max(0, Math.min(100, (goal / G.target) * 100));
     el.append(
       h('div', { class: 'pc-side' }, h('img', { class: 'portrait body', src: bodyURL(p.ch), alt: '' })),
       h(
@@ -1321,7 +1337,10 @@ export class Hud {
         // Progress toward the target net worth.
         h(
           'div',
-          { class: 'bar-track', title: goalText(G.target, nw, p.bankrupt) },
+          {
+            class: 'bar-track',
+            title: (mate ? 'Team: ' : '') + goalText(G.target, goal, p.bankrupt),
+          },
           h('div', { class: 'bar-fill', style: `width:${pct}%` }),
         ),
         h(

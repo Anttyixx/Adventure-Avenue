@@ -45,6 +45,8 @@ export const TIMING = {
   diePop: 650,
   /** The die flying into the motel at a check-in. */
   dieToMotel: 800,
+  /** Teams mode: a die arcing from one teammate's head to the other's once the picker chooses. */
+  teamDieSwap: 700,
   /** Pause after landing so players see where the token stopped. */
   land: 1000,
   /** Everyone gets reading time before the bar can return to low-priority activity. */

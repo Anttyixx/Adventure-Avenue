@@ -12,7 +12,15 @@ export type TravelKind =
 export type GameEvent =
   | { type: 'turnStart'; pid: number; round: number }
   | { type: 'roundStart'; round: number }
-  | { type: 'roll'; pid: number; value: number; bonus?: number }
+  /**
+   * A roll. `team`: teams mode, the die was rolled and handed out at the start of the team's
+   * turn (see 'teamRoll' / 'teamDice'), so it is already showing: no new tumble.
+   */
+  | { type: 'roll'; pid: number; value: number; bonus?: number; team?: boolean }
+  /** Teams mode: one teammate rolled their die at the start of the team's turn. */
+  | { type: 'teamRoll'; pid: number; value: number }
+  /** Teams mode: the picker chose, and each teammate now holds a die (`picker` chose first). */
+  | { type: 'teamDice'; picker: number; dice: { pid: number; value: number }[] }
   | { type: 'step'; pid: number; from: number; to: number; left: number }
   /**
    * A jump straight to a square (no walking). `from`: the square left; `how`: what carried the

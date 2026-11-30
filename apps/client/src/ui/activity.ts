@@ -21,6 +21,10 @@ export function activity(G: GameState, req: DecisionRequest, rolled?: number): A
       return rolled === req.steps
         ? { text: `${name} rolled a ${rolled} and is deciding where to move...`, kind: 'move' }
         : is(`deciding where to move ${req.steps} spaces`, 'move');
+    case 'teamRoll':
+      return is('rolling', 'move');
+    case 'teamDice':
+      return is('choosing a die', 'move');
     case 'buyShop':
       return is('deciding whether to buy the shop', 'property');
     case 'build':
