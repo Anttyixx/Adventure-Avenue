@@ -20,7 +20,7 @@ import type {
 } from '@aa/engine';
 
 /** Protocol version: a joiner on a different version is turned away. */
-export const NET_VERSION = 62;
+export const NET_VERSION = 63;
 
 export type SeatKind = 'host' | 'local' | 'remote' | 'open' | 'cpu';
 
@@ -102,8 +102,11 @@ export type ToHost =
   | { t: 'look'; look: CharId }
   /** Pick a different color in the lobby (refused if another player has it). */
   | { t: 'color'; color: number }
-  /** Teams mode: the team color this player wants (lobby only). */
-  | { t: 'team'; team: number }
+  /**
+   * Teams mode: the team color this player wants (lobby only); with `swap`, they trade teams with
+   * the player in that seat.
+   */
+  | { t: 'team'; team: number; swap?: number }
   /** Change name in the lobby. */
   | { t: 'name'; name: string }
   /** Ready (or not) to start, in the lobby. */

@@ -852,6 +852,11 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
   line up (likewise without switch). A team of one adds a dashed "Open spot" row. The column is 272px wide in teams mode
   (200px on phones, where rows slim to 30px and the seat tag hides). Rows carry `data-key`, so
   `morphSide` slides a player into their new team's card.
+- **Swap mode** (`TeamSwap`, `swapHint`): the add chips give way to a note (navy, 1px gold 50%
+  border, gold bold 12px text, ghost Cancel); the moving row gets a 2px gold inset ring and its ⇄
+  turns gold; targets (other teams' rows, "Move Rosa here" open spots, the "+ New team" card on
+  top) get a 1.5px gold dashed outline and a gold hover tint, their own buttons hidden or inert;
+  everything else dims to 50%.
 - **New game pop-up** (`pickMode` in `ui/menu.ts`, `.mode-pick`): opened by Play on the main
   menu, a pop-up (Cancel in its head) holding a two-column card grid (`.mode-cards`), built like
   the card grid pop-up (5.9): each card has an 86px grass picture of characters on discs in player

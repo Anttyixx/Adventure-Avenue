@@ -51,7 +51,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       },
     ],
     extras: [
-      'Teams setup shows one card per team; switch teams with ⇄. Up to 6 players',
+      'Teams setup shows one card per team; tap ⇄ to swap a player with another or an open spot. Up to 6 players',
       "Player cards say who your teammate is; bars show the team's progress",
       'The results name the winning team',
     ],

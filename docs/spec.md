@@ -1327,9 +1327,15 @@ instead of a card per player: the team's color down its edge and across its tint
 what kind of player, Ready or a bot's level, a **switch team** button ⇄ and remove). A team of
 one has a dashed "Open spot" row under its player. Team cards are listed with the host's team at
 the bottom, players within a card in seat order; a player who changes team slides into their new
-card. The switch button (the host has it on every player; a joined player on their own row)
-moves the player to the next color that has room: a team with one player, or a new color while
-there are fewer than 3 teams (full teams are skipped). The host can tap a team's name chip to give
+card. **Switching teams:** tapping a player's switch button (the host has it on every player; a
+joined player on their own row) starts **swap mode** for them: a note above the cards says "Swap
+Rosa with a player or an open spot" with Cancel, the player is outlined in gold, the other teams'
+players and open spots get a gold dashed outline ("Tap to swap", "Move Rosa here"), and the rest
+dims. Tapping a player on another team swaps the two players' teams; tapping an open spot moves
+the player there; while there are fewer than 3 teams, a "+ New team for Rosa" spot on top starts
+a new team (not offered to a player already on their own). Tapping the switch button again,
+Cancel or Escape stops swapping. So players can always change teams, even with every team full,
+and no team ever has more than 2. Online, a joined player's swap is settled by the host. The host can tap a team's name chip to give
 the whole team the next color no other team has. New players join the first team
 with room, in seat order, or start a new team in their own color. In teams mode the character
 picker offers characters only (the team sets the color). The game needs at least 2 teams: with

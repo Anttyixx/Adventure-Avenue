@@ -131,7 +131,8 @@ Requests refer to parts of the game by these names:
   teammate's die waits in `Player.teamDie`. Solo players roll normally and need the same goal. Use
   `rules.ts` `allies` / `rivalOwned` for "is this a rival?" and `goalWorth` for the goal (never
   plain `netWorth >= target`). The mode is picked after Play on the main menu (`menu.ts`
-  `pickMode`), then `setupScreen(..., mode)` opens in it, with one card per team (`teamCards`). Online, guests send `{ t: 'team' }` and the host settles every
+  `pickMode`), then `setupScreen(..., mode)` opens in it, with one card per team (`teamCards`); ⇄ starts swap mode (`TeamSwap`) so teams
+  never pass two players. Online, guests send `{ t: 'team' }` and the host settles every
   seat's `LobbySeat.team`. The tray is `ui/teamdice.ts`, the dice over heads `BoardView.teamDice`.
   The `teams` branch is the test branch for it (deploys to `/teams/`).
 - **Motel:** `Player.motelMoves` is optional saved movement added once to the next real roll; `roll.bonus` keeps the die face separate from the movement total. Check-in ends movement directly, bypassing normal landing investment/buyout.

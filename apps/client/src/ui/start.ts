@@ -13,7 +13,6 @@ import {
   maxSeats,
   PLAYER_COLORS,
   seatColors,
-  nextTeamColor,
   teamColors,
   teamTarget,
   validateBoard,
@@ -136,10 +135,8 @@ export interface SeatView {
   title?: string | null;
   /** Players who may rename themselves here: tapping the name edits it (see `NameEdit`). */
   rename?: NameEdit;
-  /** Teams mode: the seat's team color (index into PLAYER_COLORS), shown as a chip. */
+  /** Teams mode: the seat's team color (index into PLAYER_COLORS), grouping it into a team card. */
   team?: number;
-  /** Teams mode: moves the seat to the next team (the chip is then a button). */
-  teamPick?: (() => void) | null;
 }
 
 /** Renaming a seat in game setup: the screen keeps the draft, so a redraw doesn't lose it. */
@@ -243,7 +240,6 @@ export function seatCard(s: SeatView): HTMLElement {
       h(
         'div',
         { class: 'pc-row su-seat-foot' },
-        s.team != null ? teamChip(s.team, `${COLOR_NAMES[s.team]} team`, s.teamPick) : null,
         h('span', { class: 'seat-tag' }, s.tag),
         s.away ? h('span', { class: 'seat-away', 'aria-hidden': 'true' }, 'Away') : null,
         s.ready ?? null,
@@ -253,42 +249,81 @@ export function seatCard(s: SeatView): HTMLElement {
 }
 
 /**
+ * Teams mode: moving players between teams (`teamCards`). Tapping a player's switch button (⇄)
+ * starts swap mode for them (`from`); then tapping a player on another team swaps the two, and
+ * tapping an open spot or the New team spot moves them there. Teams never go over two players.
+ */
+export interface TeamSwap {
+  /** The key of the player being moved, or null when not swapping. */
+  from: string | null;
+  /** Whether the viewer may move this player (the host: anyone; a joined player: themselves). */
+  can(key: string): boolean;
+  start(key: string): void;
+  cancel(): void;
+  /** Swap teams with the player with this key. */
+  withPlayer(key: string): void;
+  /** Move to this team color (an open spot), or start a new team (null). */
+  toTeam(color: number | null): void;
+}
+
+/**
  * Teams mode: one player in a team card, as a row: their character (tap to change), name and what
  * kind of player under it, then their Ready chip (or a bot's level), the switch-team button and
- * remove.
+ * remove. In swap mode a player on another team is a target: tapping the row swaps with them.
  */
-function memberRow(s: SeatView): HTMLElement {
+function memberRow(s: SeatView, swap: TeamSwap | null | undefined, target: boolean): HTMLElement {
+  const moving = swap?.from === s.key;
+  const gap = () => h('span', { class: 'su-kick-gap', 'aria-hidden': 'true' });
   return h(
     'div',
-    { class: `su-member ${s.kind} ${s.away ? 'away' : ''}`, 'data-key': s.key, title: s.title ?? null },
-    s.look ? charButton(s.look, 'body', s.pick ?? null) : h('span', { class: 'portrait empty' }, '?'),
+    {
+      class: `su-member ${s.kind} ${s.away ? 'away' : ''} ${moving ? 'swapping' : ''} ${target ? 'swap-target' : ''} ${swap?.from && !moving && !target ? 'swap-off' : ''}`,
+      'data-key': s.key,
+      title: target ? `Swap teams with ${s.name}` : (s.title ?? null),
+      ...(target
+        ? {
+            role: 'button',
+            tabindex: '0',
+            onclick: () => swap!.withPlayer(s.key),
+            onkeydown: (e: KeyboardEvent) => e.key === 'Enter' && swap!.withPlayer(s.key),
+          }
+        : {}),
+    },
+    s.look
+      ? charButton(s.look, 'body', target ? null : (s.pick ?? null))
+      : h('span', { class: 'portrait empty' }, '?'),
     h(
       'div',
       { class: 'su-member-main' },
       seatNameEl(s),
-      h('span', { class: 'seat-tag' }, s.away ? 'Away' : s.tag),
+      h('span', { class: 'seat-tag' }, target ? 'Tap to swap' : s.away ? 'Away' : s.tag),
     ),
     s.ready ?? null,
-    s.teamPick
+    swap?.can(s.key) && !target
       ? h(
           'button',
           {
-            class: 'su-switch',
-            title: 'Switch team',
-            'aria-label': `Move ${s.name} to another team`,
-            onclick: s.teamPick,
+            class: `su-switch ${moving ? 'on' : ''}`,
+            title: moving ? 'Stop swapping' : 'Switch team',
+            'aria-pressed': String(moving),
+            'aria-label': moving ? 'Stop swapping' : `Move ${s.name} to another team`,
+            onclick: (e: Event) => {
+              e.stopPropagation();
+              if (moving) swap.cancel();
+              else swap.start(s.key);
+            },
           },
           '⇄',
         )
-      : h('span', { class: 'su-kick-gap', 'aria-hidden': 'true' }),
-    s.remove
+      : gap(),
+    s.remove && !target
       ? h(
           'button',
           { class: 'seat-kick', title: s.remove.label, 'aria-label': s.remove.label, onclick: s.remove.act },
           '×',
         )
       : // Keeps the chips lined up with rows that have a remove button.
-        h('span', { class: 'su-kick-gap', 'aria-hidden': 'true' }),
+        gap(),
   );
 }
 
@@ -296,30 +331,66 @@ function memberRow(s: SeatView): HTMLElement {
  * Teams mode: the players column as one card per team (seats in seat order, each with its team
  * color in `team`), the first team at the bottom. A card has the team's name chip (with
  * `recolor`, a button that gives the team another color) and a row per player; a team of one has
- * a dashed open spot under its player.
+ * a dashed open spot under its player. In swap mode (`swap.from`), the other teams' players and
+ * open spots are targets, with a New team spot on top while there are fewer than three teams.
  */
-export function teamCards(seats: SeatView[], recolor?: ((color: number) => void) | null): HTMLElement[] {
+export function teamCards(
+  seats: SeatView[],
+  recolor?: ((color: number) => void) | null,
+  swap?: TeamSwap | null,
+): HTMLElement[] {
   const teams: number[] = [];
   for (const s of seats) if (s.team != null && !teams.includes(s.team)) teams.push(s.team);
-  return teams
-    .map((color) => {
-      const members = seats.filter((s) => s.team === color);
-      return h(
+  const mover = swap?.from ? seats.find((s) => s.key === swap.from) : undefined;
+  const cards: HTMLElement[] = teams.map((color) => {
+    const members = seats.filter((s) => s.team === color);
+    const other = !!mover && mover.team !== color;
+    const open = members.length < 2;
+    return h(
+      'div',
+      { class: `pcard su-team ${other ? 'swap-into' : ''}`, style: `--pc:${PLAYER_COLORS[color]}` },
+      h(
         'div',
-        { class: 'pcard su-team', style: `--pc:${PLAYER_COLORS[color]}` },
-        h(
-          'div',
-          { class: 'su-team-head' },
-          teamChip(color, `${COLOR_NAMES[color]} team`, recolor ? () => recolor(color) : null),
-          h('span', { class: 'su-team-count' }, `${members.length} / 2`),
-        ),
-        ...members.map(memberRow),
-        members.length < 2
-          ? h('div', { class: 'su-member open' }, h('span', { class: 'su-open-spot' }, 'Open spot'))
-          : null,
-      );
-    })
-    .reverse();
+        { class: 'su-team-head' },
+        teamChip(color, `${COLOR_NAMES[color]} team`, recolor && !mover ? () => recolor(color) : null),
+        h('span', { class: 'su-team-count' }, `${members.length} / 2`),
+      ),
+      ...members.map((s) => memberRow(s, swap, other)),
+      open
+        ? other
+          ? h(
+              'button',
+              { class: 'su-member open target', onclick: () => swap!.toTeam(color) },
+              h('span', { class: 'su-open-spot' }, `Move ${mover!.name} here`),
+            )
+          : h('div', { class: 'su-member open' }, h('span', { class: 'su-open-spot' }, 'Open spot'))
+        : null,
+    );
+  });
+  // A new team for the mover: only while there are fewer than three, and not for a team of one.
+  const alone = mover ? seats.filter((s) => s.team === mover.team).length < 2 : true;
+  if (mover && teams.length < 3 && !alone)
+    cards.push(
+      h(
+        'button',
+        { class: 'pcard su-team su-new-team', onclick: () => swap!.toTeam(null) },
+        h('span', { class: 'su-open-spot' }, `+ New team for ${mover.name}`),
+      ),
+    );
+  return cards.reverse();
+}
+
+/**
+ * Teams mode, while swapping: the line above the team cards (in place of the add chips) saying
+ * what to tap, with Cancel.
+ */
+export function swapHint(name: string, cancel: () => void): HTMLElement {
+  return h(
+    'div',
+    { class: 'su-swap-hint', role: 'status' },
+    h('span', null, `Swap ${name} with a player or an open spot`),
+    h('button', { class: 'btn small ghost', onclick: cancel }, 'Cancel'),
+  );
 }
 
 /** A player on the host's device or a bot, in game setup. */
@@ -1212,7 +1283,12 @@ export function setupScreen(
       room = r;
       roomState = r ? 'open' : 'failed';
       sentSeats = sentSettings = '';
-      offRoom = r?.onChange(() => !syncing && draw()) ?? null;
+      offRoom =
+        r?.onChange(() => {
+          if (syncing) return;
+          pullTeams();
+          draw();
+        }) ?? null;
       draw();
     });
   };
@@ -1241,6 +1317,10 @@ export function setupScreen(
   };
   const onKey = (e: KeyboardEvent) => {
     if ((e.target as HTMLElement).closest('input, select, textarea')) return;
+    if (e.key === 'Escape' && swapFrom) {
+      swapFrom = null;
+      draw();
+    }
     if (e.key === 'ArrowLeft') move(-1);
     if (e.key === 'ArrowRight') move(1);
   };
@@ -1329,6 +1409,18 @@ export function setupScreen(
           [...people, ...bots].map((x) => x.team),
           colorsNow(),
         );
+  /**
+   * The room changed by itself (a joined player moved, maybe trading teams with a seat here):
+   * take the room's teams for this device's seats, so the next update doesn't undo it.
+   */
+  const pullTeams = () => {
+    if (!room || !teamsOn()) return;
+    const seats = lobbySeatsNow();
+    for (const x of [...people, ...bots]) {
+      const t = seats[seatOf(x)]?.team;
+      if (t != null) x.team = t;
+    }
+  };
   /** Remember the settled teams on this device's seats, so they stay put as others come and go. */
   const settleTeams = () => {
     if (!teamsOn()) return;
@@ -1339,10 +1431,19 @@ export function setupScreen(
   const teamOfSeat = (i: number) => (teamsOn() ? teamsNow()[i] : undefined);
   /** Teams mode: the seat's card shows its team's color. */
   const cardColor = (i: number, own: number) => PLAYER_COLORS[teamOfSeat(i) ?? own];
-  /** Tapping a seat's team chip (this device's players and bots) moves it to the next team. */
-  const teamPick = (x: Spot) => () => {
-    x.team = nextTeamColor(teamsNow(), seatOf(x));
-    draw();
+  /** Teams mode: the player being moved between teams (their seat key), while swapping. */
+  let swapFrom: string | null = null;
+  /**
+   * Set seats' team colors together ([seat, color] pairs): this device's seats first, then joined
+   * players (each of those updates the room, which redraws with everything already in place).
+   */
+  const setTeams = (moves: [number, number][]) => {
+    const local = (i: number) => [...people, ...bots].find((x) => seatOf(x) === i);
+    for (const [i, c] of moves) {
+      const x = local(i);
+      if (x) x.team = c;
+    }
+    for (const [i, c] of moves) if (!local(i)) room?.setSeatTeam(i, c);
   };
 
   /** Renaming a player on this device: tap the name, type, then Enter or tap away. */
@@ -1374,7 +1475,6 @@ export function setupScreen(
     tag: x === people[0] ? 'You · host' : 'On this device',
     kind: 'human',
     team: teamOfSeat(seatOf(x)),
-    teamPick: teamPick(x),
     remove:
       x === people[0]
         ? undefined
@@ -1411,7 +1511,6 @@ export function setupScreen(
     tag: 'Bot',
     kind: 'bot',
     team: teamOfSeat(seatOf(x)),
-    teamPick: teamPick(x),
     // The difficulty chip sits where a person's Ready chip would be.
     ready: levelChip(x.level ?? botLevel, () => {
       x.level = nextLevel(x.level ?? botLevel);
@@ -1466,35 +1565,71 @@ export function setupScreen(
             tag: x.online ? 'Joined online' : 'Away',
             kind: 'joined',
             team: teamOfSeat(i),
-            // The host may move anyone to another team.
-            teamPick: () => room?.setSeatTeam(i, nextTeamColor(teamsNow(), i)),
             remove: { label: `Remove ${x.name}`, act: () => room?.kick(i) },
             ready: readyBadge(!!x.ready),
           } as SeatView,
         })),
       ...bots.map((x) => ({ key: `s${x.id}`, seat: seatOf(x), view: botView(x) })),
     ];
+    // Teams: the host may move anyone (see `TeamSwap`).
+    const seatOfKey = (key: string) => seats.find((x) => x.key === key)?.seat ?? -1;
+    const finish = () => {
+      swapFrom = null;
+      draw();
+    };
+    if (swapFrom && seatOfKey(swapFrom) < 0) swapFrom = null;
+    const swap: TeamSwap = {
+      from: swapFrom,
+      can: () => true,
+      start: (key) => {
+        swapFrom = key;
+        draw();
+      },
+      cancel: finish,
+      withPlayer: (key) => {
+        const teams = teamsNow();
+        const a = seatOfKey(swapFrom ?? '');
+        const b = seatOfKey(key);
+        if (a >= 0 && b >= 0)
+          setTeams([
+            [a, teams[b]],
+            [b, teams[a]],
+          ]);
+        finish();
+      },
+      toTeam: (color) => {
+        const teams = teamsNow();
+        const a = seatOfKey(swapFrom ?? '');
+        const fresh = PLAYER_COLORS.findIndex((_, k) => !teams.includes(k));
+        if (a >= 0) setTeams([[a, color ?? fresh]]);
+        finish();
+      },
+    };
     const cards = teamsOn()
       ? teamCards(
           seats.sort((a, b) => a.seat - b.seat).map((x) => x.view),
           recolorTeam,
+          swap,
         )
       : byArrival(seen, seats).map((x) => seatCard(x.view));
+    const mover = swapFrom ? seats.find((x) => x.key === swapFrom)?.view.name : undefined;
     return playersColumn(
       cards,
       null,
-      room4()
-        ? addChips(
-            () => {
-              people.push(newPerson());
-              draw();
-            },
-            () => {
-              bots.push({ ...newSpot(), level: botLevel });
-              draw();
-            },
-          )
-        : null,
+      mover
+        ? swapHint(mover, finish)
+        : room4()
+          ? addChips(
+              () => {
+                people.push(newPerson());
+                draw();
+              },
+              () => {
+                bots.push({ ...newSpot(), level: botLevel });
+                draw();
+              },
+            )
+          : null,
     );
   };
 
@@ -1701,6 +1836,8 @@ export function guestSetup(root: HTMLElement, room: GuestSetupRoom, handlers: Gu
   const seen: string[] = [];
   /** What this player has typed while renaming themselves (null while not renaming). */
   let draft: string | null = null;
+  /** Teams mode: 'me' while this player is choosing a team to move to (see `TeamSwap`). */
+  let swapFrom: string | null = null;
   const rename = (name: string): NameEdit => ({
     draft,
     start: () => {
@@ -1804,17 +1941,6 @@ export function guestSetup(root: HTMLElement, room: GuestSetupRoom, handlers: Gu
                     : 'Joined',
             kind: bot ? 'bot' : mine ? 'human' : 'joined',
             team: lobby?.mode === 'teams' ? (x.team ?? i) : undefined,
-            // Teams mode: this player changes their own team with the chip.
-            teamPick:
-              mine && lobby?.mode === 'teams' && !lobby.resuming
-                ? () =>
-                    room.setTeam(
-                      nextTeamColor(
-                        lobby.seats.map((q, k) => q.team ?? k),
-                        i,
-                      ),
-                    )
-                : null,
             ready: lobby?.resuming
               ? null
               : bot
@@ -1838,10 +1964,45 @@ export function guestSetup(root: HTMLElement, room: GuestSetupRoom, handlers: Gu
           } as SeatView,
         };
       });
+      // Teams: this player may move themselves (the host settles it; see `TeamSwap`).
+      const seatTeams = (lobby?.seats ?? []).map((q, k) => q.team ?? k);
+      const seatOfKey = (key: string) =>
+        lobbyRows(lobby?.seats ?? [], (_, i) => i === room.seat).find((r) => r.key === key)?.i ?? -1;
+      if (swapFrom && (lobby?.resuming || seatOfKey(swapFrom) < 0)) swapFrom = null;
+      const finish = () => {
+        swapFrom = null;
+        draw();
+      };
+      const swap: TeamSwap = {
+        from: swapFrom,
+        can: (key) => key === 'me' && !lobby?.resuming,
+        start: (key) => {
+          swapFrom = key;
+          draw();
+        },
+        cancel: finish,
+        withPlayer: (key) => {
+          const b = seatOfKey(key);
+          if (b >= 0) room.setTeam(seatTeams[b], b);
+          finish();
+        },
+        toTeam: (color) => {
+          room.setTeam(color ?? PLAYER_COLORS.findIndex((_, k) => !seatTeams.includes(k)));
+          finish();
+        },
+      };
       // Teams: one card per team (seats in seat order); otherwise a card per seat, newest on top.
       frame.side.append(
         ...playersColumn(
-          teams ? teamCards(views.map((v) => v.view)) : byArrival(seen, views).map((v) => seatCard(v.view)),
+          teams
+            ? teamCards(
+                views.map((v) => v.view),
+                null,
+                swap,
+              )
+            : byArrival(seen, views).map((v) => seatCard(v.view)),
+          null,
+          teams && swapFrom ? swapHint('yourself', finish) : null,
         ),
       );
     });

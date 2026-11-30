@@ -16501,6 +16501,73 @@ button.team-chip:active {
   color: var(--muted);
   font: 700 11px var(--body);
 }
+/*
+ * Swap mode (a player's ⇄ was tapped): the player being moved is outlined in gold, the other
+ * teams' players and open spots are targets (a gold dashed outline that brightens on hover), and
+ * the rest dims. The note above the cards says what to tap.
+ */
+.su-switch.on {
+  background: var(--accent);
+  color: #3b2a00;
+}
+.su-member.swapping {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.su-member.swap-target {
+  cursor: pointer;
+  outline: 1.5px dashed rgba(255, 209, 102, 0.7);
+  outline-offset: -2px;
+  transition: background 0.15s;
+}
+/* The whole row is the target: its own buttons sit out while swapping. */
+.su-member.swap-target > * {
+  pointer-events: none;
+}
+.su-member.swap-target:hover,
+.su-member.swap-target:focus-visible {
+  background: rgba(255, 209, 102, 0.18);
+}
+.su-member.swap-target .seat-tag {
+  color: var(--accent);
+}
+.su-member.swap-off {
+  opacity: 0.5;
+}
+button.su-member.open.target,
+button.su-new-team {
+  width: 100%;
+  border: 1.5px dashed rgba(255, 209, 102, 0.75);
+  background: linear-gradient(rgba(255, 209, 102, 0.1), rgba(255, 209, 102, 0.1)), var(--glass);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+button.su-member.open.target:hover,
+button.su-new-team:hover {
+  background: linear-gradient(rgba(255, 209, 102, 0.22), rgba(255, 209, 102, 0.22)), var(--glass);
+}
+button.su-member.open.target .su-open-spot,
+button.su-new-team .su-open-spot {
+  color: var(--accent);
+}
+button.su-new-team {
+  justify-content: center;
+  min-height: 34px;
+  border-left-width: 1.5px;
+  border-radius: 12px;
+}
+.su-swap-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 6px 5px 10px;
+  border: 1px solid rgba(255, 209, 102, 0.5);
+  border-radius: 10px;
+  background: rgba(16, 26, 51, 0.92);
+  color: var(--accent);
+  font: 700 12px var(--body);
+}
+
 /* Phones: slimmer rows; the kind of player gives way to the name. */
 @media (max-height: 500px) and (min-width: 540px) {
   .su-team {

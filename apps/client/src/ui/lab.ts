@@ -2581,7 +2581,9 @@ export async function openLab(app: HTMLElement, section?: string) {
               lobby.seats[1].color = color;
               view.update();
             },
-            setTeam: (team) => {
+            // As the host does: with `swap`, trade teams with that seat.
+            setTeam: (team, swap) => {
+              if (swap != null) lobby.seats[swap].team = lobby.seats[1].team;
               lobby.seats[1].team = team;
               view.update();
             },

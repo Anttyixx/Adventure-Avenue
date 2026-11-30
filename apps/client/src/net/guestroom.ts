@@ -126,9 +126,12 @@ export class GuestRoom implements GameLink {
     this.send({ t: 'color', color });
   }
 
-  /** Teams mode: ask the host to move this player to another team color (lobby only). */
-  setTeam(team: number) {
-    this.send({ t: 'team', team });
+  /**
+   * Teams mode: ask the host to move this player to another team color (lobby only); with
+   * `swap`, to trade teams with the player in that seat.
+   */
+  setTeam(team: number, swap?: number) {
+    this.send({ t: 'team', team, ...(swap != null ? { swap } : {}) });
   }
 
   /** Rename this player (lobby only; the host cleans the name up). */
