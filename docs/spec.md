@@ -1203,7 +1203,7 @@ softly at every size (nothing clips them). Headings capitalize every word. There
 
 - **Board:** a horizontal carousel of the built-in boards followed by the player's saved boards,
   looping from the last board back to the first. The chosen board's picture sits in the middle
-  with its name under it ("My board" for a saved one, a red "Needs fixing" tag for one with problems), always in a frame of the same size so the panels never change size from board to board; the boards before and after it peek out,
+  with its name under it ("My board" for a saved one, a red "Needs fixing" tag for one with problems), always in a frame of the same size so the panels never change size from board to board (when only one panel shows at a time, the frame shrinks until the picture and its name fit above the seat bar); the boards before and after it peek out,
   smaller and faded, on both sides. Tapping a side board, swiping or the arrow keys move it: the
   row slides over while the new board grows into the middle. Under it a thin line shows where in
   the list the board is: a gold bar (one board's share of the line) slides along it, so any
@@ -1231,7 +1231,8 @@ headings are large.
 - **Editing a player:** tapping a name plate (or the character under it) opens the **edit pop-up**
   for that seat: the host can edit their own player, other players on their device and bots; a
   joined friend edits their own player (on their device). It has the **name** (players; a box, up
-  to 12 characters, kept when the pop-up closes), or the **difficulty** (bots: Easy, Normal, Hard,
+  to 12 characters, kept when the pop-up closes; the pop-up never starts in it, so phones and
+  tablets don't pop the keyboard up until the name is tapped), or the **difficulty** (bots: Easy, Normal, Hard,
   Master pills; a new bot starts at the level last picked, remembered as `botLevel`), then the
   **color** row (normal games; in teams games the team sets it), then the **characters**, all
   changed on the spot (the bar follows), and along the bottom **Change team** (teams games) and
@@ -1276,8 +1277,8 @@ headings are large.
   starts. **Names** start as before (the host's seat uses the main menu's player card name and
   character; a friend joins with the name on their player card or typed in the join box; other
   players on the host's device and bots get a suggested name), and **can be changed in game
-  setup** in the edit pop-up's name box (Enter or closing keeps it; an empty box keeps the old
-  one). Names are up to **12 characters**. Renaming in setup doesn't change the player card.
+  setup** in the edit pop-up's name box (Enter, tapping elsewhere or closing keeps it; an empty
+  box keeps the old one; once the keyboard closes the screen settles back to its full height). Names are up to **12 characters**. Renaming in setup doesn't change the player card.
   The host cleans every name (the same rules as the player card). **Long names:** when a name is too
   long for its space (a seat card or a player card), the end of it fades a little and the name
   slides slowly to its end and back, pausing at each end, so both parts can be read (it stays still,

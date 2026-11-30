@@ -715,7 +715,7 @@ export function setupFrame() {
    */
   const panels = (board: HTMLElement, rules: HTMLElement) => {
     const chip = (t: 'board' | 'rules', label: string) =>
-      h('button', { class: 'su-tab', role: 'tab', onclick: () => ((tab = t), paint()) }, label);
+      h('button', { class: 'su-tab', role: 'tab', onclick: () => ((tab = t), paint(), fit()) }, label);
     const chips = { board: chip('board', 'Board'), rules: chip('rules', 'Game Settings') };
     const paint = () => {
       for (const t of ['board', 'rules'] as const) {
@@ -775,6 +775,7 @@ export function setupFrame() {
     side.style.zoom = String((compact ? 1 : CARDS_ZOOM) * sc);
     // The room for the panels (left of the player cards, under the top bar), on screen.
     wrap.style.zoom = wrap.style.width = wrap.style.height = '';
+    el.style.removeProperty('--thumb-h');
     const roomW = scroll.clientWidth;
     const roomH = scroll.clientHeight;
     const layout = (mode: 'side' | 'stack' | 'tabs' | 'solo') => {
@@ -809,6 +810,26 @@ export function setupFrame() {
       wrap.style.zoom = String(z);
       wrap.style.width = `${roomW / z}px`;
       wrap.style.height = `${roomH / z}px`;
+      fitThumb();
+    };
+    /**
+     * One panel at a time: shrink the board picture until the carousel shows all of it and its
+     * name (the seat bar takes some of the screen's height). Measured with a known picture height first, so the
+     * sum works whatever units the zoomed panel reports in.
+     */
+    const fitThumb = () => {
+      const panel = wrap.querySelector<HTMLElement>('.board-panel.shown');
+      const view = panel?.querySelector<HTMLElement>('.mapcar');
+      const thumb = view?.querySelector<HTMLElement>('.mapcar-slide.on .car-thumb');
+      if (!view || !thumb || view.scrollHeight <= view.clientHeight + 1) return;
+      const pad = parseFloat(getComputedStyle(thumb).paddingTop) || 0;
+      // The picture's room now, less what the carousel cuts off at its bottom.
+      const room = thumb.offsetHeight - 2 * pad - (view.scrollHeight - view.clientHeight);
+      const TRY = 100;
+      el.style.setProperty('--thumb-h', `${TRY}px`);
+      const got = thumb.offsetHeight - 2 * pad;
+      if (got <= 0) el.style.removeProperty('--thumb-h');
+      else el.style.setProperty('--thumb-h', `${Math.max(48, room * (TRY / got))}px`);
     };
     if (!upright) {
       const w = roomW / sc;

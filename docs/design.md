@@ -911,7 +911,7 @@ Reopened online games keep guests on Continue Game until the host presses Resume
   the others scale to 0.8 toward it (`.before`/`.after` set the origin) at 45% opacity (70% on
   hover) with their names hidden; tapping one moves there. Each card (`mapSlide()`) is the
   `.car-thumb` picture in a frame of one fixed size whichever board shows (full card width,
-  `--thumb-h` tall: min(250px, 30vh), 96px or the room left on phones, more in `layout-tabs`;
+  `--thumb-h` tall: min(250px, 30vh), 96px or the room left on phones, more in `layout-tabs`, where `fitThumb` (in `fit`) then shrinks it, as an inline `--thumb-h` on `.su`, until the carousel no longer clips the picture and its name;
   the picture scales to fit inside, centered), so the panels never resize as the carousel moves,
   and `.mapcar-name` (one line, the name ellipsized; a red "Needs fixing" `.car-tag.bad` for a
   board with problems) (Lilita 24px, plus a purple "My board" `.car-tag`). A move
@@ -949,7 +949,8 @@ Reopened online games keep guests on Continue Game until the host presses Resume
   a moved player hops into the other group.
 - **Edit pop-up** (`ui/seatedit.ts` `editSeat`, `.seat-edit`): the character picker's pop-up
   (`.char-pick`, `--pc` the seat's color) titled "Your player" / "Edit player" / "Edit bot", with
-  Done. Rows: Name (`.se-name`, Lilita 18px box, gold focus ring) or Difficulty (the level `.seg`
+  Done. Rows: Name (`.se-name`, Lilita 18px box, gold focus ring; never focused on open, so no
+  keyboard pops up; blurring saves it and scrolls the page back to the top for iOS) or Difficulty (the level `.seg`
   pills), then the color row (normal games), then the character grid (picking highlights, doesn't
   close); actions right-aligned at the bottom (ghost Change team, red Remove). It always fits the
   screen: the grid scrolls without a bar (phones: 78px cards, tighter rows).
