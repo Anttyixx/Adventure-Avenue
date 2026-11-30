@@ -4,7 +4,7 @@
  * go back to.
  * `titleScene` is the animated backdrop shared with the setup screens.
  */
-import { PLAYER_COLORS } from '@aa/engine';
+import { PLAYER_COLORS, type GameMode } from '@aa/engine';
 import { propertyIconURL, SHOP_TIERS } from '../art';
 import { Facing, FRAME_H, FRAME_W, bodyURL, drawCharacter, shuffledCharacters } from '../sprites';
 import { loadGuest, loadSave, type GuestSave, type SaveInfo } from '../save';
@@ -153,8 +153,87 @@ export function openPlayerCard(root: HTMLElement, changed: () => void) {
   name.focus();
 }
 
+/**
+ * Play, step one: the "New game" pop-up asks which mode to play, as two picture cards (Normal and
+ * Teams). Resolves with the mode, or null when the player closes it. Game setup then opens in
+ * that mode.
+ */
+export function pickMode(root: HTMLElement): Promise<GameMode | null> {
+  return new Promise((resolve) => {
+    const looks = shuffledCharacters(5);
+    /** A character standing on a disc in a player color. */
+    const figure = (ch: string, color: number) =>
+      h(
+        'span',
+        { class: 'mode-fig', style: `--pc:${PLAYER_COLORS[color]}` },
+        h('img', { src: bodyURL(ch), alt: '' }),
+      );
+    const card = (mode: GameMode, title: string, text: string, picture: HTMLElement) =>
+      h(
+        'button',
+        { class: `mode-card ${mode}`, onclick: () => done(mode) },
+        picture,
+        h('b', null, title),
+        h('small', null, text),
+      );
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') done(null);
+    };
+    const done = (mode: GameMode | null) => {
+      wrap.remove();
+      window.removeEventListener('keydown', onKey);
+      resolve(mode);
+    };
+    const wrap = h(
+      'div',
+      {
+        class: 'modal-wrap menu-pop',
+        onclick: (e: Event) => {
+          if (e.target === wrap) done(null);
+        },
+      },
+      h(
+        'div',
+        { class: 'modal glass mode-pick', role: 'dialog', 'aria-label': 'New game' },
+        h(
+          'div',
+          { class: 'modal-head' },
+          h('h2', null, 'New game'),
+          h('button', { class: 'btn small ghost', onclick: () => done(null) }, 'Cancel'),
+        ),
+        h(
+          'div',
+          { class: 'mode-cards' },
+          card(
+            'normal',
+            'Normal',
+            'Everyone for themselves. 2 to 5 players.',
+            h('div', { class: 'mode-pic' }, ...looks.slice(0, 4).map((ch, i) => figure(ch, i))),
+          ),
+          card(
+            'teams',
+            'Teams',
+            'Up to 3 teams of 1 or 2. Roll together, share a goal.',
+            h(
+              'div',
+              { class: 'mode-pic' },
+              h('span', { class: 'mode-team' }, figure(looks[0], 0), figure(looks[1], 0)),
+              h('span', { class: 'mode-vs' }, 'vs'),
+              h('span', { class: 'mode-team' }, figure(looks[2], 1), figure(looks[3], 1)),
+            ),
+          ),
+        ),
+      ),
+    );
+    window.addEventListener('keydown', onKey);
+    root.append(wrap);
+    wrap.querySelector<HTMLElement>('.mode-card')?.focus();
+  });
+}
+
 export interface MenuHandlers {
-  onPlay(): void;
+  /** Play: the mode was picked in the "New game" pop-up (`pickMode`). */
+  onPlay(mode: GameMode): void;
   /** Join the game hosted under this 4-letter code (`name` when the player typed one). */
   onJoin(code: string, name?: string): void;
   onContinue(save: SaveInfo): void;
@@ -278,7 +357,7 @@ export function mainMenu(
   };
   const go = () => {
     if (ready()) handlers.onJoin(cleanCode(codeIn.value), nameIn?.value.trim() || undefined);
-    else handlers.onPlay();
+    else void pickMode(root).then((mode) => mode && handlers.onPlay(mode));
   };
   // The whole button acts, except its code field.
   play.onclick = (e) => {

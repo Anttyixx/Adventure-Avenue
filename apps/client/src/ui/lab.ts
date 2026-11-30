@@ -48,7 +48,7 @@ import { luckyReels, memoryBlocks, coinDerby, luckyWheel, treasureSplit } from '
 import { Hud, LOG_STYLE_KEY, logStyle } from './hud';
 import { paymentActivity, paymentLogMatches } from './activity';
 import { clearGuest, loadGuest, saveGuest } from '../save';
-import { mainMenu, openPlayerCard } from './menu';
+import { mainMenu, openPlayerCard, pickMode } from './menu';
 import { openEditor } from './editor';
 import { openCollection } from './collection';
 import { openWhatsNew } from './whatsnew';
@@ -112,7 +112,7 @@ const rnd = (n: number) => Math.floor(Math.random() * n);
  * Controls for UI elements that were just added or changed: they shake once and glow so they
  * are easy to find. Update this list with each change.
  */
-const RECENT = new Set(['Teams setup', 'Joined teams game (locked setup)', 'Team dice tray']);
+const RECENT = new Set(['Mode picker (after Play)', 'Teams setup', 'Joined teams game (locked setup)']);
 
 /**
  * Which board the lab plays on: Town with portal links (square, the default) or Twin Lakes (hex),
@@ -2456,7 +2456,7 @@ export async function openLab(app: HTMLElement, section?: string) {
      * Game setup with a stand-in room: `friends` joined players arrive after a moment (-1: no
      * connection, so no join code).
      */
-    const setup = (friends: number) =>
+    const setup = (friends: number, mode: 'normal' | 'teams' = 'normal') =>
       overlay((holder, done) => {
         const listeners = new Set<() => void>();
         let seats: LobbySeat[] = [];
@@ -2522,6 +2522,7 @@ export async function openLab(app: HTMLElement, section?: string) {
             );
             return room;
           },
+          mode,
         );
       });
     /** The locked game setup a player who joined sees (`teams`: a teams game). */
@@ -2594,7 +2595,7 @@ export async function openLab(app: HTMLElement, section?: string) {
         const close = mainMenu(
           holder,
           {
-            onPlay: () => done('Main menu: Play pressed.'),
+            onPlay: (mode) => done(`Main menu: Play pressed (${mode}).`),
             onJoin: (code) => done(`Main menu: Join ${code} pressed.`),
             onContinue: () => done('Main menu: Continue pressed.'),
             onRejoin: (g) => done(`Main menu: Rejoin room ${g.code} as ${g.name} pressed.`),
@@ -2650,17 +2651,12 @@ export async function openLab(app: HTMLElement, section?: string) {
       btn('Game setup', () => setup(0)),
       btn('Game setup (friend joined)', () => setup(1)),
       btn('Game setup (offline)', () => setup(-1)),
-      // Game setup with Teams picked (the mode is remembered with the other settings).
-      btn('Teams setup', () => {
-        try {
-          const key = 'adventure-avenue-options';
-          const opts = JSON.parse(localStorage.getItem(key) ?? '{}');
-          localStorage.setItem(key, JSON.stringify({ ...opts, mode: 'teams' }));
-        } catch {
-          /* private browsing */
-        }
-        setup(0);
-      }),
+      // The "New game" pop-up after Play: pick Normal or Teams.
+      btn('Mode picker (after Play)', async () =>
+        result('Mode', (await pickMode(document.body)) ?? 'cancelled'),
+      ),
+      // Game setup after picking Teams.
+      btn('Teams setup', () => setup(0, 'teams')),
       btn('Joined game (locked setup)', () => joinedGame(false)),
       // Teams: the joined player (Milo) changes their own team with the chip on their seat.
       btn('Joined teams game (locked setup)', () => joinedGame(true)),

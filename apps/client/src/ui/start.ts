@@ -453,25 +453,20 @@ export function rulesPanel(st: RuleSettings, edit?: (patch: Partial<RuleSettings
     h('h3', null, 'Game Settings'),
     h(
       'div',
-      { class: 'su-rules' },
-      h(
-        'div',
-        { class: 'su-rule su-r-mode' },
-        seg(
-          'Mode',
-          ['normal', 'teams'] as GameMode[],
-          st.mode,
-          (v) => (v === 'teams' ? 'Teams' : 'Normal'),
-          edit && ((v) => edit({ mode: v })),
-        ),
-        h(
-          'p',
-          { class: 'hint' },
-          teams
-            ? "Up to 3 teams of 1 or 2: tap a player's team chip to change teams. Teammates roll together, share one goal and stay free at each other's shops."
-            : 'Everyone plays for themselves.',
-        ),
-      ),
+      { class: `su-rules ${teams ? 'teams' : ''}` },
+      // Teams games say how teams work (the mode itself was picked before setup opened).
+      teams
+        ? h(
+            'div',
+            { class: 'su-rule su-r-mode' },
+            h('div', { class: 'opt-label' }, 'Teams'),
+            h(
+              'p',
+              { class: 'su-teams-note' },
+              "Up to 3 teams of 1 or 2: tap a player's team chip to change teams. Teammates roll together, share one goal and stay free at each other's shops.",
+            ),
+          )
+        : null,
       h(
         'div',
         { class: 'su-rule su-r-rules' },
@@ -954,6 +949,7 @@ export function setupScreen(
   root: HTMLElement,
   handlers: SetupHandlers,
   openRoom?: () => Promise<SetupRoom | null>,
+  mode: GameMode = 'normal',
 ) {
   // The board and settings are remembered from the last game; the players are not.
   const saved = readJSON(OPTS_KEY, {
@@ -962,7 +958,6 @@ export function setupScreen(
     plots: 'few' as PlotSetting,
     stocks: 'dynamic' as StockSystem,
     rules: 'standard' as RuleSet,
-    mode: 'normal' as GameMode,
     boardId: 'town',
     botLevel: 'normal' as CpuLevel,
   });
@@ -984,7 +979,8 @@ export function setupScreen(
     plots: saved.plots ?? 'few',
     stocks: saved.stocks ?? 'dynamic',
     rules: saved.rules,
-    mode: saved.mode === 'teams' ? 'teams' : 'normal',
+    // Picked after Play on the main menu, before this screen opened.
+    mode,
   };
   // The last board played, if it is still in the collection; else the collection's first.
   let boardId: string = shownBoards().some((b) => b.board.id === saved.boardId)
@@ -1439,7 +1435,7 @@ export function setupScreen(
         leaveRoom();
         handlers.onBack();
       },
-      'New Game',
+      teamsOn() ? 'New Teams Game' : 'New Game',
       codeChip(),
       statusEl,
     );
@@ -1646,7 +1642,7 @@ export function guestSetup(root: HTMLElement, room: GuestSetupRoom, handlers: Gu
         room.leave();
         handlers.onBack();
       },
-      lobby?.resuming ? 'Continue Game' : 'Joined Game',
+      lobby?.resuming ? 'Continue Game' : lobby?.mode === 'teams' ? 'Joined Teams Game' : 'Joined Game',
       h(
         'span',
         { class: 'su-code', title: 'The code of the game you joined' },

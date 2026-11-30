@@ -42,7 +42,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       {
         tag: 'new',
         title: 'Teams mode',
-        text: "Pick Teams in game setup and play in up to 3 teams of 1 or 2. Teammates share a color and one goal (their net worths added up), and either of them can win at the bank. Stays at your teammate's shops are free.",
+        text: "Press Play and pick Teams to play in up to 3 teams of 1 or 2. Teammates share a color and one goal (their net worths added up), and either of them can win at the bank. Stays at your teammate's shops are free.",
       },
       {
         tag: 'new',

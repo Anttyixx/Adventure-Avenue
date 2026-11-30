@@ -3,7 +3,15 @@
  * address asks for (#ui-lab, #stocks-lab, #editor, an invite link) or the main menu, and wires
  * the screens together: menu -> setup -> game, hosting, joining, resuming and the board editor.
  */
-import { K, cloneState, newGame, type BoardDef, type GameState, type MatchOptions } from '@aa/engine';
+import {
+  K,
+  cloneState,
+  newGame,
+  type BoardDef,
+  type GameMode,
+  type GameState,
+  type MatchOptions,
+} from '@aa/engine';
 import { sound } from './audio';
 import { boardForPlay, getBoard } from './boardstore';
 import { HotSeat } from './host';
@@ -33,9 +41,9 @@ function showStart(opts: MenuOptions = {}) {
   const close = mainMenu(
     app,
     {
-      onPlay() {
+      onPlay(mode) {
         close();
-        showSetup();
+        showSetup(mode);
       },
       onJoin(code, name) {
         close();
@@ -62,9 +70,10 @@ function showStart(opts: MenuOptions = {}) {
 
 /**
  * Game setup. It opens a room with a join code straight away: if friends join, starting plays
- * online with them; if not, it is a game on this device and the room closes.
+ * online with them; if not, it is a game on this device and the room closes. `mode` was picked
+ * after Play on the main menu (Normal or Teams).
  */
-function showSetup() {
+function showSetup(mode: GameMode) {
   let room: HostRoom | null = null;
   const close = setupScreen(
     app,
@@ -93,6 +102,7 @@ function showSetup() {
         return null;
       }
     },
+    mode,
   );
 }
 

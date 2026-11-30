@@ -1311,8 +1311,13 @@ it off.
 
 ## Teams mode
 
-Game setup has a **Mode** choice above the rule set: **Normal** (everyone for themselves) or
-**Teams**. A team is the players who share a **team color**: at most **2 players** on a team and
+**Choosing the mode.** Pressing **Play** on the main menu first opens a **New game** pop-up with
+two picture cards: **Normal** ("Everyone for themselves. 2 to 5 players.") and **Teams** ("Up to
+3 teams of 1 or 2. Roll together, share a goal."); Cancel, Escape or tapping outside closes it.
+Game setup then opens in that mode, so its screen differs by mode: a teams game is titled "New
+Teams Game" (joined players see "Joined Teams Game"), its settings start with a **Teams** note on
+how teams work, its goal reads "Goal per Player" with the team goal under it, and every seat has
+a team chip. A normal game shows none of these. To change mode, go Back and press Play again. A team is the players who share a **team color**: at most **2 players** on a team and
 at most **3 teams**, so a team may also be one player on their own (2 to 5 players in all). Every
 seat card shows a **team chip** in its team's color ("Red team"), and the whole card takes that
 color. Tapping the chip (players on this device and bots for the host; a joined player taps their
@@ -1321,8 +1326,7 @@ while there are fewer than 3 teams (full teams are skipped). New players join th
 with room, in seat order, or start a new team in their own color. In teams mode the character
 picker offers characters only (the chip sets the color). The game needs at least 2 teams: with
 everyone on one team, setup says "Teams needs at least 2 teams: tap a team chip to change teams".
-The mode is remembered with the other settings, and joined players see it (locked) along with
-everyone's team. In the game, **teammates share their team's color** everywhere (player cards,
+Joined players see the mode (locked) along with everyone's team. In the game, **teammates share their team's color** everywhere (player cards,
 name plates, owned squares), and each player card shows a chip in that color with "with Milo"
 (their teammate) or "Solo".
 

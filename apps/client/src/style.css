@@ -14647,19 +14647,31 @@ button.seat-ready.resume:hover {
   white-space: nowrap;
 }
 
-/* Game settings: every option shown at once: the mode across the top, then two columns: rule
-   set and stocks, then the winning goal and vacant plots. */
+/* Game settings: every option shown at once, in two columns: rule set and stocks, then the
+   winning goal and vacant plots (teams games add a note on teams across the top). */
 .su-rules {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-areas:
-    'mode mode'
     'rules stocks'
     'goal plots';
   gap: 14px 16px;
 }
+.su-rules.teams {
+  grid-template-areas:
+    'mode mode'
+    'rules stocks'
+    'goal plots';
+}
 .su-r-mode {
   grid-area: mode;
+}
+/* Teams games: how teams work, in the settings' top row (it stays on phones, where hints hide). */
+.su-teams-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
 }
 .su-r-rules {
   grid-area: rules;
@@ -16263,5 +16275,86 @@ button.team-chip:active {
 @media (max-height: 500px) and (min-width: 540px) {
   .su-seat .team-chip + .seat-tag {
     display: none;
+  }
+}
+
+/*
+ * The "New game" pop-up after Play: two picture cards (Normal, Teams), built like the card grid
+ * pop-up (design.md 5.9): a picture of characters on discs in player colors, the title and a line.
+ */
+.mode-pick {
+  width: min(520px, calc(100vw - 24px));
+}
+.mode-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.mode-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 8px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    transform 0.12s;
+}
+.mode-card:hover,
+.mode-card:focus-visible {
+  background: rgba(255, 255, 255, 0.12);
+  transform: translateY(-2px);
+}
+.mode-card b {
+  font: 400 18px var(--head);
+}
+.mode-card small {
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--muted);
+}
+.mode-pic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 86px;
+  margin-bottom: 4px;
+  border-radius: 8px;
+  background: #7fc25a;
+}
+.mode-team {
+  display: flex;
+  gap: 2px;
+}
+.mode-vs {
+  margin: 0 4px;
+  color: #fff;
+  font: 400 16px var(--head);
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+.mode-fig {
+  display: grid;
+  place-items: end center;
+  width: 34px;
+  height: 58px;
+  padding-bottom: 6px;
+  border-radius: 999px 999px 10px 10px;
+  background: linear-gradient(transparent 35%, color-mix(in srgb, var(--pc) 85%, transparent) 35%);
+}
+.mode-fig img {
+  height: 46px;
+  image-rendering: pixelated;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mode-card,
+  .mode-card:hover {
+    transition: none;
+    transform: none;
   }
 }

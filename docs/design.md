@@ -843,8 +843,13 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
   ("Red team", 2px border, brightens on hover, presses in) that moves the player to the next team;
   it sits in the foot before the seat tag (on phones it replaces the seat tag). On player cards it
   is the first item of the tags row and says "with Milo" or "Solo".
-- **Mode** in the rules panel: a segmented pill (Normal / Teams) across the top row, its hint
-  explaining the team chips.
+- **New game pop-up** (`pickMode` in `ui/menu.ts`, `.mode-pick`): opened by Play on the main
+  menu, a pop-up (Cancel in its head) holding a two-column card grid (`.mode-cards`), built like
+  the card grid pop-up (5.9): each card has an 86px grass picture of characters on discs in player
+  colors (Normal: four colors; Teams: two pairs of one color with "vs"), a Lilita 18px title and
+  a 12px muted line; hover or focus lifts it 2px.
+- **Teams note** in the rules panel (`.su-r-mode`, teams games only): a "Teams" label across the
+  top row with a muted 12px line explaining the team chips (it stays on phones).
 - **Dice tray** (`ui/teamdice.ts`, inside the action bar as a rich prompt): the question centered
   above `.team-tray`, two `.team-die` buttons (min 92px wide, inset box, 14px radius, 2px border in
   the roller's `--pc` at 60%) each holding a 44px HTML die face (`dieFace`, `.die-face`: white,
