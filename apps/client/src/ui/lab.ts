@@ -67,6 +67,7 @@ import { guideModal } from './guide';
 import { showResults } from './results';
 import { investOnBoard } from './invest';
 import { chooseTeamDie } from './teamdice';
+import { editSeat } from './seatedit';
 import { AuctionView, LiveAuction } from './auction';
 import { confettiRain } from './confetti';
 import { TIMING as T } from '../timing';
@@ -114,7 +115,14 @@ const rnd = (n: number) => Math.floor(Math.random() * n);
  * Controls for UI elements that were just added or changed: they shake once and glow so they
  * are easy to find. Update this list with each change.
  */
-const RECENT = new Set(['Teams setup', 'Joined teams game (locked setup)']);
+const RECENT = new Set([
+  'Game setup',
+  'Teams setup',
+  'Joined game (locked setup)',
+  'Joined teams game (locked setup)',
+  'Edit player pop-up',
+  'Edit bot pop-up',
+]);
 
 /**
  * Which board the lab plays on: Town with portal links (square, the default) or Twin Lakes (hex),
@@ -2664,6 +2672,34 @@ export async function openLab(app: HTMLElement, section?: string) {
         result('Character picker', `${id ?? 'no character change'}, color ${color + 1}`);
       }),
       btn('Player card', () => openPlayerCard(document.body, () => {})),
+      // Game setup's edit pop-up (tapping a name plate in the seat bar), for a player and a bot.
+      btn('Edit player pop-up', () =>
+        editSeat({
+          title: 'Your player',
+          look: cur().ch,
+          taken: new Map(G.players.filter((q) => q !== cur()).map((q) => [q.ch, q.name])),
+          onLook: (id) => hud.tick(`Edit: character ${id}`),
+          color: cur().color,
+          colors: { taken: new Map(), pick: (c) => hud.tick(`Edit: color ${c + 1}`) },
+          name: { value: cur().name, set: (v) => hud.tick(`Edit: name ${v}`) },
+          actions: [{ label: 'Remove player', danger: true, act: () => hud.tick('Edit: remove') }],
+        }),
+      ),
+      btn('Edit bot pop-up', () =>
+        editSeat({
+          title: 'Edit bot',
+          look: cur().ch,
+          taken: new Map(),
+          onLook: (id) => hud.tick(`Edit: character ${id}`),
+          color: cur().color,
+          colors: { taken: new Map(), pick: (c) => hud.tick(`Edit: color ${c + 1}`) },
+          level: { value: 'normal', set: (lv) => hud.tick(`Edit: level ${lv}`) },
+          actions: [
+            { label: 'Change team', act: () => hud.tick('Edit: change team') },
+            { label: 'Remove bot', danger: true, act: () => hud.tick('Edit: remove') },
+          ],
+        }),
+      ),
       btn('Game setup', () => setup(0)),
       btn('Game setup (friend joined)', () => setup(1)),
       btn('Game setup (offline)', () => setup(-1)),

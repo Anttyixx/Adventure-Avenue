@@ -131,8 +131,8 @@ Requests refer to parts of the game by these names:
   teammate's die waits in `Player.teamDie`. Solo players roll normally and need the same goal. Use
   `rules.ts` `allies` / `rivalOwned` for "is this a rival?" and `goalWorth` for the goal (never
   plain `netWorth >= target`). The mode is picked after Play on the main menu (`menu.ts`
-  `pickMode`), then `setupScreen(..., mode)` opens in it, with one card per team (`teamCards`); ⇄ starts swap mode (`TeamSwap`) so teams
-  never pass two players. Online, guests send `{ t: 'team' }` and the host settles every
+  `pickMode`), then `setupScreen(..., mode)` opens in it, its seat bar grouping slots by team; Change team starts swap mode so teams never
+  pass two players. Online, guests send `{ t: 'team' }` and the host settles every
   seat's `LobbySeat.team`. The tray is `ui/teamdice.ts`, the dice over heads `BoardView.teamDice`.
   The `teams` branch is the test branch for it (deploys to `/teams/`).
 - **Motel:** `Player.motelMoves` is optional saved movement added once to the next real roll; `roll.bonus` keeps the die face separate from the movement total. Check-in ends movement directly, bypassing normal landing investment/buyout.
@@ -156,6 +156,12 @@ Requests refer to parts of the game by these names:
   left icon toolbar (Select, Move, Pan, Draw, Erase, Links), the Tiles pane (with the Blank placeholder
   tile), the **view chip** (Normal / Tile types), Board settings, tile info panel, the portal panel and
   warps/portals. How it works in detail: "Board builder overview" in `docs/architecture.md`.
+- **Seat bar** (game setup's players, `ui/seatbar.ts`): a fixed-size bar along the bottom with a
+  slot per seat (name plate over the character, like on the board; bots show their difficulty and
+  get a random name at start), dashed + slots for free seats (Add bot / Add player on this
+  device) and the device's **Ready** button at the right end. Tapping a plate opens the **edit
+  pop-up** (`ui/seatedit.ts`: name or difficulty, color, character, Change team, Remove). The
+  `setup-bar` branch is its test branch (deploys to `/setup-bar/`).
 - **Menus and tools:**
   - **main menu**, **game setup**, **What's new** (`changelog.ts`), **Credits**, **board
     collection** (`ui/collection.ts`, Menu pop-up: view, add, hide and remove boards), **board

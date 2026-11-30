@@ -16359,202 +16359,7 @@ button.team-chip:active {
   }
 }
 
-/*
- * Teams mode game setup: one card per team (`teamCards`), edged and tinted in the team's color.
- * Its head has the team's name chip (the host taps it to change the team's color) and how full it
- * is; under it a row per player (`memberRow`): character, name over what kind of player, Ready
- * (or a bot's level), switch team and remove. A team of one has a dashed open spot.
- */
-.su-team {
-  flex: none;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 3px;
-  padding: 6px 8px 7px;
-  border-color: color-mix(in srgb, var(--pc) 55%, transparent);
-  background:
-    linear-gradient(90deg, color-mix(in srgb, var(--pc) 30%, transparent), transparent 80%), var(--glass);
-}
-.su-team-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  margin-bottom: 1px;
-}
-.su-team-count {
-  color: var(--muted);
-  font: 700 11px var(--body);
-}
-.su-member {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 40px;
-  padding: 2px 4px 2px 2px;
-  border-radius: 8px;
-  background: rgba(0, 0, 0, 0.16);
-}
-.su-member .char-btn {
-  flex: none;
-  width: 28px;
-  height: 42px;
-  margin: -4px 2px;
-  overflow: visible;
-  background: none;
-  border-radius: 6px;
-}
-.su-member .char-btn img {
-  object-fit: contain;
-  object-position: center bottom;
-}
-.su-member .char-btn-tag {
-  display: none;
-}
-/* Players who can change character: the gold pencil, as on seat cards. */
-.su-member button.char-btn::after {
-  content: '✎';
-  position: absolute;
-  right: -7px;
-  bottom: -3px;
-  color: var(--accent);
-  font: 700 13px/1 var(--body);
-  text-shadow:
-    0 0 2px rgba(16, 26, 51, 0.95),
-    0 0 4px rgba(16, 26, 51, 0.8),
-    0 0 8px rgba(255, 209, 102, 0.55);
-  pointer-events: none;
-}
-.su-member-main {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-.su-member-main .pname,
-.su-member-main .su-rename {
-  min-width: 0;
-  font-size: 15px;
-}
-.su-member .seat-tag {
-  min-width: 0;
-  overflow: hidden;
-  font-weight: 700;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.su-member .seat-ready,
-.su-member .seat-level {
-  flex: none;
-  align-self: center;
-  min-width: 62px;
-  padding: 1px 8px;
-  font-size: 11px;
-  line-height: 16px;
-}
-.su-kick-gap {
-  flex: none;
-  width: 20px;
-}
-/* Team cards are narrower than seat cards (less dead space between the name and the chips). */
-.su-side.teams {
-  width: 272px;
-}
-.su-member .seat-kick,
-.su-switch {
-  position: static;
-  flex: none;
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.12);
-  color: var(--text);
-  font: 700 12px/20px var(--body);
-  cursor: pointer;
-  transition:
-    background 0.15s,
-    transform 0.15s;
-}
-.su-switch:hover {
-  background: rgba(255, 255, 255, 0.28);
-  transform: scale(1.1);
-}
-.su-member .seat-kick:hover {
-  background: var(--bad);
-  color: #fff;
-  transform: scale(1.1);
-}
-.su-member.away {
-  opacity: 0.55;
-}
-/* A team of one: room for a friend or bot to join. */
-.su-member.open {
-  justify-content: center;
-  min-height: 26px;
-  border: 1.5px dashed var(--glass-line);
-  background: none;
-}
-.su-open-spot {
-  color: var(--muted);
-  font: 700 11px var(--body);
-}
-/*
- * Swap mode (a player's ⇄ was tapped): the player being moved is outlined in gold, the other
- * teams' players and open spots are targets (a gold dashed outline that brightens on hover), and
- * the rest dims. The note above the cards says what to tap.
- */
-.su-switch.on {
-  background: var(--accent);
-  color: #3b2a00;
-}
-.su-member.swapping {
-  box-shadow: inset 0 0 0 2px var(--accent);
-}
-.su-member.swap-target {
-  cursor: pointer;
-  outline: 1.5px dashed rgba(255, 209, 102, 0.7);
-  outline-offset: -2px;
-  transition: background 0.15s;
-}
-/* The whole row is the target: its own buttons sit out while swapping. */
-.su-member.swap-target > * {
-  pointer-events: none;
-}
-.su-member.swap-target:hover,
-.su-member.swap-target:focus-visible {
-  background: rgba(255, 209, 102, 0.18);
-}
-.su-member.swap-target .seat-tag {
-  color: var(--accent);
-}
-.su-member.swap-off {
-  opacity: 0.5;
-}
-button.su-member.open.target,
-button.su-new-team {
-  width: 100%;
-  border: 1.5px dashed rgba(255, 209, 102, 0.75);
-  background: linear-gradient(rgba(255, 209, 102, 0.1), rgba(255, 209, 102, 0.1)), var(--glass);
-  cursor: pointer;
-  transition: background 0.15s;
-}
-button.su-member.open.target:hover,
-button.su-new-team:hover {
-  background: linear-gradient(rgba(255, 209, 102, 0.22), rgba(255, 209, 102, 0.22)), var(--glass);
-}
-button.su-member.open.target .su-open-spot,
-button.su-new-team .su-open-spot {
-  color: var(--accent);
-}
-button.su-new-team {
-  justify-content: center;
-  min-height: 34px;
-  border-left-width: 1.5px;
-  border-radius: 12px;
-}
+/* Teams mode, while swapping: the note in the seat bar saying what to tap, with Cancel. */
 .su-swap-hint {
   display: flex;
   align-items: center;
@@ -16568,38 +16373,423 @@ button.su-new-team {
   font: 700 12px var(--body);
 }
 
-/* Phones: slimmer rows; the kind of player gives way to the name. */
-@media (max-height: 500px) and (min-width: 540px) {
-  .su-team {
-    gap: 2px;
-    padding: 4px 6px 5px;
+/*
+ * Game setup's seat bar (`ui/seatbar.ts`): the players, in a fixed-size glass bar centered along
+ * the bottom of the screen, like the game's action bar. Slots: a player standing with their name
+ * plate over them (as on the board; a bot's plate shows its difficulty, ringed in its level
+ * color), "You"/"Joined" under them and a green tick once ready; free seats are dashed with a plus.
+ * The Ready button is at the right end with the status line over it. Teams games group the slots
+ * in twos, one group per team, tinted and outlined in the team's color.
+ */
+.su-side:empty {
+  display: none;
+}
+.su-bar {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  display: flex;
+  justify-content: center;
+  padding: 0 10px 10px;
+}
+.su-bar:empty {
+  display: none;
+}
+.seat-bar {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 640px;
+  height: 116px;
+  padding: 8px 10px 8px 8px;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3);
+}
+.seat-bar.teams {
+  width: 760px;
+}
+.sb-slots {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+.sb-group {
+  flex: 1 1 auto;
+  display: flex;
+  gap: 6px;
+}
+.sb-group.team {
+  gap: 2px;
+  padding: 2px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--tc) 18%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tc) 70%, transparent);
+}
+/* A group with no team yet: just its free slots. */
+.sb-group:not(.team) + .sb-group:not(.team),
+.seat-bar.teams .sb-group:not(.team) {
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 2px;
+  gap: 2px;
+}
+.sb-slot {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  padding: 4px 2px 3px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+}
+button.sb-slot {
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    transform 0.15s;
+}
+button.sb-slot.seat:hover,
+button.sb-slot.seat:focus-visible {
+  background: rgba(255, 255, 255, 0.08);
+}
+button.sb-slot:active {
+  transform: scale(0.97);
+}
+/* The name plate, as over a player on the board: their color, a white rim, white Lilita text. */
+.sb-plate {
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  translate: -50% 0;
+  max-width: calc(100% - 4px);
+  box-sizing: border-box;
+  padding: 1px 8px;
+  border: 1.5px solid rgba(255, 255, 255, 0.9);
+  border-radius: 999px;
+  background: var(--pc);
+  color: #fff;
+  font: 400 13px/16px var(--head);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* A bot's plate: its difficulty, ringed in the level's color (as the difficulty chip). */
+.sb-plate.bot {
+  --lv: #7cf29a;
+  border-color: var(--lv);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2);
+}
+.sb-plate.bot.lv-normal {
+  --lv: #7fb2ff;
+}
+.sb-plate.bot.lv-hard {
+  --lv: #ffa057;
+}
+.sb-plate.bot.lv-master {
+  --lv: #d29bff;
+}
+/* Players who can edit: a faint pencil after the name on hover. */
+button.sb-slot.seat:hover .sb-plate::after {
+  content: ' ✎';
+}
+.sb-figure {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 52px;
+}
+.sb-figure img {
+  position: relative;
+  height: 50px;
+  image-rendering: pixelated;
+}
+/* A soft shadow under their feet. */
+.sb-figure::before {
+  content: '';
+  position: absolute;
+  bottom: -3px;
+  left: 50%;
+  width: 34px;
+  height: 8px;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.3);
+}
+.sb-ready {
+  position: absolute;
+  top: -2px;
+  right: -14px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--good);
+  color: #0d3a1c;
+  font: 700 11px/1 var(--body);
+  box-shadow: 0 0 0 2px rgba(16, 26, 51, 0.9);
+}
+.sb-tag {
+  height: 13px;
+  color: var(--muted);
+  font: 700 10px/13px var(--body);
+  white-space: nowrap;
+}
+.sb-slot.away {
+  opacity: 0.5;
+}
+/* A free seat: a dashed slot with a plus (just dashed for a player who joined: the host adds). */
+.sb-slot.empty {
+  justify-content: center;
+  margin: 3px 2px;
+  border: 2px dashed var(--glass-line);
+}
+.sb-plus {
+  color: var(--muted);
+  font: 400 30px/1 var(--head);
+}
+button.sb-slot.empty:hover,
+button.sb-slot.empty:focus-visible {
+  border-color: var(--accent);
+  background: rgba(255, 209, 102, 0.08);
+}
+button.sb-slot.empty:hover .sb-plus,
+button.sb-slot.empty:focus-visible .sb-plus {
+  color: var(--accent);
+}
+.sb-slot.empty.open {
+  border-color: rgba(255, 255, 255, 0.07);
+}
+/* A player who just arrived pops into their slot. */
+.sb-slot.arrive {
+  animation: sb-arrive 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes sb-arrive {
+  from {
+    opacity: 0;
+    transform: scale(0.8) translateY(8px);
   }
-  .su-member {
-    min-height: 30px;
+}
+/* Swap mode (teams): the moving player in gold, targets with a gold dashed outline, the rest dims. */
+.sb-slot.swap-moving {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.sb-slot.swap-target {
+  outline: 1.5px dashed rgba(255, 209, 102, 0.8);
+  outline-offset: -3px;
+}
+.sb-slot.swap-target .sb-tag,
+.sb-slot.empty.swap-target .sb-plus {
+  color: var(--accent);
+}
+.sb-slot.empty.swap-target {
+  border-color: transparent;
+}
+.sb-slot.swap-off {
+  opacity: 0.45;
+}
+/* The right end: the status line, then the Ready button. */
+.sb-side {
+  flex: none;
+  width: 140px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.sb-status {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  text-align: center;
+}
+.sb-status .su-status {
+  text-align: center;
+  line-height: 1.3;
+}
+.sb-go {
+  width: 100%;
+  padding: 10px 8px;
+  font: 400 20px var(--head);
+}
+.sb-go.on {
+  border-color: var(--good);
+  background: var(--good);
+  color: #0d3a1c;
+}
+.sb-side .su-swap-hint {
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: center;
+  line-height: 1.25;
+}
+.sb-side .su-swap-hint .sb-go {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+/* The menu over a free slot's plus: Add bot, Add player on this device. */
+.sb-menu {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid var(--glass-line);
+  border-radius: 12px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+}
+.sb-menu .btn {
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sb-slot.arrive {
+    animation: none;
+  }
+}
+/* Phones: a smaller bar (still a fixed size), smaller characters and plates. */
+@media (max-height: 500px) and (min-width: 540px) {
+  .su-bar {
+    padding: 0 6px 6px;
+  }
+  .seat-bar {
+    width: 500px;
+    height: 84px;
+    gap: 8px;
+    padding: 5px 6px 5px 5px;
+  }
+  .seat-bar.teams {
+    width: 580px;
+  }
+  .sb-slots {
     gap: 4px;
   }
-  .su-member .char-btn {
-    width: 20px;
-    height: 30px;
-    margin: -3px 1px;
+  .sb-plate {
+    padding: 0 6px;
+    font-size: 11px;
+    line-height: 14px;
   }
-  .su-member .seat-tag {
-    display: none;
+  .sb-figure {
+    height: 36px;
   }
-  .su-member-main .pname,
-  .su-member-main .su-rename {
-    font-size: 13px;
+  .sb-figure img {
+    height: 34px;
   }
-  .su-member .seat-ready,
-  .su-member .seat-level {
-    min-width: 0;
-    padding: 1px 6px;
+  .sb-figure::before {
+    width: 24px;
+    height: 6px;
+  }
+  .sb-tag {
+    height: 11px;
+    font-size: 9px;
+    line-height: 11px;
+  }
+  .sb-plus {
+    font-size: 22px;
+  }
+  .sb-side {
+    width: 104px;
+    gap: 4px;
+  }
+  .sb-status .su-status {
     font-size: 10px;
   }
-  .su-member.open {
-    min-height: 20px;
+  .sb-go {
+    padding: 6px;
+    font-size: 16px;
   }
-  .su-side.teams {
-    width: 200px;
+  .sb-ready {
+    width: 15px;
+    height: 15px;
+    font-size: 9px;
+    right: -11px;
+  }
+}
+
+/* The edit pop-up (`ui/seatedit.ts`): the character picker with a name box (players) or the
+   difficulty pills (bots) on top, and its actions (Change team, Remove) along the bottom. */
+.se-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.se-row .char-colors-label {
+  flex: none;
+  min-width: 64px;
+}
+.se-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 280px;
+  box-sizing: border-box;
+  padding: 5px 10px;
+  border: 1.5px solid var(--glass-line);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.3);
+  color: #fff;
+  font: 400 18px/24px var(--head);
+}
+.se-name:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(255, 209, 102, 0.25);
+}
+.se-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+/* The edit pop-up always fits the screen: the character grid scrolls (no bar), its name, color
+   and actions stay in view. */
+.modal.seat-edit {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 24px);
+  box-sizing: border-box;
+}
+.seat-edit .char-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 2px;
+}
+.seat-edit .char-grid::-webkit-scrollbar {
+  display: none;
+}
+@media (max-height: 500px) {
+  .seat-edit .se-row,
+  .seat-edit .char-colors {
+    margin: 4px 0 0;
+  }
+  .seat-edit .char-grid {
+    grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+    margin-top: 8px;
+  }
+  .seat-edit .se-actions {
+    margin-top: 6px;
   }
 }

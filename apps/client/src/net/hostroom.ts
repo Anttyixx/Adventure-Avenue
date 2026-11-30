@@ -188,12 +188,13 @@ export class HostRoom implements GameLink {
     this.listeners.forEach((f) => f());
   }
 
-  /** Every seat's color: players' choices first, then the first free color for the rest. */
+  /** Every seat's color: choices (players', and bots' set by the host), then the first free color. */
   private colors(): number[] {
     // A game that is running (or reopened) keeps the colors it has.
     const G = this.G;
     if (G) return this.seats.map((s) => G.players[s.pid]?.color ?? 0);
-    return seatColors(this.seats.map((s) => (s.kind === 'cpu' || s.kind === 'open' ? undefined : s.want)));
+    // Players' choices come first in seat order; a bot keeps a color picked for it if it is free.
+    return seatColors(this.seats.map((s) => (s.kind === 'open' ? undefined : s.want)));
   }
 
   /**

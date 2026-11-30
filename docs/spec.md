@@ -1160,10 +1160,10 @@ portal links. The Tiles pane no longer has a Portal tile.
 **Game setup options.** Over the title scene, a **top bar** that never scrolls runs across the
 screen: **Back** (to the main menu, as tall as Sound) and the "New Game" title in the top left
 corner with the join code chip right of the title, and **Sound** (the same button as on the main
-menu) in the top right corner. The **players column** sits in the bottom right corner, where the
-player cards sit in the game. Under the top bar: the **Board** panel on the left and the **Game
-Settings** panel on the right, the same width and height, centered across and up and down in the
-room between the left edge of the screen and the player cards.
+menu) in the top right corner. The **seat bar** runs along the bottom, centered, like the game's
+action bar. Under the top bar: the **Board** panel on the left and the **Game Settings** panel on
+the right, the same width and height, centered across and up and down in the room above the seat
+bar.
 
 **Fitting the window.** The whole screen scales with the window: the top bar, the panels and the
 player cards grow together on bigger windows (normal size at 1366 x 768 sideways or 820 x 1180
@@ -1186,19 +1186,20 @@ player cards, scaling them and everything in them down when that room is narrowe
 Sound shows only its icon. Joined and continued games work the same way. Panel shadows fade out
 softly at every size (nothing clips them). Headings capitalize every word. There is no Start button (see **Ready up**).
 
-- **Players column:** the seats stacked like the player cards in the game (as wide, the same
-  tiles with the player's color down the left edge). There is no heading and no empty seats.
-  **Order:** each device shows its own player at the bottom, and everyone else above in the order
-  they arrived, the newest on top, so every device lists the players differently (a friend who
-  joins sees themselves at the bottom, with the players already there above them in seat order).
-  Turn order is still the seat order. When a bot, a local player or a friend joins, the new card
-  pops in at the top on every screen and the cards above the bottom ones make room; when a player
-  leaves, their card fades out and the ones above slide down.
-- **Add chips (the host):** above the top player sit two chips against the right edge of the
-  window: **Add local player** (a player on this device, blue) and, right of it, **Add bot**
-  (gold), both outlined pills on navy. They slide
-  up as each player is added; when the 5th player joins they pop out (while the new player pops
-  in), and they come back when a seat frees up.
+- **Seat bar:** the players, in a glass bar of a fixed size along the bottom of the screen (it
+  never grows or shrinks): a **slot** per seat, in seat order (turn order), then the **Ready**
+  button at the right end with a short status line over it ("Tap Ready to start", "Waiting for
+  Ada, Pip", "Everyone's ready! Starting in 3...", or why the game can't start). A player stands in
+  their slot with their **name plate** above them, as over a player on the board (their color, a
+  white rim), and under them "You", "Here" (another player on the host's device), "Joined" or
+  "Away"; a green tick shows they are ready. A **bot's plate shows its difficulty** ("Normal")
+  instead of a name, ringed in the level's color (Easy green, Normal blue, Hard orange, Master
+  purple); bots are given a random name nobody has when the game starts. **Free seats** are dashed
+  slots with a **+** (5 in a normal game, 6 in a teams game). A player who arrives pops into their
+  slot.
+- **Adding (the host):** tapping a free slot's + opens a small menu over it: **Add bot** or **Add
+  player on this device**. A friend who joins takes the first free seat; joined players see free
+  slots dashed, without a +.
 
 - **Board:** a horizontal carousel of the built-in boards followed by the player's saved boards,
   looping from the last board back to the first. The chosen board's picture sits in the middle
@@ -1223,32 +1224,31 @@ are added, removed, hidden and edited in the board collection (main menu, Menu);
 are not offered here. The Board and Game Settings
 headings are large.
 
-- **Players** (in the players column): setup starts with only the host ("You · host"); bots and
-  other players on this device are added by hand, and friends join with the code (the board and
-  settings are remembered from the last game, the players are not). Each seat is a card like a
-  player card in the game: the character on the left (tap it to change it, for players on this
-  device; a small gold pencil with a soft glow on the character's bottom right says so), the name on the top row, and what kind of player it
-  is with the Ready chip on the bottom row. Every seat keeps its name and character as others
-  come and go. Bots, extra players on this device and joined friends have a small round remove
-  button (×) at the end of the name row.
-- **Ready up:** instead of a Start button, every person taps the **Ready** chip on their own seat
-  (at the end of the card's bottom row; each player on the host's device has one, and a friend
-  who joined has one on their own seat). Ready turns green with a tick; tapping it again takes it back. Bots are always
-  ready: in the Ready chip's place a bot has a **difficulty chip** (the level's name in its
-  color: Easy green, Normal blue, Hard orange, Master purple).
-  Tapping it moves to the next level (Easy, Normal, Hard, Master, then Easy again). A new bot
-  starts at the level last picked, remembered with the game options (`botLevel`). Online, the
-  host sends each bot's level in the lobby and joined players see the chip as a badge. There is no status line on screen (screen readers still hear what is needed: "Tap Ready
-  to start", "Waiting for Ada, Pip", or a reason the game can't start).
-  When everyone is ready the game starts: straight away when there is only one person, otherwise
-  after a 3-second countdown ("Everyone's ready! Starting in 3...") that anyone can stop by
-  taking their Ready back. Changing the board or a setting un-readies everyone, so nobody starts a
-  game they didn't see; a friend who joins arrives not ready. Online, joined players see "Everyone's
-  ready! Starting..." read out during the countdown. If a game is saved, the host's Ready chip
-  says (on hover) that starting replaces it.
+- **Players:** setup starts with only the host ("You"); bots and other players on this device are
+  added with the +, and friends join with the code (the board and settings are remembered from
+  the last game, the players are not). Every seat keeps its name and character as others come and
+  go.
+- **Editing a player:** tapping a name plate (or the character under it) opens the **edit pop-up**
+  for that seat: the host can edit their own player, other players on their device and bots; a
+  joined friend edits their own player (on their device). It has the **name** (players; a box, up
+  to 12 characters, kept when the pop-up closes), or the **difficulty** (bots: Easy, Normal, Hard,
+  Master pills; a new bot starts at the level last picked, remembered as `botLevel`), then the
+  **color** row (normal games; in teams games the team sets it), then the **characters**, all
+  changed on the spot (the bar follows), and along the bottom **Change team** (teams games) and
+  **Remove player** / **Remove bot** (not for the host's own player). Done, Escape or tapping
+  outside closes it. For a friend who joined, the host's tap opens a small menu instead: Change
+  team (teams games) and Remove.
+- **Ready up:** instead of a Start button, each device has one **Ready** button at the right end
+  of the seat bar: on the host's device it says every player there is ready; a friend taps their
+  own on their device. It turns green ("✓ Ready"); tapping it again takes it back. Bots are always
+  ready. When everyone is ready the game starts: straight away when there is only one person,
+  otherwise after a 3-second countdown that anyone can stop by taking their Ready back. Changing
+  the board or a setting un-readies everyone, so nobody starts a game they didn't see; a friend who
+  joins arrives not ready. If a game is saved, the host's Ready button says (on hover) that
+  starting replaces it.
 - **Join code:** setup opens a room straight away and always shows its code as a chip in the top
   bar (tap it to copy or share the invite; "Getting a code..." while opening, "Offline · Try again"
-  without a connection). A friend who joins takes a free seat; when all 5 seats are full they replace the last
+  without a connection). A friend who joins takes a free seat; when every seat is full they replace the last
   bot (a full game with no bots turns them away). Starting with nobody joined plays on this device (the room
   closes); with friends joined it is an online game. Without a connection there is no code and
   the game is played on this device.
@@ -1260,24 +1260,24 @@ headings are large.
   through them, looping. Joined players see the amount only.
 - **Round limit:** no longer offered: games have no round limit (older saved options with one are
   ignored; saved games keep theirs).
-- **Characters:** each seat starts with a different random character and a name. Tapping a human
-  seat's character opens the character picker (all nine characters; ones other humans have are
-  greyed out with their name, so no two players share one; a CPU holding the picked one switches
-  to a free one).
+- **Characters:** each seat starts with a different random character and a name. The edit pop-up
+  lists all nine characters; ones other humans have are greyed out with their name, so no two
+  players share one (a bot holding the picked one switches to a free one; a bot can't take one
+  another seat has).
 - **Colors:** there are six player colors, one more than the most players, so players can swap.
-  The character picker in game setup ("Character and color") has a row of the six colors above
-  the characters: tapping a free one makes it that player's color at once (the seat card follows);
-  colors other humans have are faded with a slash and their name in the tooltip. Bots never keep
-  a color: they take the first free ones in seat order (`seatColors`). A new player on the host's
+  The edit pop-up has a row of the six colors above the characters: tapping a free one makes it
+  that player's color at once (the plate follows); colors other humans have are faded with a
+  slash and their name in the tooltip. A bot's color can be picked too (from colors no one else
+  has); a bot gives its color up to a person who picks it, and bots without a pick take the first
+  free ones in seat order (`seatColors`). A new player on the host's
   device gets the first color no human has. Online, a friend picks theirs the same way (`color`
   message; the host refuses a color another human has) and the host sends every seat's color in
   the lobby. Colors cannot change once the game starts. Characters cannot change once the game
   starts. **Names** start as before (the host's seat uses the main menu's player card name and
   character; a friend joins with the name on their player card or typed in the join box; other
   players on the host's device and bots get a suggested name), and **can be changed in game
-  setup**: tapping the name on a seat card (players on the host's device, and a friend's own seat)
-  turns it into a box; Enter or tapping away keeps the new name, Escape or an empty box keeps the
-  old one. Names are up to **12 characters**. Renaming in setup doesn't change the player card.
+  setup** in the edit pop-up's name box (Enter or closing keeps it; an empty box keeps the old
+  one). Names are up to **12 characters**. Renaming in setup doesn't change the player card.
   The host cleans every name (the same rules as the player card). **Long names:** when a name is too
   long for its space (a seat card or a player card), the end of it fades a little and the name
   slides slowly to its end and back, pausing at each end, so both parts can be read (it stays still,
@@ -1316,30 +1316,27 @@ two picture cards: **Normal** ("Everyone for themselves. 2 to 5 players.") and *
 3 teams of 1 or 2. Roll together, share a goal."); Cancel, Escape or tapping outside closes it.
 Game setup then opens in that mode, so its screen differs by mode: a teams game is titled "New
 Teams Game" (joined players see "Joined Teams Game"), its settings start with a **Teams** note on
-how teams work, its goal reads "Goal per Player" with the team goal under it, and every seat has
-a team chip. A normal game shows none of these. To change mode, go Back and press Play again.
+how teams work, its goal reads "Goal per Player" with the team goal under it, and the seat bar groups
+its slots by team. A normal game shows none of these. To change mode, go Back and press Play again.
 
 A team is the players who share a **team color**: at most **2 players** on a team and at most
 **3 teams**, so a team may also be one player on their own (2 to 6 players in all: teams games
-take a sixth player, normal games stay at 5). The players column shows **one card per team**
-instead of a card per player: the team's color down its edge and across its tint, its name chip
-("Red team") and how full it is ("1 / 2") at the top, then a row per player (character, name over
-what kind of player, Ready or a bot's level, a **switch team** button ⇄ and remove). A team of
-one has a dashed "Open spot" row under its player. Team cards are listed with the host's team at
-the bottom, players within a card in seat order; a player who changes team slides into their new
-card. **Switching teams:** tapping a player's switch button (the host has it on every player; a
-joined player on their own row) starts **swap mode** for them: a note above the cards says "Swap
-Rosa with a player or an open spot" with Cancel, the player is outlined in gold, the other teams'
-players and open spots get a gold dashed outline ("Tap to swap", "Move Rosa here"), and the rest
-dims. Tapping a player on another team swaps the two players' teams; tapping an open spot moves
-the player there; while there are fewer than 3 teams, a "+ New team for Rosa" spot on top starts
-a new team (not offered to a player already on their own). Tapping the switch button again,
-Cancel or Escape stops swapping. So players can always change teams, even with every team full,
-and no team ever has more than 2. Online, a joined player's swap is settled by the host. The host can tap a team's name chip to give
-the whole team the next color no other team has. New players join the first team
-with room, in seat order, or start a new team in their own color. In teams mode the character
-picker offers characters only (the team sets the color). The game needs at least 2 teams: with
-everyone on one team, setup says "Teams needs at least 2 teams: tap ⇄ to switch a player's team".
+take a sixth player, normal games stay at 5). In a teams game the seat bar's slots come in **three
+groups of two**, one per team, each tinted and outlined in its team's color (a group with no team
+yet is just two free slots). Tapping the + in a team's group adds the bot or player to that team;
+in an empty group it starts a new team. Teams keep their group, so a player who changes team
+moves into the other group. **Changing team:** **Change team** in a player's edit pop-up (or the
+host's menu for a friend who joined) starts **swap mode**: the moving player's slot is outlined in
+gold, the other teams' players ("Swap") and free slots ("Move here") get a gold dashed outline,
+the rest dims, and the Ready button's place shows "Tap a player or a free spot for Rosa" with
+**Cancel**. Tapping a player on another team swaps the two players' teams; tapping a free slot
+moves the player there (a free slot in an empty group starts a new team). Cancel or Escape stops
+swapping. So players can always change teams, even with every team full, and no team ever has
+more than 2. Online, a joined player's swap is settled by the host. Friends who join take the first
+team with room, in seat order, or start a new team in their own color. In teams games the edit
+pop-up offers characters only (the team sets the color). The game needs at least 2 teams: with
+everyone on one team, setup says "Teams needs at least 2 teams: tap a player's name, then Change
+team".
 Joined players see the mode (locked) along with everyone's team. In the game, **teammates share their team's color** everywhere (player cards,
 name plates, owned squares), and each player card shows a chip in that color with "with Milo"
 (their teammate) or "Solo".
@@ -1696,9 +1693,9 @@ along the card's bottom edge. If five cards still would reach the toolbar, they 
 between the toolbar and the action bar instead of cutting off or scrolling (`modals.ts`
 `fitInLayer`), and game boards always leave room for the action bar however tall it is. In game
 setup on a phone held sideways, the map and the settings sit side by side and fit on screen
-together beside the players column (smaller buttons, no hint lines, the map picture sized to the
-room; on narrow phones the settings are one column), and the seat cards are as compact as the
-game's player cards on a phone, so five fit.
+together above the seat bar (smaller buttons, no hint lines, the map picture sized to the room;
+on narrow phones the settings are one column), and the seat bar is smaller (still a fixed size)
+with smaller characters and plates.
 
 **Nothing is ever cut off.** When the action bar's options don't fit beside the player cards
 (even moved to the bottom left), the bar spreads across the screen over the player cards: the
@@ -2243,10 +2240,10 @@ rebuild.
 ### Game setup layout
 
 See "Game setup options": a fixed top bar (Back, title, join code chip, Sound) over the board
-selector and the game settings (scrolling only on small screens, no scroll bar), and the players
-column in the bottom right corner, laid out like the player cards in the game. Joined guests see
-the same screen with the host's board and settings locked and the same seat cards in the players
-column, where they tap the Ready chip on their own seat.
+selector and the game settings (scrolling only on small screens, no scroll bar), and the seat bar
+along the bottom. Joined guests see the same screen with the host's board and settings locked and
+the same seat bar, where they tap their own name plate to edit their player and the Ready button
+to say they are ready.
 
 ### Warps and portals
 

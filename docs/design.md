@@ -842,21 +842,6 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
   `--tc` over a 22% tint, bold 11px white text. On team cards in game setup it is the team's name
   ("Red team"; for the host a button, 2px border, brightens on hover, presses in, that recolors
   the team). On player cards it is the first item of the tags row and says "with Milo" or "Solo".
-- **Team card** (`teamCards` / `memberRow` in `ui/start.ts`, `.su-team`): the teams game setup's
-  players column has one card per team instead of seat cards: a `.pcard` with the team color
-  (`--pc`) on its 5px left edge, a 55% border and a 30% gradient tint. Head: the team chip left,
-  "2 / 2" (muted bold 11px) right. Rows (`.su-member`, min 40px, 8px radius, a 16% dark inset):
-  the character (28 x 42, gold pencil when it can change), name (Lilita 15px) over the seat tag,
-  the Ready chip or level chip (min 62px), then 20px round icon buttons: switch team ⇄ (light,
-  brighter on hover) and remove × (red on hover); a row without remove keeps a 20px gap so chips
-  line up (likewise without switch). A team of one adds a dashed "Open spot" row. The column is 272px wide in teams mode
-  (200px on phones, where rows slim to 30px and the seat tag hides). Rows carry `data-key`, so
-  `morphSide` slides a player into their new team's card.
-- **Swap mode** (`TeamSwap`, `swapHint`): the add chips give way to a note (navy, 1px gold 50%
-  border, gold bold 12px text, ghost Cancel); the moving row gets a 2px gold inset ring and its ⇄
-  turns gold; targets (other teams' rows, "Move Rosa here" open spots, the "+ New team" card on
-  top) get a 1.5px gold dashed outline and a gold hover tint, their own buttons hidden or inert;
-  everything else dims to 50%.
 - **New game pop-up** (`pickMode` in `ui/menu.ts`, `.mode-pick`): opened by Play on the main
   menu, a pop-up (Cancel in its head) holding a two-column card grid (`.mode-cards`), built like
   the card grid pop-up (5.9): each card has an 86px grass picture of characters on discs in player
@@ -940,17 +925,36 @@ Reopened online games keep guests on Continue Game until the host presses Resume
   under the chips instead of scrolling: the map picture shrinks to fit (board names 17px), settings drop their hints and use 26px
   buttons and a smaller digit picker; only the settings panel scrolls (thin bar) if a phone is too
   short.
-- **Players column** (`playersColumn()`): no heading and no empty seats. Top to bottom: the add
-  chips (host only, until 5 players; `addChips()`, `.su-add`, keyed `add`), `.su-seats` (up to 5
-  seat cards with the game's 6px gap, 4px on phones), then an optional footer tile (`.su-start`). Order (`byArrival`): this device's own player at the bottom, everyone
-  else above by arrival, newest on top; seats already there when a device first draws keep seat
-  order. Because the column is bottom-anchored, a new seat on top pushes the chips up (they slide)
-  and pops in itself; at 5 players the chips leave as a fading ghost while the new card pops in.
-- **Add chips** (`.su-add`, right-aligned, 6px gap): both navy 88% fill with a 2.5px outline:
-  `.seat-add-local` "Add local player" in blue (`#4c9bff` outline, `#7db8ff` text) left of
-  `.seat-add` "Add bot" in gold (`--accent` outline and text);
-  both 999px pills, 12px bold, 4/12px padding (phones 11px, 2/9px), a soft shadow so they read over
-  the scene, scale .95 on press.
+- **Seat bar** (`ui/seatbar.ts` `seatBar`, `.seat-bar` in `.su-bar`; game setup and joined
+  setup): a glass bar (HUD glass, 1px line, `--radius`, the action bar's shadow) centered along the
+  bottom, a **fixed size** that never changes: 640 x 116 (teams 760; phones 500/580 x 84), zoomed
+  with the top bar (`--s`). Left: `.sb-slots`, one `.sb-group` (normal) or three (teams: 2px
+  padding, 14px radius, an 18% tint and 1.5px inset ring in the team color `--tc`; a group with no
+  team gets a faint white ring). Each `.sb-slot` shares the width: a player slot is a button when
+  the viewer may edit it (hover tint 8% white, press .97): the **name plate** `.sb-plate` at the
+  top (as on the board: `--pc` fill, 1.5px white rim, Lilita 13px white, ellipsis; a bot's plate
+  says its level and is ringed in the level color `--lv`; a ✎ follows the name on hover), the
+  character (`bodyURL`, 50px, pixelated) on a soft oval shadow, a green 18px tick badge when
+  ready, and a muted 10px tag under it ("You", "Here", "Joined", "Away"). A free slot is a 2px
+  dashed box with a Lilita 30px muted **+** (gold border, tint and plus on hover; no plus for a
+  joined player). New players pop in (`.arrive`, .32s scale/rise). Right: `.sb-side` (140px; 104
+  on phones): the status line (`.su-status`, centered, muted 12px; green when starting, red when
+  blocked) over the **Ready** button `.sb-go` (Lilita 20px, full width, gold main; green "✓
+  Ready" when on). The + opens `popMenu` (a small glass menu above the slot: small buttons "Add
+  bot", "Add player on this device"; closes on a pick, a tap elsewhere or Escape).
+- **Swap mode in the seat bar** (teams): the mover's slot gets a 2px gold inset ring, targets a
+  1.5px gold dashed outline with a gold tag ("Swap", "Move here"), others dim to 45%; the side
+  shows `swapHint` (gold text "Tap a player or a free spot for Rosa" over a ghost **Cancel** with a
+  gold outline) in place of the status line and Ready. Groups keep their team (`teamGroups`), so
+  a moved player hops into the other group.
+- **Edit pop-up** (`ui/seatedit.ts` `editSeat`, `.seat-edit`): the character picker's pop-up
+  (`.char-pick`, `--pc` the seat's color) titled "Your player" / "Edit player" / "Edit bot", with
+  Done. Rows: Name (`.se-name`, Lilita 18px box, gold focus ring) or Difficulty (the level `.seg`
+  pills), then the color row (normal games), then the character grid (picking highlights, doesn't
+  close); actions right-aligned at the bottom (ghost Change team, red Remove). It always fits the
+  screen: the grid scrolls without a bar (phones: 78px cards, tighter rows).
+- **Players column** (`playersColumn()`, Continue game only): seat cards stacked bottom-anchored
+  like the player cards in the game (`byArrival` order, `morphSide` easing).
 - **Long names** (`marquee.ts` `nameText`, `.name-fit`): any player name that may not fit (player
   cards, seat cards) is an inner `.name-run` in a clipping box. When it overflows (rechecked by a
   `ResizeObserver`), `.name-long` fades its last part to 30% (a mask twice the box's width, so

@@ -35,6 +35,24 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-11-30-seat-bar',
+    date: 'Nov 30, 2026',
+    title: 'A new players bar in game setup',
+    features: [
+      {
+        tag: 'better',
+        title: 'Players along the bottom',
+        text: 'Game setup shows the players in a bar along the bottom: everyone stands in a slot with their name above them, like on the board. Tap a dashed + slot to add a bot or a player on this device, and Ready at the right end when you are set.',
+      },
+      {
+        tag: 'better',
+        title: 'Edit a player from their name',
+        text: "Tap a player's name to change their name, color and character in one place. Bots show their difficulty instead of a name (tap it to change), and get a name when the game starts.",
+      },
+    ],
+    extras: ['In teams games the slots are grouped by team; Change team swaps players between them'],
+  },
+  {
     id: '2026-11-30-teams',
     date: 'Nov 30, 2026',
     title: 'Teams mode',
