@@ -305,7 +305,7 @@ export function teamTarget(target: number): number {
 export function bestPlayer(G: GameState, lost?: number): Player | undefined {
   const r = ranking(G);
   if (!teamMode(G)) return r[0];
-  const teams = [0, 1].filter((t) => t !== lost && G.players.some((q) => q.team === t));
+  const teams = [...new Set(G.players.map((q) => q.team ?? -1))].filter((t) => t >= 0 && t !== lost);
   teams.sort((a, b) => teamWorth(G, b) - teamWorth(G, a));
   const top = teams[0];
   return G.players

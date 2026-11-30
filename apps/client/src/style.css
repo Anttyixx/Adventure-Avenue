@@ -14647,22 +14647,19 @@ button.seat-ready.resume:hover {
   white-space: nowrap;
 }
 
-/* Game settings: every option shown at once, in two columns: the mode (and the teams pairing
-   in teams mode), rule set and stocks, then the winning goal and vacant plots. */
+/* Game settings: every option shown at once: the mode across the top, then two columns: rule
+   set and stocks, then the winning goal and vacant plots. */
 .su-rules {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-areas:
-    'mode teams'
+    'mode mode'
     'rules stocks'
     'goal plots';
   gap: 14px 16px;
 }
 .su-r-mode {
   grid-area: mode;
-}
-.su-r-teams {
-  grid-area: teams;
 }
 .su-r-rules {
   grid-area: rules;
@@ -16127,24 +16124,36 @@ button.char-btn:hover img {
 /* ------------------------------------------------------------ teams mode */
 
 /*
- * Team colors: Team 1 teal, Team 2 coral (kept apart from the player colors, so a chip reads as
- * a team, not a player). The team chip sits on seat cards in game setup and on player cards.
+ * The team chip: a pill in the team's color (`--tc`, the color the teammates share). On seat cards
+ * in game setup it is a button that moves the player to the next team; on player cards it says
+ * who the teammate is.
  */
 .team-chip {
-  --tc: #2ed3c6;
+  --tc: #e5484d;
   display: inline-flex;
   align-items: center;
   flex: none;
   padding: 1px 7px;
   border: 1.5px solid var(--tc);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--tc) 16%, transparent);
-  color: var(--tc);
+  background: color-mix(in srgb, var(--tc) 22%, transparent);
+  color: #fff;
   font: 700 11px var(--body);
   white-space: nowrap;
 }
-.team-chip.t1 {
-  --tc: #ff8f5a;
+button.team-chip {
+  padding: 2px 9px;
+  border-width: 2px;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    transform 0.15s;
+}
+button.team-chip:hover {
+  background: color-mix(in srgb, var(--tc) 40%, transparent);
+}
+button.team-chip:active {
+  transform: scale(0.95);
 }
 .su-seat .team-chip {
   margin-right: 2px;

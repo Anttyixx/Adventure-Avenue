@@ -32,6 +32,7 @@ import {
   shortName,
   squareInfo,
   squareName,
+  mateLabel,
   teamChip,
 } from '../names';
 import { boonIconURL, suitIconURL, wildIconURL } from '../icons';
@@ -1292,7 +1293,7 @@ export class Hud {
     const nwEl = h('span', { class: 'nw' }, plain(prev.nw));
     const cashEl = h('span', { class: 'cash' }, plain(prev.cash));
     const extras = [
-      ...(p.team != null ? [teamChip(p.team)] : []),
+      ...(p.team != null ? [teamChip(p.color, mateLabel(G, p))] : []),
       ...tags.map((t) => h('span', { class: 'tag' }, t)),
     ];
     const pct = Math.max(0, Math.min(100, (goal / G.target) * 100));

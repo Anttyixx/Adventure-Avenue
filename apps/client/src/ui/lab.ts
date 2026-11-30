@@ -112,7 +112,7 @@ const rnd = (n: number) => Math.floor(Math.random() * n);
  * Controls for UI elements that were just added or changed: they shake once and glow so they
  * are easy to find. Update this list with each change.
  */
-const RECENT = new Set(['Team dice tray', 'Team roll (dice over heads)', 'Teams setup']);
+const RECENT = new Set(['Teams setup', 'Joined teams game (locked setup)', 'Team dice tray']);
 
 /**
  * Which board the lab plays on: Town with portal links (square, the default) or Twin Lakes (hex),
@@ -2524,6 +2524,68 @@ export async function openLab(app: HTMLElement, section?: string) {
           },
         );
       });
+    /** The locked game setup a player who joined sees (`teams`: a teams game). */
+    const joinedGame = (teams: boolean) =>
+      overlay((holder, done) => {
+        const looks = G.players.map((p) => p.ch);
+        const lobby: LobbyInfo = {
+          boardName: 'Town',
+          board: BUILT_IN_BOARDS[0],
+          rules: 'standard',
+          target: 7000,
+          roundCap: 30,
+          plots: 'some',
+          ...(teams ? { mode: 'teams' as const } : {}),
+          seats: [
+            { kind: 'host', name: 'Rosa', look: looks[0], color: 0, team: 0, online: true, ready: true },
+            { kind: 'remote', name: 'Milo', look: looks[1], color: 1, team: 0, online: true, ready: false },
+            {
+              kind: 'cpu',
+              name: 'Bram',
+              look: looks[2],
+              color: 2,
+              level: 'master',
+              team: 1,
+              online: true,
+              ready: true,
+            },
+            { kind: 'open', name: '', look: null, online: false },
+          ],
+        };
+        const view = guestSetup(
+          holder,
+          {
+            code: 'KQZD',
+            seat: 1,
+            lobby,
+            setLook: (id) => {
+              lobby.seats[1].look = id;
+              view.update();
+            },
+            setColor: (color) => {
+              lobby.seats[1].color = color;
+              view.update();
+            },
+            setTeam: (team) => {
+              lobby.seats[1].team = team;
+              view.update();
+            },
+            setName: (name) => {
+              lobby.seats[1].name = name.trim().slice(0, 12) || lobby.seats[1].name;
+              view.update();
+            },
+            // Everyone else is ready here, so tapping Ready shows the "Starting..." state.
+            setReady: (on) => {
+              lobby.seats[1].ready = on;
+              lobby.starting = on;
+              view.update();
+            },
+            leave: () => {},
+          },
+          { onBack: () => done('Joined game: Leave pressed.') },
+        );
+        return view.close;
+      });
     const menu = (withSave: boolean, guest = false) =>
       overlay((holder, done) => {
         // The rejoin button reads this device's last guest game; a sample one is shown here.
@@ -2599,62 +2661,9 @@ export async function openLab(app: HTMLElement, section?: string) {
         }
         setup(0);
       }),
-      btn('Joined game (locked setup)', () =>
-        overlay((holder, done) => {
-          const looks = G.players.map((p) => p.ch);
-          const lobby: LobbyInfo = {
-            boardName: 'Town',
-            board: BUILT_IN_BOARDS[0],
-            rules: 'standard',
-            target: 7000,
-            roundCap: 30,
-            plots: 'some',
-            seats: [
-              { kind: 'host', name: 'Rosa', look: looks[0], color: 0, online: true, ready: true },
-              { kind: 'remote', name: 'Milo', look: looks[1], color: 1, online: true, ready: false },
-              {
-                kind: 'cpu',
-                name: 'Bram',
-                look: looks[2],
-                color: 2,
-                level: 'master',
-                online: true,
-                ready: true,
-              },
-              { kind: 'open', name: '', look: null, online: false },
-            ],
-          };
-          const view = guestSetup(
-            holder,
-            {
-              code: 'KQZD',
-              seat: 1,
-              lobby,
-              setLook: (id) => {
-                lobby.seats[1].look = id;
-                view.update();
-              },
-              setColor: (color) => {
-                lobby.seats[1].color = color;
-                view.update();
-              },
-              setName: (name) => {
-                lobby.seats[1].name = name.trim().slice(0, 12) || lobby.seats[1].name;
-                view.update();
-              },
-              // Everyone else is ready here, so tapping Ready shows the "Starting..." state.
-              setReady: (on) => {
-                lobby.seats[1].ready = on;
-                lobby.starting = on;
-                view.update();
-              },
-              leave: () => {},
-            },
-            { onBack: () => done('Joined game: Leave pressed.') },
-          );
-          return view.close;
-        }),
-      ),
+      btn('Joined game (locked setup)', () => joinedGame(false)),
+      // Teams: the joined player (Milo) changes their own team with the chip on their seat.
+      btn('Joined teams game (locked setup)', () => joinedGame(true)),
     );
     row(
       s,

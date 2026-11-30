@@ -8,6 +8,7 @@ import {
   K,
   PLAYER_COLORS,
   seatColors,
+  teamColors,
   cloneState,
   cpuDecide,
   type CharId,
@@ -39,6 +40,8 @@ import {
 interface Seat extends LobbySeat {
   /** The color this player chose (players only; bots take what is left). */
   want?: number;
+  /** Teams mode: the team color asked for (settled by `teams`). */
+  team?: number;
   token?: string;
   conn?: DataConnection;
   /** Player id once the game starts. */
@@ -56,6 +59,8 @@ export interface LocalSeat {
   want?: number;
   /** Bots: how well they play. */
   level?: CpuLevel;
+  /** Teams mode: the team color the seat asked for. */
+  team?: number;
 }
 
 const MAX_SEATS = MAX_PLAYERS;
@@ -141,17 +146,9 @@ export class HostRoom implements GameLink {
     room.settings = {
       boardName: G.boardName ?? '',
       rules: G.rules,
-      // Teams: shown like game setup, as the goal per player and the seat partnering the host.
+      // Teams: shown like game setup, as the goal per player.
       target: teams ? Math.round(G.target / K.teamGoal / K.targetStep) * K.targetStep : G.target,
-      ...(teams
-        ? {
-            mode: 'teams' as const,
-            partner: Math.max(
-              1,
-              G.players.findIndex((q, i) => i > 0 && q.team === G.players[0].team),
-            ),
-          }
-        : {}),
+      ...(teams ? { mode: 'teams' as const } : {}),
       roundCap: G.roundCap,
       plots: G.plots,
       stocks: G.stocks ?? 'classic',
@@ -201,8 +198,23 @@ export class HostRoom implements GameLink {
     return seatColors(this.seats.map((s) => (s.kind === 'cpu' || s.kind === 'open' ? undefined : s.want)));
   }
 
+  /**
+   * Teams mode: every seat's team color (the colors asked for while they fit, see `teamColors`;
+   * a running game keeps its teams), else null.
+   */
+  private teams(): number[] | null {
+    const G = this.G;
+    if (G) return G.mode === 'teams' ? this.seats.map((s) => G.players[s.pid]?.color ?? 0) : null;
+    if (this.settings.mode !== 'teams') return null;
+    return teamColors(
+      this.seats.map((s) => s.team),
+      this.colors(),
+    );
+  }
+
   lobby(): LobbyInfo {
     const colors = this.colors();
+    const teams = this.teams();
     return {
       ...this.settings,
       seats: this.seats.map(({ kind, name, look, online, ready, level }, i) => ({
@@ -210,6 +222,7 @@ export class HostRoom implements GameLink {
         name,
         look,
         color: colors[i],
+        ...(teams ? { team: teams[i] } : {}),
         ...(kind === 'cpu' ? { level: level ?? 'normal' } : {}),
         online,
         ready: kind === 'cpu' || kind === 'open' || !!ready,
@@ -308,6 +321,14 @@ export class HostRoom implements GameLink {
     this.changed();
   }
 
+  /** Teams mode: a joined player asks for another team color (settled by `teams`). */
+  private reteam(seat: Seat, team: unknown) {
+    if (this.started) return;
+    if (typeof team === 'number' && Number.isInteger(team) && team >= 0 && team < PLAYER_COLORS.length)
+      seat.team = team;
+    this.changed();
+  }
+
   /** A joined player renames themselves in the lobby. */
   private rename(seat: Seat, name: unknown) {
     if (this.started) return;
@@ -351,6 +372,7 @@ export class HostRoom implements GameLink {
     if (!seat) return;
     if (msg.t === 'look') this.relook(seat, msg.look);
     else if (msg.t === 'color') this.recolor(seat, msg.color);
+    else if (msg.t === 'team') this.reteam(seat, msg.team);
     else if (msg.t === 'name') this.rename(seat, msg.name);
     else if (msg.t === 'ready') this.setReady(seat, msg.ready);
     else if (msg.t === 'answer' && typeof msg.seq === 'number') this.answered(seat, msg.seq, msg.ans);

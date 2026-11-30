@@ -63,9 +63,10 @@ Whenever a player must choose, the engine calls `await this.ask(request)`, which
   `value`, `suit`, `promote`, `venture`, `auctionBid`, `closed`, `gameOver`, `log`... The state
   is already updated when an event arrives; events exist so the client can animate the change.
 
-**Teams mode** (`G.mode === 'teams'`, four players, `Player.team` 0/1) changes the turn flow
-in one place: in `playTurn`, the first teammate of a pair (`G.order` holds both of one team, then
-both of the other) runs `teamRoll` after their pre-roll: a `teamRoll` event per teammate (the
+**Teams mode** (`G.mode === 'teams'`, up to three teams of one or two, `Player.team` 0-2,
+teammates sharing `Player.color`; setup picks teams by color, settled by `setup.ts` `teamColors`)
+changes the turn flow in one place: in `playTurn`, the first of a pair (`G.order` holds each
+team's players together) runs `teamRoll` after their pre-roll (a solo player just rolls): a `teamRoll` event per teammate (the
 second asked with a `teamRoll` decision), then a `teamDice` decision for the round's picker (it
 carries each split's routes for both teammates, `TeamReach`, so the client can light both and
 CPUs can score them) and a `teamDice` event. The teammate's die waits in `Player.teamDie` and is

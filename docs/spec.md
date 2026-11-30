@@ -1312,25 +1312,35 @@ it off.
 ## Teams mode
 
 Game setup has a **Mode** choice above the rule set: **Normal** (everyone for themselves) or
-**Teams** (two teams of two). Teams needs exactly four players (people, joined friends or bots):
-with more, setup says "Teams needs exactly 4 players: remove one"; with fewer, "Teams needs 4
-players: add a bot or a friend"; the add chips stop at four. A **Teams** line under the mode
-shows the pairing ("Rosa & Milo vs Ana & Bo") with arrows that cycle through the three ways to
-pair the host with another seat (`partner`, seat 1-3; the other two are the other team). Every
-seat card shows a **team chip** ("Team 1" teal, "Team 2" coral). The mode and pairing are
-remembered with the other settings and shown (locked) to players who join.
+**Teams**. A team is the players who share a **team color**: at most **2 players** on a team and
+at most **3 teams**, so a team may also be one player on their own (2 to 5 players in all). Every
+seat card shows a **team chip** in its team's color ("Red team"), and the whole card takes that
+color. Tapping the chip (players on this device and bots for the host; a joined player taps their
+own) moves the player to the next color that has room: a team with one player, or a new color
+while there are fewer than 3 teams (full teams are skipped). New players join the first team
+with room, in seat order, or start a new team in their own color. In teams mode the character
+picker offers characters only (the chip sets the color). The game needs at least 2 teams: with
+everyone on one team, setup says "Teams needs at least 2 teams: tap a team chip to change teams".
+The mode is remembered with the other settings, and joined players see it (locked) along with
+everyone's team. In the game, **teammates share their team's color** everywhere (player cards,
+name plates, owned squares), and each player card shows a chip in that color with "with Milo"
+(their teammate) or "Solo".
 
 **Goal.** The goal picked in setup ("Goal per Player") is each player's share: the **team goal**
 is `K.teamGoal` (1.8) times it, rounded to 100G (10,000G picked: an 18,000G team goal), and setup
-shows it under the picker. A team's net worth is both teammates' added up. When it reaches the
-team goal, either teammate wins for the team by getting to the bank (passing or landing). The
+shows it under the picker. Every team has the same goal, including a team of one (a solo player
+gets no help: they must reach the whole team goal alone). A team's net worth is its players'
+added up. When it reaches the team goal, either teammate wins for the team by getting to the bank
+(passing or landing). The
 info chip reads "Team goal", the player cards' bars and "Can win!" glow follow the team's net
 worth (each card still shows the player's own cash and net worth), and the "back to the bank"
 banner names the team ("Rosa & Milo have 18,000G! Back to the bank to win!"). Round limit: the
-team with the most net worth wins. A bankrupt player's team loses (the other team wins).
+team with the most net worth wins. A bankrupt player's team loses (the richest of the other teams
+wins).
 
-**Turn order.** Teammates take their turns together: both of one team, then both of the other
-(the starting team and the order within each team are random, and stay the same all game).
+**Turn order.** Teammates take their turns together, one team after another (the order of the
+teams and the order within each team are random, and stay the same all game). A solo player
+takes a normal turn and rolls one die (no team roll).
 
 **The team roll.** The first teammate to move starts the team's turn as usual (trade, sell stock
 and so on, then **Roll**). Their die tumbles over their head; then their teammate is asked to roll

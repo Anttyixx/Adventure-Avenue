@@ -13,6 +13,8 @@ import {
   MAX_PLAYERS,
   PLAYER_COLORS,
   seatColors,
+  nextTeamColor,
+  teamColors,
   teamTarget,
   validateBoard,
   type BoardDef,
@@ -28,7 +30,7 @@ import { BUILT_IN, shownBoards, getBoard } from '../boardstore';
 import { freeCharacter } from '../sprites';
 import { NAME_MAX, PLAYER_NAMES, cleanName, loadProfile } from '../profile';
 import { nameText } from './marquee';
-import { teamChip } from '../names';
+import { COLOR_NAMES, teamChip } from '../names';
 import { charButton, pickCharacter } from './charpick';
 import { loadSave } from '../save';
 import { titleScene } from './menu';
@@ -100,7 +102,7 @@ export type SetupRoom = Pick<
 /** What the locked setup a joined player sees uses of their room. */
 export type GuestSetupRoom = Pick<
   GuestRoom,
-  'code' | 'seat' | 'lobby' | 'setLook' | 'setColor' | 'setName' | 'setReady' | 'leave'
+  'code' | 'seat' | 'lobby' | 'setLook' | 'setColor' | 'setTeam' | 'setName' | 'setReady' | 'leave'
 >;
 
 /** Seconds between everyone being ready and the game starting (to change their mind). */
@@ -133,8 +135,10 @@ export interface SeatView {
   title?: string | null;
   /** Players who may rename themselves here: tapping the name edits it (see `NameEdit`). */
   rename?: NameEdit;
-  /** Teams mode: the seat's team (0 or 1), shown as a chip. */
+  /** Teams mode: the seat's team color (index into PLAYER_COLORS), shown as a chip. */
   team?: number;
+  /** Teams mode: moves the seat to the next team (the chip is then a button). */
+  teamPick?: (() => void) | null;
 }
 
 /** Renaming a seat in game setup: the screen keeps the draft, so a redraw doesn't lose it. */
@@ -238,23 +242,13 @@ export function seatCard(s: SeatView): HTMLElement {
       h(
         'div',
         { class: 'pc-row su-seat-foot' },
-        s.team != null ? teamChip(s.team) : null,
+        s.team != null ? teamChip(s.team, `${COLOR_NAMES[s.team]} team`, s.teamPick) : null,
         h('span', { class: 'seat-tag' }, s.tag),
         s.away ? h('span', { class: 'seat-away', 'aria-hidden': 'true' }, 'Away') : null,
         s.ready ?? null,
       ),
     ),
   );
-}
-
-/**
- * Teams mode: each seat's team (seat order), when there are four seats. Seat 0 (the host) and
- * seat `partner` (1-3) are Team 1; the other two are Team 2.
- */
-export function seatTeams(count: number, partner: number): number[] | null {
-  if (count !== 4) return null;
-  const mate = partner >= 1 && partner <= 3 ? partner : 1;
-  return [0, 1, 2, 3].map((i) => (i === 0 || i === mate ? 0 : 1));
 }
 
 /** A player on the host's device or a bot, in game setup. */
@@ -269,6 +263,8 @@ interface Spot {
   color?: number;
   /** Bots: how well they play. */
   level?: CpuLevel;
+  /** Teams mode: the team color the seat asked for (see `teamColors`). */
+  team?: number;
 }
 
 /**
@@ -355,10 +351,8 @@ export function playersColumn(cards: Node[], foot: Node | null = null, top: Node
 
 /** The rules part of the settings. */
 interface RuleSettings {
-  /** Normal or teams (two teams of two). */
+  /** Normal or teams (up to three teams of one or two). */
   mode: GameMode;
-  /** Teams mode: the seat (1-3) that partners the host; the other two are the other team. */
-  partner: number;
   rules: RuleSet;
   target: number;
   roundCap: number;
@@ -439,11 +433,7 @@ function cycler<T>(label: string, values: T[], cur: T, text: (v: T) => string, s
  * steps), stocks and vacant plots (arrows cycle through the amounts). Without `edit` everything is
  * shown but locked.
  */
-export function rulesPanel(
-  st: RuleSettings,
-  edit?: (patch: Partial<RuleSettings>) => void,
-  names: string[] = [],
-): HTMLElement {
+export function rulesPanel(st: RuleSettings, edit?: (patch: Partial<RuleSettings>) => void): HTMLElement {
   const target = digitPicker({
     max: K.targetMax,
     min: K.targetStep,
@@ -457,11 +447,6 @@ export function rulesPanel(
   });
   const standard = st.rules === 'standard';
   const teams = st.mode === 'teams';
-  const pairing = (p: number) => {
-    const rest = [1, 2, 3].filter((i) => i !== p);
-    const n = (i: number) => names[i] ?? `Player ${i + 1}`;
-    return `${n(0)} & ${n(p)} vs ${n(rest[0])} & ${n(rest[1])}`;
-  };
   return h(
     'section',
     { class: 'setup-panel glass rules-panel' },
@@ -483,26 +468,10 @@ export function rulesPanel(
           'p',
           { class: 'hint' },
           teams
-            ? 'Two teams of two. Each turn, both teammates roll and choose who takes which die.'
+            ? "Up to 3 teams of 1 or 2: tap a player's team chip to change teams. Teammates roll together, share one goal and stay free at each other's shops."
             : 'Everyone plays for themselves.',
         ),
       ),
-      teams
-        ? h(
-            'div',
-            { class: 'su-rule su-r-teams' },
-            names.length === 4
-              ? cycler('Teams', [1, 2, 3], st.partner, pairing, edit && ((v) => edit({ partner: v })))
-              : h('div', { class: 'opt' }, h('div', { class: 'opt-label' }, 'Teams')),
-            h(
-              'p',
-              { class: 'hint' },
-              names.length === 4
-                ? "Teammates share one goal and stay free at each other's shops."
-                : `Teams needs exactly 4 players (now ${names.length}).`,
-            ),
-          )
-        : null,
       h(
         'div',
         { class: 'su-rule su-r-rules' },
@@ -994,7 +963,6 @@ export function setupScreen(
     stocks: 'dynamic' as StockSystem,
     rules: 'standard' as RuleSet,
     mode: 'normal' as GameMode,
-    partner: 1,
     boardId: 'town',
     botLevel: 'normal' as CpuLevel,
   });
@@ -1017,7 +985,6 @@ export function setupScreen(
     stocks: saved.stocks ?? 'dynamic',
     rules: saved.rules,
     mode: saved.mode === 'teams' ? 'teams' : 'normal',
-    partner: [1, 2, 3].includes(saved.partner) ? saved.partner : 1,
   };
   // The last board played, if it is still in the collection; else the collection's first.
   let boardId: string = shownBoards().some((b) => b.board.id === saved.boardId)
@@ -1116,15 +1083,18 @@ export function setupScreen(
     const id = await pickCharacter({
       current: x.look,
       taken: peopleLooks(x),
-      color: PLAYER_COLORS[colorOf(x)],
-      colors: {
-        current: colorOf(x),
-        taken,
-        pick: (c) => {
-          x.color = c;
-          draw();
-        },
-      },
+      color: cardColor(seatOf(x), colorOf(x)),
+      // Teams mode: the team chip sets the color, so the picker offers characters only.
+      colors: teamsOn()
+        ? undefined
+        : {
+            current: colorOf(x),
+            taken,
+            pick: (c) => {
+              x.color = c;
+              draw();
+            },
+          },
     });
     if (id) {
       x.look = id;
@@ -1142,11 +1112,13 @@ export function setupScreen(
       look: x.look,
       ready: x.ready,
       want: x.color,
+      team: x.team,
     }));
     const botSeats: LocalSeat[] = bots.map((x) => ({
       name: x.name,
       look: x.look,
       level: x.level ?? botLevel,
+      team: x.team,
     }));
     const seatKey = JSON.stringify([locals, botSeats]);
     if (seatKey !== sentSeats) {
@@ -1277,15 +1249,34 @@ export function setupScreen(
 
   /** Everyone in the game. */
   const total = () => people.length + joined() + bots.length;
-  /** Teams mode plays with exactly four. */
-  const maxSeats = () => (st.mode === 'teams' ? 4 : MAX_PLAYERS);
-  const room4 = () => total() < maxSeats();
-  /** Everyone's names in seat order (for the teams line). */
-  const namesNow = () =>
-    room ? lobbySeatsNow().map((x) => x.name) : [...people, ...bots].map((x) => x.name);
-  /** A seat's team in teams mode (with four seats), else undefined. */
-  const teamOfSeat = (i: number) =>
-    st.mode === 'teams' ? (seatTeams(total(), st.partner)?.[i] ?? undefined) : undefined;
+  const room4 = () => total() < MAX_PLAYERS;
+  const teamsOn = () => st.mode === 'teams';
+  /**
+   * Teams mode: every seat's team color, in seat order (the room settles them online, from what
+   * each seat asked for; see `teamColors`).
+   */
+  const teamsNow = (): number[] =>
+    room
+      ? lobbySeatsNow().map((x, i) => x.team ?? i)
+      : teamColors(
+          [...people, ...bots].map((x) => x.team),
+          colorsNow(),
+        );
+  /** Remember the settled teams on this device's seats, so they stay put as others come and go. */
+  const settleTeams = () => {
+    if (!teamsOn()) return;
+    const teams = teamsNow();
+    for (const x of [...people, ...bots]) x.team = teams[seatOf(x)] ?? x.team;
+  };
+  /** A seat's team color in teams mode, else undefined. */
+  const teamOfSeat = (i: number) => (teamsOn() ? teamsNow()[i] : undefined);
+  /** Teams mode: the seat's card shows its team's color. */
+  const cardColor = (i: number, own: number) => PLAYER_COLORS[teamOfSeat(i) ?? own];
+  /** Tapping a seat's team chip (this device's players and bots) moves it to the next team. */
+  const teamPick = (x: Spot) => () => {
+    x.team = nextTeamColor(teamsNow(), seatOf(x));
+    draw();
+  };
 
   /** Renaming a player on this device: tap the name, type, then Enter or tap away. */
   const renameOf = (x: Spot): NameEdit => ({
@@ -1310,13 +1301,14 @@ export function setupScreen(
     seatCard({
       rename: renameOf(x),
       key: `s${x.id}`,
-      color: PLAYER_COLORS[colorOf(x)],
+      color: cardColor(seatOf(x), colorOf(x)),
       look: x.look,
       pick: () => void choose(x),
       name: x.name,
       tag: x === people[0] ? 'You · host' : 'On this device',
       kind: 'human',
       team: teamOfSeat(seatOf(x)),
+      teamPick: teamPick(x),
       remove:
         x === people[0]
           ? undefined
@@ -1348,12 +1340,13 @@ export function setupScreen(
   const botCard = (x: Spot) =>
     seatCard({
       key: `s${x.id}`,
-      color: PLAYER_COLORS[colorOf(x)],
+      color: cardColor(seatOf(x), colorOf(x)),
       look: x.look,
       name: x.name,
       tag: 'Bot',
       kind: 'bot',
       team: teamOfSeat(seatOf(x)),
+      teamPick: teamPick(x),
       // The difficulty chip sits where a person's Ready chip would be.
       ready: levelChip(x.level ?? botLevel, () => {
         x.level = nextLevel(x.level ?? botLevel);
@@ -1383,7 +1376,7 @@ export function setupScreen(
             key: `r:${x.name}`,
             el: seatCard({
               key: `r:${x.name}`,
-              color: PLAYER_COLORS[x.color ?? i],
+              color: cardColor(i, x.color ?? i),
               look,
               name: x.name,
               tag: x.online ? 'Joined online' : 'Away',
@@ -1426,7 +1419,7 @@ export function setupScreen(
     // Someone joined a full game: they took a bot's seat (checked again once the room has the
     // latest seats).
     const fit = () => {
-      bots.splice(Math.max(0, maxSeats() - people.length - joined()));
+      bots.splice(Math.max(0, MAX_PLAYERS - people.length - joined()));
       freeBots();
     };
     // A different board or settings: everyone says Ready again (the room asks joined players).
@@ -1435,6 +1428,7 @@ export function setupScreen(
     readyFor = key;
     fit();
     sync();
+    settleTeams();
     fit();
     sync();
     const online = joined() > 0;
@@ -1451,14 +1445,10 @@ export function setupScreen(
     );
     frame.panels(
       boardPanel(),
-      rulesPanel(
-        st,
-        (patch) => {
-          Object.assign(st, patch);
-          draw();
-        },
-        namesNow(),
-      ),
+      rulesPanel(st, (patch) => {
+        Object.assign(st, patch);
+        draw();
+      }),
     );
     // The players column fits its seats, morphing when players come and go.
     morphSide(frame.side, () => {
@@ -1476,11 +1466,10 @@ export function setupScreen(
     stopCountdown();
     writeJSON(OPTS_KEY, { boardId, ...st, botLevel });
     const board = getBoard(boardId) ?? BUILT_IN[0];
-    const { partner, ...rules } = st;
-    const base = { ...rules, board };
-    /** Teams mode: each seat's team (seat order). */
+    const base = { ...st, board };
+    /** Teams mode: each seat's team color (seat order). */
     const withTeams = (seats: MatchOptions['seats']) => {
-      const teams = st.mode === 'teams' ? seatTeams(seats.length, partner) : null;
+      const teams = teamsOn() ? teamsNow() : null;
       return teams ? seats.map((x, i) => ({ ...x, team: teams[i] })) : seats;
     };
     if (room && joined() > 0) {
@@ -1534,10 +1523,8 @@ export function setupScreen(
       ? 'Fix this board in the board editor to play.'
       : total() < 2
         ? 'Add a bot, a local player or a friend to play'
-        : st.mode === 'teams' && total() !== 4
-          ? total() < 4
-            ? 'Teams needs 4 players: add a bot or a friend'
-            : 'Teams needs exactly 4 players: remove one'
+        : teamsOn() && new Set(teamsNow()).size < 2
+          ? 'Teams needs at least 2 teams: tap a team chip to change teams'
           : '';
     statusEl.classList.toggle('go', !waiting.length && !blocked);
     // Too few players is just the next step (add someone), not an error.
@@ -1609,9 +1596,10 @@ export function guestSetup(root: HTMLElement, room: GuestSetupRoom, handlers: Gu
       current: lobby.seats[i].look ?? '',
       taken,
       color: PLAYER_COLORS[mine],
-      // Older hosts don't send colors, so they can't take a color change.
+      // Older hosts don't send colors, so they can't take a color change; in teams mode the
+      // team chip sets the color.
       colors:
-        lobby.seats[i].color == null
+        lobby.seats[i].color == null || lobby.mode === 'teams'
           ? undefined
           : { current: mine, taken: colors, pick: (c) => room.setColor(c) },
     }).then((id) => id && room.setLook(id));
@@ -1686,19 +1674,14 @@ export function guestSetup(root: HTMLElement, room: GuestSetupRoom, handlers: Gu
         board ? boardStage(board, false) : h('p', { class: 'hint' }, lobby ? lobby.boardName : 'Loading...'),
       ),
       lobby
-        ? rulesPanel(
-            {
-              mode: lobby.mode ?? 'normal',
-              partner: lobby.partner ?? 1,
-              rules: lobby.rules,
-              target: lobby.target,
-              roundCap: lobby.roundCap,
-              plots: lobby.plots ?? 'few',
-              stocks: lobby.stocks ?? 'dynamic',
-            },
-            undefined,
-            lobby.seats.map((x) => x.name),
-          )
+        ? rulesPanel({
+            mode: lobby.mode ?? 'normal',
+            rules: lobby.rules,
+            target: lobby.target,
+            roundCap: lobby.roundCap,
+            plots: lobby.plots ?? 'few',
+            stocks: lobby.stocks ?? 'dynamic',
+          })
         : h('section', { class: 'setup-panel glass rules-panel' }, h('h3', null, 'Game Settings')),
     );
     morphSide(frame.side, () => {
@@ -1728,10 +1711,18 @@ export function guestSetup(root: HTMLElement, room: GuestSetupRoom, handlers: Gu
                       ? "Host's device"
                       : 'Joined',
               kind: bot ? 'bot' : mine ? 'human' : 'joined',
-              team:
-                lobby?.mode === 'teams'
-                  ? (seatTeams(lobby.seats.length, lobby.partner ?? 1)?.[i] ?? undefined)
-                  : undefined,
+              team: lobby?.mode === 'teams' ? (x.team ?? i) : undefined,
+              // Teams mode: this player changes their own team with the chip.
+              teamPick:
+                mine && lobby?.mode === 'teams' && !lobby.resuming
+                  ? () =>
+                      room.setTeam(
+                        nextTeamColor(
+                          lobby.seats.map((q, k) => q.team ?? k),
+                          i,
+                        ),
+                      )
+                  : null,
               ready: lobby?.resuming
                 ? null
                 : bot

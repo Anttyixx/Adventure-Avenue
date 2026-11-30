@@ -123,12 +123,15 @@ Requests refer to parts of the game by these names:
     front card’s row; their extra status content must not size the stack. `Hud.glide` uses a
     generation guard and intended depth transforms so interrupted animations settle correctly.
 - **Game log:** `LogLine.id/parent/sq/action` and `GameState.logSeq` are optional for old saves. `Game.logArrival` makes landing roots; later actions nest until the next roll/arrival. Preserve real tile IDs for clickable history. `BoardView.focusLogTile` only changes the temporary view.
-- **Teams mode:** `G.mode = 'teams'` (optional, old saves: normal), four players, `Player.team` 0/1.
-  Teammates take turns as a pair; the first rolls, then `Game.teamRoll` asks the teammate to roll
-  (`teamRoll`) and the round's picker to choose a die (`teamDice`); the teammate's die waits in
-  `Player.teamDie`. Use `rules.ts` `allies` / `rivalOwned` for "is this a rival?" and `goalWorth`
-  for the goal (never plain `netWorth >= target`). Setup: Mode and Teams (`partner`) in the rules
-  panel (`ui/start.ts`); the tray is `ui/teamdice.ts`, the dice over heads `BoardView.teamDice`.
+- **Teams mode:** `G.mode = 'teams'` (optional, old saves: normal), up to 3 teams of 1 or 2
+  (`Player.team` 0-2); teammates share `Player.color`, and a team is chosen in setup by its color
+  (`SeatConfig.team`, settled by `setup.ts` `teamColors`; the seat's team chip uses
+  `nextTeamColor`). Teammates take turns together; the first rolls, then `Game.teamRoll` asks the
+  teammate to roll (`teamRoll`) and the round's picker to choose a die (`teamDice`); the
+  teammate's die waits in `Player.teamDie`. Solo players roll normally and need the same goal. Use
+  `rules.ts` `allies` / `rivalOwned` for "is this a rival?" and `goalWorth` for the goal (never
+  plain `netWorth >= target`). Online, guests send `{ t: 'team' }` and the host settles every
+  seat's `LobbySeat.team`. The tray is `ui/teamdice.ts`, the dice over heads `BoardView.teamDice`.
   The `teams` branch is the test branch for it (deploys to `/teams/`).
 - **Motel:** `Player.motelMoves` is optional saved movement added once to the next real roll; `roll.bonus` keeps the die face separate from the movement total. Check-in ends movement directly, bypassing normal landing investment/buyout.
 - **District drawing:** Draw places unassigned properties. Its Buildings → Districts mode paints existing properties with an action-bar color; all twelve colors stay available. `assignPropertyDistrict` removes the oldest member from a full district and assigns the new tile. Persist optional `BoardSquareDef.districtOrder` across editor saves/exports/moves. Unassigned properties block play.

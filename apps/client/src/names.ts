@@ -2,7 +2,16 @@
  * Names and descriptions of squares for the interface: tooltips, prompts, the log and the guide.
  * `BUILDING_INFO` says what each vacant plot building does for a rival and for its owner.
  */
-import { K, netWorth, buildingName, squareFee, type GameState, type Player, type Square } from '@aa/engine';
+import {
+  K,
+  PLAYER_COLORS,
+  netWorth,
+  buildingName,
+  squareFee,
+  type GameState,
+  type Player,
+  type Square,
+} from '@aa/engine';
 import { fmt, h } from './ui/dom';
 
 const SPECIAL: Record<string, string> = {
@@ -40,14 +49,24 @@ export function teamName(G: GameState, team: number): string {
     .join(' & ');
 }
 
-/** Teams mode: a small chip in the team's color ("Team 1"). */
-export function teamChip(team: number): HTMLElement {
-  return h('span', { class: `team-chip t${team}` }, `Team ${team + 1}`);
+/** The names of PLAYER_COLORS, for team chips ("Red team"). */
+export const COLOR_NAMES = ['Red', 'Blue', 'Green', 'Purple', 'Orange', 'Pink'];
+
+/**
+ * Teams mode: a small chip in a team's color (index into PLAYER_COLORS) with `label`. With
+ * `onclick` it is a button (changing team in game setup).
+ */
+export function teamChip(color: number, label: string, onclick?: (() => void) | null): HTMLElement {
+  const style = `--tc:${PLAYER_COLORS[color] ?? PLAYER_COLORS[0]}`;
+  return onclick
+    ? h('button', { class: 'team-chip', style, title: 'Change team', onclick }, label)
+    : h('span', { class: 'team-chip', style }, label);
 }
 
-/** Teams mode: "Team 1"... for the player's team (empty outside teams mode). */
-export function teamLabel(p: Player): string {
-  return p.team != null ? `Team ${p.team + 1}` : '';
+/** Teams mode: the chip on a player card: "with Milo", or "Solo" for a team of one. */
+export function mateLabel(G: GameState, p: Player): string {
+  const mate = G.players.find((q) => q.id !== p.id && q.team === p.team);
+  return mate ? `with ${mate.name}` : 'Solo';
 }
 
 export function squareName(G: GameState, sq: Square): string {

@@ -42,7 +42,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       {
         tag: 'new',
         title: 'Teams mode',
-        text: "Pick Teams in game setup to play two against two. Teammates share one goal (both net worths added up) and either of them can win at the bank. Stays at your teammate's shops are free.",
+        text: "Pick Teams in game setup and play in up to 3 teams of 1 or 2. Teammates share a color and one goal (their net worths added up), and either of them can win at the bank. Stays at your teammate's shops are free.",
       },
       {
         tag: 'new',
@@ -51,8 +51,8 @@ export const CHANGELOG: ChangelogEntry[] = [
       },
     ],
     extras: [
-      'A Teams line in setup to choose who partners whom',
-      "Team chips on seats and player cards; bars show the team's progress",
+      "Tap a player's team chip in setup to change their team",
+      "Player cards say who your teammate is; bars show the team's progress",
       'The results name the winning team',
     ],
   },

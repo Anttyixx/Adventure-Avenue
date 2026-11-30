@@ -20,7 +20,7 @@ import type {
 } from '@aa/engine';
 
 /** Protocol version: a joiner on a different version is turned away. */
-export const NET_VERSION = 61;
+export const NET_VERSION = 62;
 
 export type SeatKind = 'host' | 'local' | 'remote' | 'open' | 'cpu';
 
@@ -39,6 +39,8 @@ export interface LobbySeat {
   online: boolean;
   /** In the lobby: this player tapped Ready (bots always are). The game starts when all are. */
   ready?: boolean;
+  /** Teams mode: the seat's team color (index into PLAYER_COLORS), settled by the host. */
+  team?: number;
 }
 
 /** The game's settings as the host has them, shown (read-only) to players who join. */
@@ -53,8 +55,6 @@ export interface LobbyInfo {
   stocks?: StockSystem;
   /** Normal or teams (missing from older hosts: normal). */
   mode?: GameMode;
-  /** Teams mode: the seat (1-3) that partners the host. */
-  partner?: number;
   /** One per player in the game; open seats are played by a CPU unless a friend joins. */
   seats: LobbySeat[];
   /** Everyone is ready: the host starts the game in a moment (unless someone changes their mind). */
@@ -102,6 +102,8 @@ export type ToHost =
   | { t: 'look'; look: CharId }
   /** Pick a different color in the lobby (refused if another player has it). */
   | { t: 'color'; color: number }
+  /** Teams mode: the team color this player wants (lobby only). */
+  | { t: 'team'; team: number }
   /** Change name in the lobby. */
   | { t: 'name'; name: string }
   /** Ready (or not) to start, in the lobby. */

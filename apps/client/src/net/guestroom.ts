@@ -126,6 +126,11 @@ export class GuestRoom implements GameLink {
     this.send({ t: 'color', color });
   }
 
+  /** Teams mode: ask the host to move this player to another team color (lobby only). */
+  setTeam(team: number) {
+    this.send({ t: 'team', team });
+  }
+
   /** Rename this player (lobby only; the host cleans the name up). */
   setName(name: string) {
     this.send({ t: 'name', name });

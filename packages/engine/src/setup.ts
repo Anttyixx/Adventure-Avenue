@@ -90,10 +90,11 @@ export function newGame(opts: MatchOptions): GameState {
     slot: i,
     name: seat.name,
     ch: seat.ch,
-    color: colors[i],
+    // Teams: teammates share their team's color.
+    color: teams ? teams.colors[i] : colors[i],
     cpu: seat.cpu,
     ...(seat.cpu ? { cpuLevel: seat.level ?? 'normal', style: styleOf(i) } : {}),
-    ...(teams ? { team: teams[i] } : {}),
+    ...(teams ? { team: teams.team[i] } : {}),
     cash: K.startCash,
     level: 1,
     suits: [false, false, false, false],
@@ -146,14 +147,18 @@ export function newGame(opts: MatchOptions): GameState {
   }
   G.groups.forEach((grp, g) => grp.forEach((id) => (nodes[id].g = g)));
   if (teams) {
-    // Teams take turns as a pair: both of one team, then both of the other.
-    const [first, second] = shuffle(G, [0, 1]);
-    const team = (t: number) =>
+    // Teammates take their turns together: the teams in a random order, and a random order
+    // within each team.
+    const order = shuffle(
+      G,
+      [...new Set(teams.team)].sort((a, b) => a - b),
+    );
+    G.order = order.flatMap((t) =>
       shuffle(
         G,
         players.filter((p) => p.team === t).map((p) => p.id),
-      );
-    G.order = [...team(first), ...team(second)];
+      ),
+    );
   } else
     G.order = shuffle(
       G,
@@ -166,15 +171,69 @@ export function newGame(opts: MatchOptions): GameState {
   return G;
 }
 
+/** Teams mode: the most players on one team, and the most teams. */
+export const TEAM_SIZE = 2;
+export const MAX_TEAMS = 3;
+
 /**
- * Teams mode: each seat's team (two seats on each), or undefined for a normal game. Four seats
- * are needed; seats without a valid team split evenly, in seat order.
+ * Teams mode: each seat's team color (an index into PLAYER_COLORS), in seat order. A team is the
+ * players sharing a color: at most TEAM_SIZE on one, at most MAX_TEAMS teams. A seat keeps the
+ * color it asked for while that fits; the others join the first team with room in seat order,
+ * or start a new team in their own color (`own`, when no team has it) or the first color free.
  */
-function teamsFor(opts: MatchOptions): number[] | undefined {
-  if (opts.mode !== 'teams' || opts.seats.length !== 4) return undefined;
-  const asked = opts.seats.map((seat) => seat.team);
-  const valid = [0, 1].every((t) => asked.filter((x) => x === t).length === 2);
-  return valid ? (asked as number[]) : [0, 0, 1, 1];
+export function teamColors(wants: (number | null | undefined)[], own: (number | undefined)[] = []): number[] {
+  const out: number[] = [];
+  const count = new Map<number, number>();
+  const add = (i: number, c: number) => {
+    out[i] = c;
+    count.set(c, (count.get(c) ?? 0) + 1);
+  };
+  const fits = (c: number) => (count.get(c) ?? 0) < TEAM_SIZE && (count.has(c) || count.size < MAX_TEAMS);
+  wants.forEach((c, i) => {
+    if (c != null && Number.isInteger(c) && c >= 0 && c < PLAYER_COLORS.length && fits(c)) add(i, c);
+  });
+  wants.forEach((_, i) => {
+    if (out[i] != null) return;
+    const room = [...count].find(([, n]) => n < TEAM_SIZE)?.[0];
+    const mine = own[i];
+    const fresh = mine != null && !count.has(mine) ? mine : PLAYER_COLORS.findIndex((_, k) => !count.has(k));
+    // (Three full teams would be six players, more than MAX_PLAYERS, so one always has room.)
+    add(i, room ?? fresh);
+  });
+  return out;
+}
+
+/**
+ * Teams mode: the next team color for seat `i` (tapping its team chip): the next color after its
+ * own that has room for one more, or that starts a new team while there are fewer than
+ * MAX_TEAMS. Its own color when nothing else fits.
+ */
+export function nextTeamColor(teams: number[], i: number): number {
+  const others = teams.filter((_, k) => k !== i);
+  const n = PLAYER_COLORS.length;
+  for (let step = 1; step < n; step++) {
+    const c = (teams[i] + step) % n;
+    const members = others.filter((x) => x === c).length;
+    if (members >= TEAM_SIZE) continue;
+    if (!members && new Set(others).size >= MAX_TEAMS) continue;
+    return c;
+  }
+  return teams[i];
+}
+
+/**
+ * Teams mode: each seat's team (0, 1, 2 in order of first appearance) and team color, or undefined
+ * for a normal game (not teams mode, or fewer than two teams).
+ */
+function teamsFor(opts: MatchOptions): { team: number[]; colors: number[] } | undefined {
+  if (opts.mode !== 'teams' || opts.seats.length < 2) return undefined;
+  const colors = teamColors(
+    opts.seats.map((seat) => seat.team),
+    opts.seats.map((seat) => seat.color),
+  );
+  const ids = [...new Set(colors)];
+  if (ids.length < 2) return undefined;
+  return { team: colors.map((c) => ids.indexOf(c)), colors };
 }
 
 /** Pick the configured number of vacant plots independently in each district, using the game RNG. */

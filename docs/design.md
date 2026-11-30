@@ -836,15 +836,15 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
 
 ### 5.17t Teams mode: team chip and dice tray
 
-- **Team colors** (a meaning color, like the CPU level colors): Team 1 teal `#2ed3c6`, Team 2
-  coral `#ff8f5a`, set as `--tc` on `.team-chip` (`.t0` / `.t1`). They stay clear of the player
-  colors so a chip reads as a team, not a player.
-- **Team chip** (`teamChip` in `names.ts`, `.team-chip`): a pill, 1.5px border in `--tc` over a
-  16% tint, bold 11px text in `--tc` ("Team 1"). On seat cards in game setup it sits in the foot,
-  before the seat tag (on phones it replaces the seat tag); on player cards it is the first
-  item of the tags row.
-- **Teams line** in the rules panel: the arrow cycler (`cycler`) holding the pairing text
-  ("Rosa & Milo vs Ana & Bo"); the mode itself is a segmented pill (Normal / Teams).
+- **Team colors** are player colors: teammates share one (`--pc`), so a team reads as one
+  player color everywhere. Seat cards in game setup take their team's color too.
+- **Team chip** (`teamChip` in `names.ts`, `.team-chip`, color `--tc`): a pill, 1.5px border in
+  `--tc` over a 22% tint, bold 11px white text. On seat cards in game setup it is a button
+  ("Red team", 2px border, brightens on hover, presses in) that moves the player to the next team;
+  it sits in the foot before the seat tag (on phones it replaces the seat tag). On player cards it
+  is the first item of the tags row and says "with Milo" or "Solo".
+- **Mode** in the rules panel: a segmented pill (Normal / Teams) across the top row, its hint
+  explaining the team chips.
 - **Dice tray** (`ui/teamdice.ts`, inside the action bar as a rich prompt): the question centered
   above `.team-tray`, two `.team-die` buttons (min 92px wide, inset box, 14px radius, 2px border in
   the roller's `--pc` at 60%) each holding a 44px HTML die face (`dieFace`, `.die-face`: white,

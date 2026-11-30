@@ -50,9 +50,9 @@ export type PlotSetting = 'none' | 'few' | 'some' | 'lot' | 'all';
 export type StockSystem = 'classic' | 'dynamic';
 
 /**
- * 'normal': everyone for themselves. 'teams': two teams of two. Teammates roll a die each and
- * one of them picks who takes which, they race to one shared goal (their net worth added up),
- * and they pay nothing at each other's properties.
+ * 'normal': everyone for themselves. 'teams': up to three teams of one or two players. Teammates
+ * roll a die each and one of them picks who takes which, each team races to the same goal (its
+ * players' net worth added up), and teammates pay nothing at each other's properties.
  */
 export type GameMode = 'normal' | 'teams';
 
@@ -160,7 +160,10 @@ export interface Player {
   prev: number;
   /** Unused spaces saved by checking into a motel; added to the next roll (old saves: 0). */
   motelMoves?: number;
-  /** Teams mode: the player's team (0 or 1). Missing outside teams mode. */
+  /**
+   * Teams mode: the player's team (0, 1 or 2). Teammates share `color`. Missing outside teams
+   * mode.
+   */
   team?: number;
   /**
    * Teams mode: the die this player was handed at the start of the team's turn, used for their
@@ -279,7 +282,10 @@ export interface SeatConfig {
   color?: number;
   /** CPUs: how well they play (default normal). */
   level?: CpuLevel;
-  /** Teams mode: the seat's team (0 or 1). */
+  /**
+   * Teams mode: the seat's team color (index into PLAYER_COLORS). Seats with the same color are a
+   * team (see `teamColors`).
+   */
   team?: number;
 }
 
@@ -297,8 +303,8 @@ export interface MatchOptions {
   /** Standard rules: the stock system (default 'dynamic'). */
   stocks?: StockSystem;
   /**
-   * Normal or teams (default normal). Teams needs four seats, two on each team; `target` is then
-   * each player's share, and the team goal is K.teamGoal times it.
+   * Normal or teams (default normal). Teams: up to three teams of one or two (seats' `team`);
+   * `target` is then each player's share, and every team's goal is K.teamGoal times it.
    */
   mode?: GameMode;
 }
