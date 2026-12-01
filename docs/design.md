@@ -935,7 +935,9 @@ Reopened online games keep guests on Continue Game until the host presses Resume
   `flex: 1 1 0` so they stay one width: 5px padding and 4px gap (phones 3/3), a 2px
   inset ring of 90% team color `--tc`; an empty team is only the ring, `.filled` adds an 18% tint,
   and `.fill-in` (the first draw it is filled, tracked by color in `seatBar`) animates it in over
-  .5s with a 32% peak and a 4px outer glow; `teamBar` / `teamSlots` in `start.ts` keep each seat in
+  .5s with a 32% peak and a 4px outer glow; inside a team a free slot's dashed box, and the gold outlines while moving a player, sit
+  `--sb-em` further in (4px; phones 3px; radius reduced to match), so the outline has room from the
+  team's ring without shrinking where the character stands; `teamBar` / `teamSlots` in `start.ts` keep each seat in
   its slot). Each `.sb-slot` shares the width: a player slot (a div, hover tint 8% white when it does
   anything, press .97) holds two buttons: the **name plate** `.sb-plate` at the
   top, over the character (as on the board: `--pc` fill, 2px white rim, Lilita 13px white, ellipsis; a bot's plate

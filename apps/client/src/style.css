@@ -16407,6 +16407,7 @@ button.team-chip:active {
   --sb-r: 26px;
   --sb-pad: 8px;
   --sb-gp: 5px;
+  --sb-em: 4px;
   padding: var(--sb-pad) 10px var(--sb-pad) var(--sb-pad);
   /* The action bar's look, so the two bars match: its 26px corners, deep blue gradient, 2px
      border, dark outer ring, drop shadow and soft top light. */
@@ -16446,6 +16447,21 @@ button.team-chip:active {
 }
 .sb-group.team .sb-slot {
   border-radius: calc(var(--sb-r) - var(--sb-pad) - var(--sb-gp));
+}
+/* Inside a team, a free slot's dashed outline (and the gold outlines while moving a player) sits a
+   little further in, so it has room from the team's outline and its neighbor. Only the outline:
+   the room the character and its name stand in stays the same. */
+.sb-group.team .sb-slot.empty {
+  margin: var(--sb-em);
+  border-radius: calc(var(--sb-r) - var(--sb-pad) - var(--sb-gp) - var(--sb-em));
+}
+.sb-group.team .sb-slot.swap-moving {
+  box-shadow: none;
+  outline: 2px solid var(--accent);
+  outline-offset: calc(-1 * var(--sb-em));
+}
+.sb-group.team .sb-slot.seat.swap-target {
+  outline-offset: calc(-1 * var(--sb-em));
 }
 .sb-group.team.filled {
   background: color-mix(in srgb, var(--tc) 18%, transparent);
@@ -16834,6 +16850,7 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
     gap: 8px;
     --sb-pad: 5px;
     --sb-gp: 3px;
+    --sb-em: 3px;
     padding: var(--sb-pad) 6px var(--sb-pad) var(--sb-pad);
   }
   .seat-bar.teams {
