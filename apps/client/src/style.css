@@ -16402,13 +16402,21 @@ button.team-chip:active {
   box-sizing: border-box;
   width: 640px;
   height: 116px;
-  padding: 8px 10px 8px 8px;
-  /* The action bar's border and outer ring, so the two bars look alike. */
+  /* The bar's corner radius and inner padding; the groups and slots inside round their corners
+     to match (the outer radius less the room around them), so every curve runs parallel. */
+  --sb-r: 26px;
+  --sb-pad: 8px;
+  --sb-gp: 5px;
+  padding: var(--sb-pad) 10px var(--sb-pad) var(--sb-pad);
+  /* The action bar's look, so the two bars match: its 26px corners, deep blue gradient, 2px
+     border, dark outer ring, drop shadow and soft top light. */
   border: 2px solid var(--glass-line);
-  border-radius: var(--radius);
+  border-radius: var(--sb-r);
+  background: linear-gradient(180deg, rgba(28, 40, 74, 0.94), rgba(16, 26, 51, 0.94));
   box-shadow:
     0 0 0 4px rgba(0, 0, 0, 0.12),
-    0 12px 30px rgba(0, 0, 0, 0.35);
+    0 12px 30px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 .seat-bar.teams {
   width: 760px;
@@ -16431,10 +16439,13 @@ button.team-chip:active {
    first time). The slots sit an even 5px in from the outline. */
 .sb-group.team {
   gap: 4px;
-  padding: 5px;
-  border-radius: 16px;
+  padding: var(--sb-gp);
+  border-radius: calc(var(--sb-r) - var(--sb-pad));
   background: transparent;
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tc) 90%, transparent);
+}
+.sb-group.team .sb-slot {
+  border-radius: calc(var(--sb-r) - var(--sb-pad) - var(--sb-gp));
 }
 .sb-group.team.filled {
   background: color-mix(in srgb, var(--tc) 18%, transparent);
@@ -16467,7 +16478,9 @@ button.team-chip:active {
   gap: 2px;
   padding: 4px 2px 3px;
   border: 0;
-  border-radius: 11px;
+  /* Straight in the bar (normal games): parallel to the bar's corners; inside a team's outline:
+     parallel to the outline's. */
+  border-radius: calc(var(--sb-r) - var(--sb-pad));
   background: none;
   color: var(--text);
   font: inherit;
@@ -16656,8 +16669,11 @@ button.sb-slot.empty:focus-visible .sb-plus {
   border-radius: 12px;
   font: 400 20px var(--head);
 }
-/* Ready looks like the action bar's main button: a gold face on a darker 3px lip. */
+/* Ready is the action bar's main button: a chunky gold face on a darker 3px lip, 12px corners,
+   with a light sweeping across it now and then. */
 .sb-go.main {
+  position: relative;
+  overflow: hidden;
   background: linear-gradient(180deg, #ffe08a, #ffc93c);
   box-shadow:
     0 3px 0 #c98f12,
@@ -16665,6 +16681,15 @@ button.sb-slot.empty:focus-visible .sb-plus {
 }
 .sb-go.main:hover:not(:disabled) {
   background: linear-gradient(180deg, #ffe9a8, #ffd25a);
+}
+.sb-go.main::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.55) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: ab-sweep 3.2s ease-in-out infinite;
+  pointer-events: none;
 }
 .sb-go.main:active:not(:disabled),
 .sb-go.on:active {
@@ -16701,16 +16726,24 @@ button.sb-slot.empty:focus-visible .sb-plus {
   flex-direction: column;
   gap: 4px;
   padding: 6px;
-  border: 1px solid var(--glass-line);
-  border-radius: 12px;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+  /* The seat bar's look: deep blue gradient, 2px border, outer ring; corners 6px rounder than its
+     12px buttons, so they run parallel. */
+  border: 2px solid var(--glass-line);
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(28, 40, 74, 0.96), rgba(16, 26, 51, 0.96));
+  box-shadow:
+    0 0 0 4px rgba(0, 0, 0, 0.12),
+    0 12px 30px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 .sb-menu .btn {
+  border-radius: 12px;
   white-space: nowrap;
 }
 @media (prefers-reduced-motion: reduce) {
   .sb-slot.arrive,
-  .sb-group.team.fill-in {
+  .sb-group.team.fill-in,
+  .sb-go.main::after {
     animation: none;
   }
 }
@@ -16723,7 +16756,9 @@ button.sb-slot.empty:focus-visible .sb-plus {
     width: 500px;
     height: 84px;
     gap: 8px;
-    padding: 5px 6px 5px 5px;
+    --sb-pad: 5px;
+    --sb-gp: 3px;
+    padding: var(--sb-pad) 6px var(--sb-pad) var(--sb-pad);
   }
   .seat-bar.teams {
     width: 580px;
@@ -16733,8 +16768,6 @@ button.sb-slot.empty:focus-visible .sb-plus {
   }
   .sb-group.team {
     gap: 3px;
-    padding: 3px;
-    border-radius: 13px;
   }
   .sb-plate {
     padding: 0 6px;
