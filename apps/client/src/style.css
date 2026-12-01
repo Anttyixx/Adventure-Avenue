@@ -16408,6 +16408,10 @@ button.team-chip:active {
   --sb-pad: 8px;
   --sb-gp: 5px;
   --sb-em: 4px;
+  /* The corner of whatever sits straight inside the bar: its outer corner less its 2px border and
+     its padding (26 - 2 - 8 = 16px; phones 19px). Each step further in takes off the room
+     between, so every corner shares one center and the curves stay evenly spaced. */
+  --sb-in: calc(var(--sb-r) - 2px - var(--sb-pad));
   padding: var(--sb-pad) 10px var(--sb-pad) var(--sb-pad);
   /* The action bar's look, so the two bars match: its 26px corners, deep blue gradient, 2px
      border, dark outer ring, drop shadow and soft top light. */
@@ -16441,19 +16445,19 @@ button.team-chip:active {
 .sb-group.team {
   gap: 4px;
   padding: var(--sb-gp);
-  border-radius: calc(var(--sb-r) - var(--sb-pad));
+  border-radius: var(--sb-in);
   background: transparent;
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tc) 90%, transparent);
 }
 .sb-group.team .sb-slot {
-  border-radius: calc(var(--sb-r) - var(--sb-pad) - var(--sb-gp));
+  border-radius: calc(var(--sb-in) - var(--sb-gp));
 }
 /* Inside a team, a free slot's dashed outline (and the gold outlines while moving a player) sits a
    little further in, so it has room from the team's outline and its neighbor. Only the outline:
    the room the character and its name stand in stays the same. */
 .sb-group.team .sb-slot.empty {
   margin: var(--sb-em);
-  border-radius: calc(var(--sb-r) - var(--sb-pad) - var(--sb-gp) - var(--sb-em));
+  border-radius: calc(var(--sb-in) - var(--sb-gp) - var(--sb-em));
 }
 .sb-group.team .sb-slot.swap-moving {
   box-shadow: none;
@@ -16496,7 +16500,7 @@ button.team-chip:active {
   border: 0;
   /* Straight in the bar (normal games): parallel to the bar's corners; inside a team's outline:
      parallel to the outline's. */
-  border-radius: calc(var(--sb-r) - var(--sb-pad));
+  border-radius: var(--sb-in);
   background: none;
   color: var(--text);
   font: inherit;
