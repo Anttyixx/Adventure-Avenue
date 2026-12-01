@@ -52,6 +52,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     ],
     extras: [
       'Teams: tap a free slot to switch team; the host taps a player, then a slot, to move or swap anyone',
+      'Closing the keyboard on iPhone or iPad no longer leaves half the screen empty',
     ],
   },
   {

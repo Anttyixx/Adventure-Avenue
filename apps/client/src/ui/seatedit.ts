@@ -50,10 +50,8 @@ export function editSeat(opts: SeatEditOptions) {
         maxlength: String(NAME_MAX),
         'aria-label': 'Name',
         onkeydown: (e: KeyboardEvent) => e.key === 'Enter' && nameIn!.blur(),
-        onblur: () => {
-          opts.name!.set(cleanName(nameIn!.value));
-          settleViewport();
-        },
+        // The page settles back to full screen after the keyboard closes (see viewport.ts).
+        onblur: () => opts.name!.set(cleanName(nameIn!.value)),
       }) as HTMLInputElement)
     : null;
 
@@ -189,16 +187,4 @@ export function editSeat(opts: SeatEditOptions) {
   // Not the name box: on phones and tablets that would pop the keyboard up straight away. The
   // name is changed by tapping it.
   (grid.querySelector('.char-card.on') as HTMLElement | null)?.focus({ preventScroll: true });
-}
-
-/**
- * After the on-screen keyboard closes, iPhones and iPads can leave the page scrolled or the
- * screen's height short (a big empty band under the game). Scrolling back to the top makes them
- * settle the screen's size again.
- */
-function settleViewport() {
-  setTimeout(() => {
-    window.scrollTo(0, 0);
-    document.documentElement.scrollTop = document.body.scrollTop = 0;
-  }, 60);
 }

@@ -18,6 +18,7 @@ import { HotSeat } from './host';
 import { fadeSetupScreen } from './game-opening';
 import { checkForUpdate } from './update';
 import { installCoins } from './coins';
+import { keepViewportFull } from './viewport';
 import type { GuestEvents, GuestRoom } from './net/guestroom';
 import type { HostRoom } from './net/hostroom';
 import { cleanCode, type StartInfo } from './net/protocol';
@@ -417,6 +418,7 @@ function showEditor(board: BoardDef | null, back: () => void = showStart, opts: 
 
 void checkForUpdate();
 installCoins();
+keepViewportFull();
 installVersionChip();
 // Dev builds can play with the Stocks lab's settings (see the lab).
 /** Dev builds can play games with the Stocks lab's settings (the lab loads only when they are on). */
