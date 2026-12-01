@@ -926,13 +926,16 @@ Reopened online games keep guests on Continue Game until the host presses Resume
   buttons and a smaller digit picker; only the settings panel scrolls (thin bar) if a phone is too
   short.
 - **Seat bar** (`ui/seatbar.ts` `seatBar`, `.seat-bar` in `.su-bar`; game setup and joined
-  setup): a glass bar (HUD glass, 1px line, `--radius`, the action bar's shadow) centered along the
+  setup): a glass bar (HUD glass, the action bar's 2px line and 4px dark outer ring, `--radius`) centered along the
   bottom, a **fixed size** that never changes: 640 x 116 (teams 760; phones 500/580 x 84), zoomed
-  with the top bar (`--s`). Left: `.sb-slots`, one `.sb-group` (normal) or three (teams: 2px
-  padding, 14px radius, an 18% tint and 1.5px inset ring of 90% team color `--tc`; a group with no
-  team gets a 16% white ring). Each `.sb-slot` shares the width: a player slot is a button when
+  with the top bar (`--s`). Left: `.sb-slots`, one `.sb-group` (normal) or three (teams, all
+  `flex: 1 1 0` so they stay one width: 5px padding and 4px gap (phones 3/3), 16px radius, a 2px
+  inset ring of 90% team color `--tc`; an empty team is only the ring, `.filled` adds an 18% tint,
+  and `.fill-in` (the first draw it is filled, tracked by color in `seatBar`) animates it in over
+  .5s with a 32% peak and a 4px outer glow; `teamBar` / `teamSlots` in `start.ts` keep each seat in
+  its slot). Each `.sb-slot` shares the width: a player slot is a button when
   the viewer may edit it (hover tint 8% white, press .97): the **name plate** `.sb-plate` at the
-  top (as on the board: `--pc` fill, 1.5px white rim, Lilita 13px white, ellipsis; a bot's plate
+  top, over the character (as on the board: `--pc` fill, 2px white rim, Lilita 13px white, ellipsis; a bot's plate
   says "Bot"; an 11px stroked pencil `.sb-pen` always follows the name when the viewer may edit
   the seat, growing a little on hover), the character (`bodyURL`, 50px, pixelated, with a slight
   dark glow: two `drop-shadow`s, no oval under the feet), a green 18px tick badge when ready, and
@@ -940,8 +943,9 @@ Reopened online games keep guests on Continue Game until the host presses Resume
   color). A free slot is a 2px dashed box (24% white) with a Lilita 30px 70% white **+** (gold border, tint and plus on hover; no plus for a
   joined player). New players pop in (`.arrive`, .32s scale/rise). Right: `.sb-side` (140px; 104
   on phones): the status line (`.su-status`, centered, muted 12px; green when starting, red when
-  blocked) over the **Ready** button `.sb-go` (Lilita 20px, full width, gold main; green "✓
-  Ready" when on). The + opens `popMenu` (a small glass menu above the slot: small buttons "Add
+  blocked) over the **Ready** button `.sb-go` (Lilita 20px, full width, 12px radius, the
+  action bar's gold main button with its 3px `#c98f12` lip; green "✓ Ready" with a darker green
+  lip when on). The + opens `popMenu` (a small glass menu above the slot: small buttons "Add
   bot", "Add player on this device"; closes on a pick, a tap elsewhere or Escape).
 - **Swap mode in the seat bar** (teams): the mover's slot gets a 2px gold inset ring, targets a
   1.5px gold dashed outline with a gold tag ("Swap", "Move here"), others dim to 45%; the side

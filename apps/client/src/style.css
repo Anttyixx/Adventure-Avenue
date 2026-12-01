@@ -16403,9 +16403,12 @@ button.team-chip:active {
   width: 640px;
   height: 116px;
   padding: 8px 10px 8px 8px;
-  border: 1px solid var(--glass-line);
+  /* The action bar's border and outer ring, so the two bars look alike. */
+  border: 2px solid var(--glass-line);
   border-radius: var(--radius);
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3);
+  box-shadow:
+    0 0 0 4px rgba(0, 0, 0, 0.12),
+    0 12px 30px rgba(0, 0, 0, 0.35);
 }
 .seat-bar.teams {
   width: 760px;
@@ -16418,24 +16421,40 @@ button.team-chip:active {
   gap: 8px;
 }
 .sb-group {
-  flex: 1 1 auto;
+  /* Every group the same width, filled or not, so nothing shifts as players join. */
+  flex: 1 1 0;
+  min-width: 0;
   display: flex;
   gap: 6px;
 }
+/* A team: outlined in its color; once someone is on it, its background fills in (animated the
+   first time). The slots sit an even 5px in from the outline. */
 .sb-group.team {
-  gap: 2px;
-  padding: 2px;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--tc) 18%, transparent);
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tc) 90%, transparent);
+  gap: 4px;
+  padding: 5px;
+  border-radius: 16px;
+  background: transparent;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tc) 90%, transparent);
 }
-/* A group with no team yet: just its free slots. */
-.sb-group:not(.team) + .sb-group:not(.team),
-.seat-bar.teams .sb-group:not(.team) {
-  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.16);
-  border-radius: 14px;
-  padding: 2px;
-  gap: 2px;
+.sb-group.team.filled {
+  background: color-mix(in srgb, var(--tc) 18%, transparent);
+}
+.sb-group.team.fill-in {
+  animation: sb-fill 0.5s ease-out;
+}
+@keyframes sb-fill {
+  from {
+    background: transparent;
+    box-shadow:
+      inset 0 0 0 2px color-mix(in srgb, var(--tc) 90%, transparent),
+      0 0 0 0 color-mix(in srgb, var(--tc) 60%, transparent);
+  }
+  40% {
+    background: color-mix(in srgb, var(--tc) 32%, transparent);
+    box-shadow:
+      inset 0 0 0 2px var(--tc),
+      0 0 0 4px color-mix(in srgb, var(--tc) 30%, transparent);
+  }
 }
 .sb-slot {
   position: relative;
@@ -16448,7 +16467,7 @@ button.team-chip:active {
   gap: 2px;
   padding: 4px 2px 3px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 11px;
   background: none;
   color: var(--text);
   font: inherit;
@@ -16469,13 +16488,14 @@ button.sb-slot:active {
 /* The name plate, as over a player on the board: their color, a white rim, white Lilita text. */
 .sb-plate {
   position: absolute;
+  z-index: 1;
   top: 3px;
   left: 50%;
   translate: -50% 0;
   max-width: calc(100% - 4px);
   box-sizing: border-box;
   padding: 1px 8px;
-  border: 1.5px solid rgba(255, 255, 255, 0.9);
+  border: 2px solid rgba(255, 255, 255, 0.9);
   border-radius: 999px;
   background: var(--pc);
   color: #fff;
@@ -16487,7 +16507,9 @@ button.sb-slot:active {
 }
 .sb-name {
   min-width: 0;
-  overflow: hidden;
+  /* Cut long names off sideways only, so Lilita's tall letters aren't clipped at the top. */
+  overflow-x: clip;
+  overflow-y: visible;
   text-overflow: ellipsis;
 }
 /* The pencil after the name of a player this viewer can edit (always shown: tap to edit). */
@@ -16560,7 +16582,6 @@ button.sb-slot.seat:focus-visible .sb-pen {
 /* A free seat: a dashed slot with a plus (just dashed for a player who joined: the host adds). */
 .sb-slot.empty {
   justify-content: center;
-  margin: 3px 2px;
   border: 2px dashed rgba(255, 255, 255, 0.24);
 }
 .sb-plus {
@@ -16632,12 +16653,29 @@ button.sb-slot.empty:focus-visible .sb-plus {
 .sb-go {
   width: 100%;
   padding: 10px 8px;
+  border-radius: 12px;
   font: 400 20px var(--head);
+}
+/* Ready looks like the action bar's main button: a gold face on a darker 3px lip. */
+.sb-go.main {
+  background: linear-gradient(180deg, #ffe08a, #ffc93c);
+  box-shadow:
+    0 3px 0 #c98f12,
+    0 4px 10px rgba(255, 209, 102, 0.25);
+}
+.sb-go.main:hover:not(:disabled) {
+  background: linear-gradient(180deg, #ffe9a8, #ffd25a);
+}
+.sb-go.main:active:not(:disabled),
+.sb-go.on:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #c98f12;
 }
 .sb-go.on {
   border-color: var(--good);
   background: var(--good);
   color: #0d3a1c;
+  box-shadow: 0 3px 0 #3c9c5a;
 }
 .sb-side .su-swap-hint {
   flex: 1 1 auto;
@@ -16652,7 +16690,7 @@ button.sb-slot.empty:focus-visible .sb-plus {
   line-height: 1.25;
 }
 .sb-side .su-swap-hint .sb-go {
-  border-color: var(--accent);
+  border: 2px solid var(--accent);
   color: var(--accent);
 }
 /* The menu over a free slot's plus: Add bot, Add player on this device. */
@@ -16671,7 +16709,8 @@ button.sb-slot.empty:focus-visible .sb-plus {
   white-space: nowrap;
 }
 @media (prefers-reduced-motion: reduce) {
-  .sb-slot.arrive {
+  .sb-slot.arrive,
+  .sb-group.team.fill-in {
     animation: none;
   }
 }
@@ -16691,6 +16730,11 @@ button.sb-slot.empty:focus-visible .sb-plus {
   }
   .sb-slots {
     gap: 4px;
+  }
+  .sb-group.team {
+    gap: 3px;
+    padding: 3px;
+    border-radius: 13px;
   }
   .sb-plate {
     padding: 0 6px;

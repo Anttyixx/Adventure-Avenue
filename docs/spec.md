@@ -1197,7 +1197,7 @@ softly at every size (nothing clips them). Headings capitalize every word. There
   so it stands off the bar. A **bot's plate says "Bot"**, and its **difficulty** ("Normal") sits
   under it in the level's color (Easy green, Normal blue, Hard orange, Master purple); bots are
   given a random name nobody has when the game starts. **Free seats** are dashed
-  slots with a **+** (a clear white dash; team groups have a strong outline in the team's color) (5 in a normal game, 6 in a teams game). A player who arrives pops into their
+  slots with a **+** (a clear white dash) (5 in a normal game, 6 in a teams game). A player who arrives pops into their
   slot.
 - **Adding (the host):** tapping a free slot's + opens a small menu over it: **Add bot** or **Add
   player on this device**. A friend who joins takes the first free seat; joined players see free
@@ -1325,10 +1325,13 @@ its slots by team. A normal game shows none of these. To change mode, go Back an
 A team is the players who share a **team color**: at most **2 players** on a team and at most
 **3 teams**, so a team may also be one player on their own (2 to 6 players in all: teams games
 take a sixth player, normal games stay at 5). In a teams game the seat bar's slots come in **three
-groups of two**, one per team, each tinted and outlined in its team's color (a group with no team
-yet is just two free slots). Tapping the + in a team's group adds the bot or player to that team;
-in an empty group it starts a new team. Teams keep their group, so a player who changes team
-moves into the other group. **Changing team:** **Change team** in a player's edit pop-up (or the
+groups of two**, one per team, all the same width, each outlined in its team's color. A team with
+nobody on it yet is only outlined (in the color it will have); when the first player or bot
+joins, its background fills in with its color (a short glow). Tapping the + in a team's group adds
+the bot or player to that team, **in the slot tapped**: players already there never move to make
+room. If the first slot empties, the other player moves into it. Teams keep their group (and
+color) even while empty, so a player who changes team moves into the other group; when swapping,
+the two players trade slots, and moving to a free slot puts them in that slot. **Changing team:** **Change team** in a player's edit pop-up (or the
 host's menu for a friend who joined) starts **swap mode**: the moving player's slot is outlined in
 gold, the other teams' players ("Swap") and free slots ("Move here") get a gold dashed outline,
 the rest dims, and the Ready button's place shows "Tap a player or a free spot for Rosa" with

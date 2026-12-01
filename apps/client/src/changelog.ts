@@ -50,7 +50,9 @@ export const CHANGELOG: ChangelogEntry[] = [
         text: "Tap a player's name (look for the pencil) to change their name, color and character in one place. Bots show their difficulty under them (tap to change), and get a name when the game starts.",
       },
     ],
-    extras: ['In teams games the slots are grouped by team; Change team swaps players between them'],
+    extras: [
+      'In teams games the slots are grouped by team and stay where you put them; Change team swaps players between them',
+    ],
   },
   {
     id: '2026-11-30-teams',

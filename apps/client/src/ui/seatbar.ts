@@ -49,11 +49,15 @@ export type BarSlot = BarSeat | BarEmpty;
 /** Slots shown together: everyone (normal games), or one team (teams games, framed in `color`). */
 export interface BarGroup {
   color?: string;
+  /** Teams: someone is on this team (its background fills in; empty teams are just outlined). */
+  filled?: boolean;
   slots: BarSlot[];
 }
 
 /** Keys of seats already shown, so only players who just arrived pop in. */
 const shown = new Set<string>();
+/** Team colors whose group was filled at the last draw, so a team's fill animates only once. */
+let filledBefore = new Set<string>();
 
 /** The pencil after an editable player's name (tap to edit). */
 const PENCIL =
@@ -151,6 +155,13 @@ export function seatBar(
   status: Node,
   hint?: Node | null,
 ): HTMLElement {
+  const filled = new Set(groups.filter((g) => g.filled && g.color).map((g) => g.color!));
+  const bar = build(groups, ready, status, hint);
+  filledBefore = filled;
+  return bar;
+}
+
+function build(groups: BarGroup[], ready: HTMLElement | null, status: Node, hint?: Node | null) {
   return h(
     'div',
     { class: `seat-bar glass ${groups.length > 1 ? 'teams' : ''}`, role: 'group', 'aria-label': 'Players' },
@@ -160,7 +171,12 @@ export function seatBar(
       ...groups.map((g) =>
         h(
           'div',
-          { class: `sb-group ${g.color ? 'team' : ''}`, ...(g.color ? { style: `--tc:${g.color}` } : {}) },
+          {
+            class: `sb-group ${g.color ? 'team' : ''} ${g.filled ? 'filled' : ''} ${
+              g.filled && g.color && !filledBefore.has(g.color) ? 'fill-in' : ''
+            }`,
+            ...(g.color ? { style: `--tc:${g.color}` } : {}),
+          },
           ...g.slots.map((s) => ('empty' in s ? emptySlot(s) : seatSlot(s))),
         ),
       ),

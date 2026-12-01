@@ -244,20 +244,89 @@ export function seatCard(s: SeatView): HTMLElement {
   );
 }
 
+/** Teams mode: what the seat bar remembers between redraws, so groups and slots stay put. */
+export interface TeamMemory {
+  /** The team color in each of the three groups (see `teamGroups`). */
+  groups: (number | undefined)[];
+  /** Each team's two slots: which seat key stands in which (see `teamSlots`). */
+  slots: Map<number, (string | undefined)[]>;
+  /** The slot a seat should go into the next time it shows (the + tapped, or a swap's place). */
+  want: Map<string, number>;
+}
+
+export function teamMemory(): TeamMemory {
+  return { groups: [], slots: new Map(), want: new Map() };
+}
+
 /**
  * Teams mode: which team color is in each of the seat bar's three groups. Teams keep the group
- * they had (`prev`), so a player who changes team visibly moves into the other group; new teams
- * take the first free group. Updates `prev` in place and returns it.
+ * they had, even while empty, so a player who changes team visibly moves into the other group;
+ * a new team takes the first group whose team has nobody. Groups with no color yet get a color no
+ * other group has, so even an empty team shows its color. Updates `prev` in place and returns it.
  */
 export function teamGroups(prev: (number | undefined)[], present: number[]): (number | undefined)[] {
-  for (let g = 0; g < 3; g++) if (prev[g] != null && !present.includes(prev[g]!)) prev[g] = undefined;
+  prev.length = 3;
   for (const c of present)
     if (!prev.includes(c)) {
-      const g = [0, 1, 2].find((k) => prev[k] == null);
+      const g = [0, 1, 2].find((k) => prev[k] == null || !present.includes(prev[k]!));
       if (g != null) prev[g] = c;
     }
-  prev.length = 3;
+  for (let g = 0; g < 3; g++)
+    if (prev[g] == null) prev[g] = PLAYER_COLORS.findIndex((_, c) => !prev.includes(c));
   return prev;
+}
+
+/**
+ * Teams mode: which seat stands in each of a team's two slots. Players stay in their slot; a new
+ * one goes into the slot they were added to (`want`) if it is free, else the free one; if the
+ * first slot empties, the other player moves into it.
+ */
+export function teamSlots(mem: TeamMemory, color: number, keys: string[]): (string | undefined)[] {
+  const slots = [0, 1].map((k) => {
+    const key = mem.slots.get(color)?.[k];
+    return key != null && keys.includes(key) ? key : undefined;
+  });
+  for (const key of keys) {
+    if (slots.includes(key)) continue;
+    const want = mem.want.get(key);
+    const k = want != null && slots[want] == null ? want : slots.findIndex((x) => x == null);
+    if (k >= 0) slots[k] = key;
+  }
+  for (const key of keys) mem.want.delete(key);
+  if (slots[0] == null && slots[1] != null) slots.reverse();
+  mem.slots.set(color, slots);
+  return slots;
+}
+
+/**
+ * Teams mode: the seat bar's three groups, one per team (its color even while empty; `filled`
+ * once someone is on it), each player in their remembered slot and `empty` for a free slot.
+ */
+export function teamBar(
+  rows: { key: string; seat: number; bar: BarSeat }[],
+  teams: number[],
+  mem: TeamMemory,
+  empty: (team: number, slot: number) => BarEmpty,
+): BarGroup[] {
+  const order = teamGroups(mem.groups, [...new Set(rows.map((r) => teams[r.seat]))]);
+  return order.map((color) => {
+    const members = rows.filter((r) => teams[r.seat] === color);
+    const slots = teamSlots(
+      mem,
+      color!,
+      members.map((r) => r.key),
+    );
+    return {
+      color: PLAYER_COLORS[color!],
+      filled: members.length > 0,
+      slots: slots.map((key, k) => members.find((r) => r.key === key)?.bar ?? empty(color!, k)),
+    };
+  });
+}
+
+/** Teams mode: which slot (0 or 1) of their team a seat stands in. */
+export function slotOf(mem: TeamMemory, color: number, key: string): number {
+  return Math.max(0, mem.slots.get(color)?.indexOf(key) ?? 0);
 }
 
 /**
@@ -1307,8 +1376,8 @@ export function setupScreen(
   const cardColor = (i: number, own: number) => PLAYER_COLORS[teamOfSeat(i) ?? own];
   /** Teams mode: the player being moved between teams (their seat key), while swapping. */
   let swapFrom: string | null = null;
-  /** Teams mode: the team color in each group of the seat bar (see `teamGroups`). */
-  const groupOrder: (number | undefined)[] = [];
+  /** Teams mode: the seat bar's groups and slots, kept between redraws (see `teamBar`). */
+  const teamMem = teamMemory();
   /**
    * Set seats' team colors together ([seat, color] pairs): this device's seats first, then joined
    * players (each of those updates the room, which redraws with everything already in place).
@@ -1410,10 +1479,14 @@ export function setupScreen(
     });
   };
 
-  /** Tapping a free slot's plus: add a bot or a player on this device (in teams mode, to `team`). */
-  const addAt = (anchor: HTMLElement, team?: number) => {
+  /**
+   * Tapping a free slot's plus: add a bot or a player on this device (in teams mode, to `team`,
+   * into that slot).
+   */
+  const addAt = (anchor: HTMLElement, team?: number, slot?: number) => {
     const join = (x: Spot) => {
       if (team != null) x.team = team;
+      if (slot != null) teamMem.want.set(`s${x.id}`, slot);
       return x;
     };
     popMenu(anchor, [
@@ -1505,6 +1578,9 @@ export function setupScreen(
         r.bar.swap = r === mover ? 'moving' : target ? 'target' : 'off';
         if (target)
           r.bar.onTarget = () => {
+            // The two trade places: each takes the other's slot.
+            teamMem.want.set(mover.key, slotOf(teamMem, teams![r.seat], r.key));
+            teamMem.want.set(r.key, slotOf(teamMem, teams![mover.seat], mover.key));
             setTeams([
               [mover.seat, teams![r.seat]],
               [r.seat, teams![mover.seat]],
@@ -1512,32 +1588,21 @@ export function setupScreen(
             finish();
           };
       }
-    const fresh = () => PLAYER_COLORS.findIndex((_, k) => !teams?.includes(k));
-    const empty = (team?: number): BarEmpty =>
+    const empty = (team?: number, slot?: number): BarEmpty =>
       mover
         ? {
             empty: true,
             target: team !== seatTeam(mover),
             onTarget: () => {
-              setTeams([[mover.seat, team ?? fresh()]]);
+              if (slot != null) teamMem.want.set(mover.key, slot);
+              setTeams([[mover.seat, team!]]);
               finish();
             },
           }
-        : { empty: true, add: (anchor) => addAt(anchor, team ?? (teams ? fresh() : undefined)) };
+        : { empty: true, add: (anchor) => addAt(anchor, team, slot) };
     let groups: BarGroup[];
     if (teams) {
-      const order = teamGroups(groupOrder, [...new Set(rows.map((r) => teams[r.seat]))]);
-      groups = [0, 1, 2].map((g) => {
-        const color = order[g];
-        const members = color == null ? [] : rows.filter((r) => teams[r.seat] === color);
-        return {
-          color: color == null ? undefined : PLAYER_COLORS[color],
-          slots: [
-            ...members.map((r) => r.bar),
-            ...Array.from({ length: 2 - members.length }, () => empty(color)),
-          ],
-        };
-      });
+      groups = teamBar(rows, teams, teamMem, empty);
     } else {
       const free = Math.max(0, maxSeats(st.mode) - rows.length);
       groups = [{ slots: [...rows.map((r) => r.bar), ...Array.from({ length: free }, () => empty())] }];
@@ -1743,8 +1808,8 @@ export function guestSetup(root: HTMLElement, room: GuestSetupRoom, handlers: Gu
   root.append(frame.el);
   /** Teams mode: 'me' while this player is choosing a team to move to (swap mode). */
   let swapFrom: string | null = null;
-  /** Teams mode: the team color in each group of the seat bar (see `teamGroups`). */
-  const groupOrder: (number | undefined)[] = [];
+  /** Teams mode: the seat bar's groups and slots, kept between redraws (see `teamBar`). */
+  const teamMem = teamMemory();
   /**
    * The edit pop-up for this player (tapping their own plate): name, color (normal games) and
    * character, each sent to the host (which refuses taken ones); Change team in teams games.
@@ -1892,36 +1957,27 @@ export function guestSetup(root: HTMLElement, room: GuestSetupRoom, handlers: Gu
         r.bar.swap = r === mover ? 'moving' : target ? 'target' : 'off';
         if (target)
           r.bar.onTarget = () => {
+            teamMem.want.set(mover.key, slotOf(teamMem, teams[r.seat], r.key));
+            teamMem.want.set(r.key, slotOf(teamMem, teams[mover.seat], mover.key));
             room.setTeam(teams[r.seat], r.seat);
             finish();
           };
       }
-    const fresh = () => PLAYER_COLORS.findIndex((_, k) => !teams?.includes(k));
-    const empty = (team?: number): BarEmpty =>
+    const empty = (team?: number, slot?: number): BarEmpty =>
       mover && teams
         ? {
             empty: true,
             target: team !== teams[mover.seat],
             onTarget: () => {
-              room.setTeam(team ?? fresh());
+              if (slot != null) teamMem.want.set(mover.key, slot);
+              room.setTeam(team!);
               finish();
             },
           }
         : { empty: true };
     let groups: BarGroup[];
     if (teams) {
-      const order = teamGroups(groupOrder, [...new Set(rows.map((r) => teams[r.seat]))]);
-      groups = [0, 1, 2].map((g) => {
-        const color = order[g];
-        const members = color == null ? [] : rows.filter((r) => teams[r.seat] === color);
-        return {
-          color: color == null ? undefined : PLAYER_COLORS[color],
-          slots: [
-            ...members.map((r) => r.bar),
-            ...Array.from({ length: 2 - members.length }, () => empty(color)),
-          ],
-        };
-      });
+      groups = teamBar(rows, teams, teamMem, empty);
     } else {
       const free = Math.max(0, maxSeats(lobby.mode) - rows.length);
       groups = [{ slots: [...rows.map((r) => r.bar), ...Array.from({ length: free }, () => empty())] }];
