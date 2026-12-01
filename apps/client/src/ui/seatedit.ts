@@ -1,7 +1,7 @@
 /**
  * Game setup's edit pop-up, opened by tapping a player's name plate in the seat bar: their name
  * (players) or difficulty (bots), their color (normal games; in teams games the team sets it)
- * and their character, all changed on the spot, plus actions such as Remove and Change team.
+ * and their character, all changed on the spot, plus actions such as Remove.
  */
 import { CPU_LEVELS, PLAYER_COLORS, cpuLevelName, type CharId, type CpuLevel } from '@aa/engine';
 import { CHARACTERS, characterURL } from '../sprites';
@@ -22,7 +22,7 @@ export interface SeatEditOptions {
   name?: { value: string; set(name: string): void };
   /** Bots: their difficulty. */
   level?: { value: CpuLevel; set(level: CpuLevel): void };
-  /** Buttons along the bottom (e.g. Change team, Remove); each closes the pop-up first. */
+  /** Buttons along the bottom (e.g. Remove); each closes the pop-up first. */
   actions?: { label: string; danger?: boolean; act(): void }[];
   /** Called once the pop-up has closed (Done, Escape, a tap outside, or an action). */
   onClose?(): void;

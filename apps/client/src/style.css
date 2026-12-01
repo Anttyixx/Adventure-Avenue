@@ -16485,18 +16485,42 @@ button.team-chip:active {
   color: var(--text);
   font: inherit;
 }
-button.sb-slot {
+button.sb-slot,
+.sb-slot.seat.can {
   cursor: pointer;
   transition:
     background 0.15s,
     transform 0.15s;
 }
-button.sb-slot.seat:hover,
+.sb-slot.seat.can:hover,
+.sb-slot.seat:has(:focus-visible),
 button.sb-slot.seat:focus-visible {
   background: rgba(255, 255, 255, 0.08);
 }
-button.sb-slot:active {
+button.sb-slot:active,
+.sb-slot.seat:has(.sb-body:active) {
   transform: scale(0.97);
+}
+/* The character and the tag under it: tapping it edits the player, or in teams games picks them
+   up to move them (the host) or moves to their team (a joined player). */
+.sb-body {
+  flex: 1 1 auto;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: inherit;
+}
+.sb-body:focus-visible {
+  outline: none;
 }
 /* The name plate, as over a player on the board: their color, a white rim, white Lilita text. */
 .sb-plate {
@@ -16516,7 +16540,20 @@ button.sb-slot:active {
   white-space: nowrap;
   display: flex;
   align-items: center;
-  gap: 3px;
+}
+/* A name this viewer can edit: tapping it opens the edit pop-up; it underlines on hover. */
+button.sb-plate {
+  cursor: pointer;
+}
+button.sb-plate:hover .sb-name,
+button.sb-plate:focus-visible .sb-name {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 2px;
+}
+button.sb-plate:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 .sb-name {
   min-width: 0;
@@ -16524,23 +16561,6 @@ button.sb-slot:active {
   overflow-x: clip;
   overflow-y: visible;
   text-overflow: ellipsis;
-}
-/* The pencil after the name of a player this viewer can edit (always shown: tap to edit). */
-.sb-pen {
-  flex: none;
-  display: flex;
-  width: 11px;
-  height: 11px;
-  opacity: 0.9;
-}
-.sb-pen svg {
-  width: 100%;
-  height: 100%;
-}
-button.sb-slot.seat:hover .sb-pen,
-button.sb-slot.seat:focus-visible .sb-pen {
-  opacity: 1;
-  scale: 1.15;
 }
 .sb-figure {
   position: relative;
@@ -16610,6 +16630,19 @@ button.sb-slot.empty:hover .sb-plus,
 button.sb-slot.empty:focus-visible .sb-plus {
   color: var(--accent);
 }
+/* A joined player's free slot on another team: tap to move there. */
+.sb-slot.empty.move .sb-tag {
+  color: var(--muted);
+}
+button.sb-slot.empty.move:hover,
+button.sb-slot.empty.move:focus-visible {
+  border-color: var(--accent);
+  background: rgba(255, 209, 102, 0.08);
+}
+button.sb-slot.empty.move:hover .sb-tag,
+button.sb-slot.empty.move:focus-visible .sb-tag {
+  color: var(--accent);
+}
 .sb-slot.empty.open {
   border-color: rgba(255, 255, 255, 0.14);
 }
@@ -16623,7 +16656,8 @@ button.sb-slot.empty:focus-visible .sb-plus {
     transform: scale(0.8) translateY(8px);
   }
 }
-/* Swap mode (teams): the moving player in gold, targets with a gold dashed outline, the rest dims. */
+/* Moving a player (the host, teams): the picked one in gold, every slot they can go to with a
+   gold dashed outline. */
 .sb-slot.swap-moving {
   box-shadow: inset 0 0 0 2px var(--accent);
 }
@@ -16638,8 +16672,49 @@ button.sb-slot.empty:focus-visible .sb-plus {
 .sb-slot.empty.swap-target {
   border-color: transparent;
 }
-.sb-slot.swap-off {
-  opacity: 0.45;
+.sb-slot.swap-moving .sb-tag {
+  color: var(--accent);
+}
+/* A short message over the seat bar (barChip): pops up, then fades away. */
+.sb-chip {
+  position: fixed;
+  z-index: 60;
+  translate: -50% 0;
+  /* Its own width (one line where it fits), not squeezed by sitting at the screen's middle. */
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  box-sizing: border-box;
+  padding: 7px 16px;
+  border: 2px solid #ff8a8a;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #e9545e, #c93a46);
+  color: #fff;
+  font: 700 14px/1.25 var(--body);
+  text-align: center;
+  box-shadow:
+    0 0 0 4px rgba(0, 0, 0, 0.12),
+    0 8px 22px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  animation: sb-chip-in 0.36s cubic-bezier(0.3, 0.8, 0.4, 1.3);
+}
+.sb-chip.out {
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 0.3s,
+    transform 0.3s;
+}
+@media (max-height: 500px) {
+  .sb-chip {
+    padding: 5px 12px;
+    font-size: 12px;
+  }
+}
+@keyframes sb-chip-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.85);
+  }
 }
 /* The right end: the status line, then the Ready button. */
 .sb-side {
@@ -16742,6 +16817,7 @@ button.sb-slot.empty:focus-visible .sb-plus {
 }
 @media (prefers-reduced-motion: reduce) {
   .sb-slot.arrive,
+  .sb-chip,
   .sb-group.team.fill-in,
   .sb-go.main::after {
     animation: none;
@@ -16779,10 +16855,6 @@ button.sb-slot.empty:focus-visible .sb-plus {
   }
   .sb-figure img {
     height: 34px;
-  }
-  .sb-pen {
-    width: 9px;
-    height: 9px;
   }
   .sb-tag {
     height: 11px;

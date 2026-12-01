@@ -36,7 +36,7 @@ import type { GuestRoom } from '../net/guestroom';
 import type { HostRoom, LocalSeat } from '../net/hostroom';
 import { inviteURL, type LobbyInfo, type LobbySeat } from '../net/protocol';
 import { digitPicker } from './digits';
-import { popMenu, seatBar, type BarEmpty, type BarGroup, type BarSeat } from './seatbar';
+import { barChip, popMenu, seatBar, type BarEmpty, type BarGroup, type BarSeat } from './seatbar';
 import { editSeat } from './seatedit';
 import { closeSoundPopover, soundButton } from './soundpanel';
 import { sound } from '../audio';
@@ -337,7 +337,7 @@ export function swapHint(name: string, cancel: () => void): HTMLElement {
   return h(
     'div',
     { class: 'su-swap-hint', role: 'status' },
-    h('span', null, `Tap a player or a free spot for ${name}`),
+    h('span', null, `Tap a slot to move ${name}`),
     h('button', { class: 'btn ghost sb-go', onclick: cancel }, 'Cancel'),
   );
 }
@@ -554,7 +554,7 @@ export function rulesPanel(st: RuleSettings, edit?: (patch: Partial<RuleSettings
             h(
               'p',
               { class: 'su-teams-note' },
-              "Up to 3 teams of 1 or 2: tap + in a team to add to it, or a player's name and Change team. Teammates roll together, share one goal and stay free at each other's shops.",
+              "Up to 3 teams of 1 or 2: tap + in a team to add to it, or a character to move them. Teammates roll together, share one goal and stay free at each other's shops.",
             ),
           )
         : null,
@@ -1374,7 +1374,7 @@ export function setupScreen(
   const teamOfSeat = (i: number) => (teamsOn() ? teamsNow()[i] : undefined);
   /** Teams mode: the seat's card shows its team's color. */
   const cardColor = (i: number, own: number) => PLAYER_COLORS[teamOfSeat(i) ?? own];
-  /** Teams mode: the player being moved between teams (their seat key), while swapping. */
+  /** Teams mode: the player the host picked up to move (their seat key). */
   let swapFrom: string | null = null;
   /** Teams mode: the seat bar's groups and slots, kept between redraws (see `teamBar`). */
   const teamMem = teamMemory();
@@ -1407,19 +1407,18 @@ export function setupScreen(
     lobbySeatsNow().forEach((r, i) => r.kind === 'remote' && taken.set(colors[i] ?? i, r.name));
     return taken;
   };
-  /** Teams mode: start moving this player to another team (swap mode in the bar). */
-  const startSwap = (key: string) => {
-    swapFrom = key;
+  /** Teams mode: pick this player up to move them to another team or slot (tap again: put down). */
+  const pickUp = (key: string) => {
+    swapFrom = swapFrom === key ? null : key;
     draw();
   };
 
   /**
    * The edit pop-up for a player on this device or a bot (tapping their plate): name or
-   * difficulty, color (normal games) and character; Change team (teams) and Remove.
+   * difficulty, color (normal games) and character; and Remove.
    */
   const editSpot = (x: Spot) => {
     const bot = bots.includes(x);
-    const key = `s${x.id}`;
     editSeat({
       title: bot ? 'Edit bot' : x === people[0] ? 'Your player' : 'Edit player',
       look: x.look,
@@ -1461,7 +1460,6 @@ export function setupScreen(
           }
         : undefined,
       actions: [
-        ...(teamsOn() ? [{ label: 'Change team', act: () => startSwap(key) }] : []),
         ...(x === people[0]
           ? []
           : [
@@ -1504,6 +1502,19 @@ export function setupScreen(
           draw();
         },
       },
+      // Teams: a player on this device on another team can move straight here.
+      ...(team == null
+        ? []
+        : people
+            .filter((x) => teamOfSeat(seatOf(x)) !== team)
+            .map((x) => ({
+              label: `Move ${x === people[0] ? 'me' : x.name} here`,
+              act: () => {
+                if (slot != null) teamMem.want.set(`s${x.id}`, slot);
+                setTeams([[seatOf(x), team]]);
+                draw();
+              },
+            }))),
     ]);
   };
 
@@ -1527,6 +1538,7 @@ export function setupScreen(
           tag: k === 0 ? 'You' : 'Local',
           ready: x.ready,
           edit: () => editSpot(x),
+          pick: teams ? () => pickUp(`s${x.id}`) : null,
         } as BarSeat,
       })),
       ...lobbySeatsNow()
@@ -1543,12 +1555,11 @@ export function setupScreen(
             tag: 'Joined',
             away: !x.online,
             ready: !!x.ready,
-            // The host can move or remove a friend who joined (they change the rest themselves).
+            // The host can remove a friend who joined (they change the rest themselves), and move
+            // them by their character.
             edit: (anchor: HTMLElement) =>
-              popMenu(anchor, [
-                ...(teamsOn() ? [{ label: 'Change team', act: () => startSwap(`r:${x.name}`) }] : []),
-                { label: `Remove ${x.name}`, act: () => room?.kick(i) },
-              ]),
+              popMenu(anchor, [{ label: `Remove ${x.name}`, act: () => room?.kick(i) }]),
+            pick: teams ? () => pickUp(`r:${x.name}`) : null,
           } as BarSeat,
         })),
       ...bots.map((x) => ({
@@ -1561,6 +1572,7 @@ export function setupScreen(
           level: x.level ?? botLevel,
           color: cardColor(seatOf(x), colorOf(x)),
           edit: () => editSpot(x),
+          pick: teams ? () => pickUp(`s${x.id}`) : null,
         } as BarSeat,
       })),
     ].sort((a, b) => a.seat - b.seat);
@@ -1571,27 +1583,52 @@ export function setupScreen(
       draw();
     };
     const seatTeam = (r: Row) => teams?.[r.seat];
-    // Swap mode: the mover is gold; players on other teams are targets; the rest dims.
-    for (const r of rows)
-      if (mover) {
-        const target = seatTeam(r) !== seatTeam(mover);
-        r.bar.swap = r === mover ? 'moving' : target ? 'target' : 'off';
-        if (target)
+    const members = (c?: number) => rows.filter((q) => seatTeam(q) === c);
+    /** The picked player's slot and another one in their team trade places. */
+    const reorder = (c: number) => {
+      teamMem.slots.get(c)?.reverse();
+      finish();
+    };
+    // Moving a player: they are gold (tap to put them down); every other player is a target: a
+    // teammate trades slots, a player on a full team trades teams, else the picked one joins them.
+    if (mover && teams)
+      for (const r of rows) {
+        r.bar.swap = r === mover ? 'moving' : 'target';
+        if (r === mover) {
+          r.bar.onTarget = finish;
+          continue;
+        }
+        const c = teams[r.seat];
+        const mine = teams[mover.seat];
+        if (c === mine) {
+          r.bar.swapTag = 'Swap';
+          r.bar.onTarget = () => reorder(c);
+        } else if (members(c).length >= 2) {
+          r.bar.swapTag = 'Swap';
           r.bar.onTarget = () => {
             // The two trade places: each takes the other's slot.
-            teamMem.want.set(mover.key, slotOf(teamMem, teams![r.seat], r.key));
-            teamMem.want.set(r.key, slotOf(teamMem, teams![mover.seat], mover.key));
+            teamMem.want.set(mover.key, slotOf(teamMem, c, r.key));
+            teamMem.want.set(r.key, slotOf(teamMem, mine, mover.key));
             setTeams([
-              [mover.seat, teams![r.seat]],
-              [r.seat, teams![mover.seat]],
+              [mover.seat, c],
+              [r.seat, mine],
             ]);
             finish();
           };
+        } else {
+          r.bar.swapTag = 'Join';
+          r.bar.onTarget = () => {
+            teamMem.want.set(mover.key, 1 - slotOf(teamMem, c, r.key));
+            setTeams([[mover.seat, c]]);
+            finish();
+          };
+        }
       }
     const empty = (team?: number, slot?: number): BarEmpty =>
       mover
         ? {
             empty: true,
+            // A free slot on another team (their own team's would put them back where they are).
             target: team !== seatTeam(mover),
             onTarget: () => {
               if (slot != null) teamMem.want.set(mover.key, slot);
@@ -1623,7 +1660,12 @@ export function setupScreen(
       },
       allReady ? '✓ Ready' : 'Ready',
     );
-    return seatBar(groups, ready, statusEl, mover ? swapHint(mover.bar.name, finish) : null);
+    return seatBar(
+      groups,
+      ready,
+      statusEl,
+      mover ? swapHint(mover.bar.level ? 'the bot' : mover.bar.name, finish) : null,
+    );
   };
 
   const leaveRoom = () => {
@@ -1748,7 +1790,7 @@ export function setupScreen(
       : total() < 2
         ? 'Add a bot, a local player or a friend to play'
         : teamsOn() && new Set(teamsNow()).size < 2
-          ? "Teams needs at least 2 teams: tap a player's name, then Change team"
+          ? "Teams needs at least 2 teams: tap a player's character, then a slot in another team"
           : '';
     statusEl.classList.toggle('go', !waiting.length && !blocked);
     // Too few players is just the next step (add someone), not an error.
@@ -1806,13 +1848,11 @@ export interface GuestSetupHandlers {
 export function guestSetup(root: HTMLElement, room: GuestSetupRoom, handlers: GuestSetupHandlers) {
   const frame = setupFrame();
   root.append(frame.el);
-  /** Teams mode: 'me' while this player is choosing a team to move to (swap mode). */
-  let swapFrom: string | null = null;
   /** Teams mode: the seat bar's groups and slots, kept between redraws (see `teamBar`). */
   const teamMem = teamMemory();
   /**
    * The edit pop-up for this player (tapping their own plate): name, color (normal games) and
-   * character, each sent to the host (which refuses taken ones); Change team in teams games.
+   * character, each sent to the host (which refuses taken ones).
    */
   const editMe = (lobby: LobbyInfo, i: number) => {
     const me = lobby.seats[i];
@@ -1842,18 +1882,6 @@ export function guestSetup(root: HTMLElement, room: GuestSetupRoom, handlers: Gu
           if (v && v !== me.name) room.setName(v);
         },
       },
-      actions:
-        lobby.mode === 'teams'
-          ? [
-              {
-                label: 'Change team',
-                act: () => {
-                  swapFrom = 'me';
-                  draw();
-                },
-              },
-            ]
-          : [],
     });
   };
 
@@ -1944,36 +1972,27 @@ export function guestSetup(root: HTMLElement, room: GuestSetupRoom, handlers: Gu
         } as BarSeat,
       };
     });
-    if (lobby.resuming) swapFrom = null;
-    const mover = swapFrom ? rows.find((r) => r.key === swapFrom) : undefined;
-    const finish = () => {
-      swapFrom = null;
-      draw();
+    // Teams: this player moves by tapping a free slot on another team, or a player on a team
+    // with room; a full team says so (only the host can swap players between full teams).
+    const me = rows.find((r) => r.seat === room.seat);
+    const myTeam = teams && me ? teams[me.seat] : undefined;
+    const moveTo = (team: number, slot: number) => {
+      teamMem.want.set(me!.key, slot);
+      room.setTeam(team);
     };
-    // Swap mode: other teams' players and free slots are targets (the host settles the move).
-    for (const r of rows)
-      if (mover && teams) {
-        const target = teams[r.seat] !== teams[mover.seat];
-        r.bar.swap = r === mover ? 'moving' : target ? 'target' : 'off';
-        if (target)
-          r.bar.onTarget = () => {
-            teamMem.want.set(mover.key, slotOf(teamMem, teams[r.seat], r.key));
-            teamMem.want.set(r.key, slotOf(teamMem, teams[mover.seat], mover.key));
-            room.setTeam(teams[r.seat], r.seat);
-            finish();
-          };
+    if (teams && me && !lobby.resuming)
+      for (const r of rows) {
+        const c = teams[r.seat];
+        if (c === myTeam) continue;
+        r.bar.pick = () => {
+          if (rows.filter((q) => teams[q.seat] === c).length >= 2)
+            barChip('That team is full. Only the host can move you to a full team.');
+          else moveTo(c, 1 - slotOf(teamMem, c, r.key));
+        };
       }
     const empty = (team?: number, slot?: number): BarEmpty =>
-      mover && teams
-        ? {
-            empty: true,
-            target: team !== teams[mover.seat],
-            onTarget: () => {
-              if (slot != null) teamMem.want.set(mover.key, slot);
-              room.setTeam(team!);
-              finish();
-            },
-          }
+      teams && me && !lobby.resuming && team != null && team !== myTeam
+        ? { empty: true, move: () => moveTo(team, slot ?? 0) }
         : { empty: true };
     let groups: BarGroup[];
     if (teams) {
@@ -1982,20 +2001,20 @@ export function guestSetup(root: HTMLElement, room: GuestSetupRoom, handlers: Gu
       const free = Math.max(0, maxSeats(lobby.mode) - rows.length);
       groups = [{ slots: [...rows.map((r) => r.bar), ...Array.from({ length: free }, () => empty())] }];
     }
-    const me = lobby.seats[room.seat];
+    const mine = lobby.seats[room.seat];
     const ready = lobby.resuming
       ? null
       : h(
           'button',
           {
-            class: `btn sb-go ${me?.ready ? 'on' : 'main'}`,
-            'aria-pressed': String(!!me?.ready),
-            title: me?.ready ? 'Tap if you are not ready after all' : 'Tap when you are ready to play',
-            onclick: () => room.setReady(!me?.ready),
+            class: `btn sb-go ${mine?.ready ? 'on' : 'main'}`,
+            'aria-pressed': String(!!mine?.ready),
+            title: mine?.ready ? 'Tap if you are not ready after all' : 'Tap when you are ready to play',
+            onclick: () => room.setReady(!mine?.ready),
           },
-          me?.ready ? '✓ Ready' : 'Ready',
+          mine?.ready ? '✓ Ready' : 'Ready',
         );
-    return seatBar(groups, ready, status, mover ? swapHint('you', finish) : null);
+    return seatBar(groups, ready, status);
   };
   draw();
   return {

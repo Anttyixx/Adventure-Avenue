@@ -936,32 +936,39 @@ Reopened online games keep guests on Continue Game until the host presses Resume
   inset ring of 90% team color `--tc`; an empty team is only the ring, `.filled` adds an 18% tint,
   and `.fill-in` (the first draw it is filled, tracked by color in `seatBar`) animates it in over
   .5s with a 32% peak and a 4px outer glow; `teamBar` / `teamSlots` in `start.ts` keep each seat in
-  its slot). Each `.sb-slot` shares the width: a player slot is a button when
-  the viewer may edit it (hover tint 8% white, press .97): the **name plate** `.sb-plate` at the
+  its slot). Each `.sb-slot` shares the width: a player slot (a div, hover tint 8% white when it does
+  anything, press .97) holds two buttons: the **name plate** `.sb-plate` at the
   top, over the character (as on the board: `--pc` fill, 2px white rim, Lilita 13px white, ellipsis; a bot's plate
-  says "Bot"; an 11px stroked pencil `.sb-pen` always follows the name when the viewer may edit
-  the seat, growing a little on hover), the character (`bodyURL`, 50px, pixelated, with a slight
+  says "Bot"; a button when the viewer may edit the seat, its name underlining (2px, 2px offset) on
+  hover or focus, no icon), and `.sb-body` (the rest of the slot: tapping it edits, or in teams
+  games picks the player up / moves a joined player to that team), with the character (`bodyURL`, 50px, pixelated, with a slight
   dark glow: two `drop-shadow`s, no oval under the feet), a green 18px tick badge when ready, and
   a muted 10px tag under it ("You", "Local", "Joined", "Away"; a bot's difficulty in its level
-  color). A free slot is a 2px dashed box (24% white) with a Lilita 30px 70% white **+** (gold border, tint and plus on hover; no plus for a
-  joined player). New players pop in (`.arrive`, .32s scale/rise). Right: `.sb-side` (140px; 104
+  color). A free slot is a 2px dashed box (24% white) with a Lilita 30px 70% white **+** (gold border, tint and plus on hover; for a joined
+  player, a free slot on another team is a button showing a muted "Move here" that turns gold on
+  hover, and others are plain). New players pop in (`.arrive`, .32s scale/rise). Right: `.sb-side` (140px; 104
   on phones): the status line (`.su-status`, centered, muted 12px; green when starting, red when
   blocked) over the **Ready** button `.sb-go` (Lilita 20px, full width: the action bar's gold
   main button, 12px radius, 3px `#c98f12` lip and the sweeping light `ab-sweep`; green "✓ Ready" with a darker green
   lip when on). The + opens `popMenu` (a small menu above the slot in the bar's gradient, 2px line and ring, 18px
   corners around 12px buttons: small buttons "Add
   bot", "Add player on this device"; closes on a pick, a tap elsewhere or Escape).
-- **Swap mode in the seat bar** (teams): the mover's slot gets a 2px gold inset ring, targets a
-  1.5px gold dashed outline with a gold tag ("Swap", "Move here"), others dim to 45%; the side
-  shows `swapHint` (gold text "Tap a player or a free spot for Rosa" over a ghost **Cancel** with a
-  gold outline) in place of the status line and Ready. Groups keep their team (`teamGroups`), so
-  a moved player hops into the other group.
+- **Moving a player in the seat bar** (the host, teams): the picked slot gets a 2px gold inset
+  ring and a gold "Moving" tag; every target (whole slot is one button) a 1.5px gold dashed outline
+  with a gold tag ("Swap", "Join", "Move here"); the side shows `swapHint` (gold text "Tap a slot
+  to move Rosa" over a ghost **Cancel** with a gold outline) in place of the status line and Ready.
+  Groups keep their team (`teamGroups`), so a moved player hops into the other group.
+- **Bar chip** (`seatbar.ts` `barChip`, `.sb-chip`): a short message centered above the seat bar
+  (fixed, 10px over it, one line where it fits): a red pill (`#e9545e` to `#c93a46` gradient,
+  2px `#ff8a8a` rim, the action bar's outer ring), white bold 14px text (phones 12px); pops in
+  (.36s rise and scale with a little overshoot), stays 2.8s, fades down .3s. Used for "That team is
+  full. Only the host can move you to a full team."
 - **Edit pop-up** (`ui/seatedit.ts` `editSeat`, `.seat-edit`): the character picker's pop-up
   (`.char-pick`, `--pc` the seat's color) titled "Your player" / "Edit player" / "Edit bot", with
   Done. Rows: Name (`.se-name`, Lilita 18px box, gold focus ring; never focused on open, so no
   keyboard pops up; blurring saves it and scrolls the page back to the top for iOS) or Difficulty (the level `.seg`
   pills), then the color row (normal games), then the character grid (picking highlights, doesn't
-  close); actions right-aligned at the bottom (ghost Change team, red Remove). It always fits the
+  close); actions right-aligned at the bottom (red Remove). It always fits the
   screen: the grid scrolls without a bar (phones: 78px cards, tighter rows).
 - **Players column** (`playersColumn()`, Continue game only): seat cards stacked bottom-anchored
   like the player cards in the game (`byArrival` order, `morphSide` easing).

@@ -1,8 +1,9 @@
 /**
  * The seat bar: game setup's players, in a fixed-size bar along the bottom of the screen (like the
  * game's action bar). Each seat is a slot: a player stands in it with their name plate above
- * them, as on the board, with a pencil when this viewer can edit them (a bot's plate says "Bot"
- * and its difficulty sits under it; bots get a name when the game starts). Free seats are dashed slots with a plus. The Ready button sits at the right end, with
+ * them, as on the board; tapping the name edits them (it underlines on hover). A bot's plate says
+ * "Bot" and its difficulty sits under it; bots get a name when the game starts. In teams games
+ * tapping a character moves players between teams. Free seats are dashed slots with a plus. The Ready button sits at the right end, with
  * a short status line over it. In teams mode the slots come in groups of two, one per team, framed
  * in the team's color.
  */
@@ -26,12 +27,21 @@ export interface BarSeat {
   ready?: boolean;
   away?: boolean;
   /**
-   * Tapping the plate or the character opens the edit pop-up, or a menu over the slot (`anchor`)
-   * (null: not this viewer's to edit).
+   * Tapping the name opens the edit pop-up, or a menu over the slot (`anchor`) (null: not this
+   * viewer's to edit). The name underlines on hover.
    */
   edit?: ((anchor: HTMLElement) => void) | null;
-  /** Swap mode: this player is the one moving (gold), a target (tap to swap) or neither (dims). */
-  swap?: 'moving' | 'target' | 'off';
+  /**
+   * Tapping the character (teams games): the host picks this player to move; a joined player
+   * moves to this player's team. Without it, the character opens the edit pop-up too.
+   */
+  pick?: (() => void) | null;
+  /**
+   * Moving a player (the host, teams games): this is the picked player (gold; tap to put them
+   * down) or a target (tap to move or swap them here; `swapTag` says which).
+   */
+  swap?: 'moving' | 'target';
+  swapTag?: string;
   onTarget?: () => void;
 }
 
@@ -39,9 +49,11 @@ export interface BarSeat {
 export interface BarEmpty {
   empty: true;
   add?: ((anchor: HTMLElement) => void) | null;
-  /** Swap mode: the moving player can go here. */
+  /** The picked player can go here (the host moving a player). */
   target?: boolean;
   onTarget?: () => void;
+  /** A joined player's free slot on another team: tapping it moves them there. */
+  move?: (() => void) | null;
 }
 
 export type BarSlot = BarSeat | BarEmpty;
@@ -59,62 +71,76 @@ const shown = new Set<string>();
 /** Team colors whose group was filled at the last draw, so a team's fill animates only once. */
 let filledBefore = new Set<string>();
 
-/** The pencil after an editable player's name (tap to edit). */
-const PENCIL =
-  '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13l.8-3.2L10.6 3a1.4 1.4 0 0 1 2 0l.4.4a1.4 1.4 0 0 1 0 2L6.2 12.2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
-
 /** The name plate: the player's name (bots: "Bot" until they get a name at the start). */
-function plate(s: BarSeat, editable: boolean): HTMLElement {
-  const pen = editable ? h('span', { class: 'sb-pen' }) : null;
-  if (pen) pen.innerHTML = PENCIL;
-  return h(
-    'span',
-    { class: 'sb-plate', style: `--pc:${s.color}` },
-    h('span', { class: 'sb-name' }, s.level ? 'Bot' : s.name),
-    pen,
-  );
+function plate(s: BarSeat, act: ((anchor: HTMLElement) => void) | null | undefined, label: string) {
+  const name = h('span', { class: 'sb-name' }, s.level ? 'Bot' : s.name);
+  const style = `--pc:${s.color}`;
+  return act
+    ? h(
+        'button',
+        {
+          class: 'sb-plate can',
+          style,
+          title: label,
+          'aria-label': label,
+          onclick: (e: Event) => {
+            e.stopPropagation();
+            act(e.currentTarget as HTMLElement);
+          },
+        },
+        name,
+      )
+    : h('span', { class: 'sb-plate', style }, name);
 }
 
 function seatSlot(s: BarSeat): HTMLElement {
   const fresh = !shown.has(s.key);
   shown.add(s.key);
-  const act = s.swap === 'target' ? s.onTarget : s.edit;
-  const label =
-    s.swap === 'target'
-      ? `Swap teams with ${s.level ? 'this bot' : s.name}`
-      : s.edit
-        ? `Edit ${s.level ? `${cpuLevelName(s.level)} bot` : s.name}`
-        : s.level
-          ? `${cpuLevelName(s.level)} bot`
-          : s.name;
-  const body = [
-    plate(s, !!s.edit && s.swap !== 'target' && s.swap !== 'off'),
-    h(
-      'span',
-      { class: 'sb-figure' },
-      s.look ? h('img', { src: bodyURL(s.look, 4), alt: '' }) : null,
-      s.ready ? h('span', { class: 'sb-ready', title: 'Ready', 'aria-label': 'Ready' }, '✓') : null,
-    ),
-    // Under the character: what they are ("You", "Local", "Joined"), or a bot's difficulty in its
-    // level's color.
-    s.level && !s.swap
-      ? h('span', { class: `sb-tag lv lv-${s.level}` }, cpuLevelName(s.level))
-      : h('span', { class: 'sb-tag' }, s.swap === 'target' ? 'Swap' : s.away ? 'Away' : (s.tag ?? '')),
-  ];
+  const who = s.level ? `${cpuLevelName(s.level)} bot` : s.name;
   const cls = `sb-slot seat ${fresh ? 'arrive' : ''} ${s.away ? 'away' : ''} ${s.swap ? `swap-${s.swap}` : ''}`;
-  return act
-    ? h(
-        'button',
-        {
-          class: `${cls} can`,
-          'data-key': s.key,
-          title: label,
-          'aria-label': label,
-          onclick: (e: Event) => act(e.currentTarget as HTMLElement),
-        },
-        ...body,
-      )
-    : h('div', { class: cls, 'data-key': s.key, title: label }, ...body);
+  const figure = h(
+    'span',
+    { class: 'sb-figure' },
+    s.look ? h('img', { src: bodyURL(s.look, 4), alt: '' }) : null,
+    s.ready ? h('span', { class: 'sb-ready', title: 'Ready', 'aria-label': 'Ready' }, '✓') : null,
+  );
+  // Under the character: what they are ("You", "Local", "Joined"), a bot's difficulty in its
+  // level's color, or while moving a player what a tap does here.
+  const tag = s.swap
+    ? h('span', { class: 'sb-tag' }, s.swap === 'moving' ? 'Moving' : (s.swapTag ?? 'Swap'))
+    : s.level
+      ? h('span', { class: `sb-tag lv lv-${s.level}` }, cpuLevelName(s.level))
+      : h('span', { class: 'sb-tag' }, s.away ? 'Away' : (s.tag ?? ''));
+  // Moving a player: the whole slot is one target.
+  if (s.swap && s.onTarget) {
+    const label = s.swap === 'moving' ? `Put ${who} down` : `${s.swapTag ?? 'Swap'}: ${who}`;
+    return h(
+      'button',
+      { class: `${cls} can`, 'data-key': s.key, title: label, 'aria-label': label, onclick: s.onTarget },
+      plate(s, null, ''),
+      h('span', { class: 'sb-body' }, figure, tag),
+    );
+  }
+  const body = s.pick ?? s.edit;
+  const bodyLabel = s.pick ? `Move ${who}` : `Edit ${who}`;
+  return h(
+    'div',
+    { class: `${cls} ${s.edit || body ? 'can' : ''}`, 'data-key': s.key, title: s.edit ? '' : who },
+    plate(s, s.edit, `Edit ${who}`),
+    body
+      ? h(
+          'button',
+          {
+            class: 'sb-body',
+            title: bodyLabel,
+            'aria-label': bodyLabel,
+            onclick: (e: Event) => body(e.currentTarget as HTMLElement),
+          },
+          figure,
+          tag,
+        )
+      : h('span', { class: 'sb-body' }, figure, tag),
+  );
 }
 
 function emptySlot(e: BarEmpty): HTMLElement {
@@ -128,6 +154,17 @@ function emptySlot(e: BarEmpty): HTMLElement {
         onclick: e.onTarget,
       },
       h('span', { class: 'sb-plus' }, '+'),
+      h('span', { class: 'sb-tag' }, 'Move here'),
+    );
+  if (e.move)
+    return h(
+      'button',
+      {
+        class: 'sb-slot empty move can',
+        title: 'Move to this team',
+        'aria-label': 'Move to this team',
+        onclick: e.move,
+      },
       h('span', { class: 'sb-tag' }, 'Move here'),
     );
   if (!e.add) return h('div', { class: 'sb-slot empty open', title: 'Open seat' });
@@ -184,6 +221,23 @@ function build(groups: BarGroup[], ready: HTMLElement | null, status: Node, hint
     // While swapping, the note and its Cancel take the status line's and Ready's place.
     h('div', { class: 'sb-side' }, ...(hint ? [hint] : [h('div', { class: 'sb-status' }, status), ready])),
   );
+}
+
+/**
+ * A short message in a chip that pops in above the seat bar (e.g. "That team is full") and goes
+ * away by itself.
+ */
+export function barChip(text: string) {
+  document.querySelector('.sb-chip')?.remove();
+  const bar = document.querySelector('.seat-bar');
+  if (!bar) return;
+  const chip = h('div', { class: 'sb-chip', role: 'alert' }, text);
+  document.body.append(chip);
+  const r = bar.getBoundingClientRect();
+  chip.style.left = `${r.left + r.width / 2}px`;
+  chip.style.bottom = `${innerHeight - r.top + 10}px`;
+  setTimeout(() => chip.classList.add('out'), 2800);
+  setTimeout(() => chip.remove(), 3100);
 }
 
 /**

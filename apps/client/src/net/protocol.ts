@@ -103,8 +103,8 @@ export type ToHost =
   /** Pick a different color in the lobby (refused if another player has it). */
   | { t: 'color'; color: number }
   /**
-   * Teams mode: the team color this player wants (lobby only); with `swap`, they trade teams with
-   * the player in that seat.
+   * Teams mode: the team this player moves to (lobby only; the host refuses a full team). Older
+   * builds also sent `swap`, which is ignored now.
    */
   | { t: 'team'; team: number; swap?: number }
   /** Change name in the lobby. */

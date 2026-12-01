@@ -334,19 +334,18 @@ export class HostRoom implements GameLink {
   }
 
   /**
-   * Teams mode: a joined player asks for another team color (settled by `teams`), or (`swap`) to
-   * trade teams with the player in that seat.
+   * Teams mode: a joined player asks to move to another team (settled by `teams`). A full team
+   * refuses them: only the host moves players into a full team (by swapping).
    */
-  private reteam(seat: Seat, team: unknown, swap?: unknown) {
+  private reteam(seat: Seat, team: unknown) {
     if (this.started) return;
+    if (typeof team !== 'number' || !Number.isInteger(team) || team < 0 || team >= PLAYER_COLORS.length)
+      return;
     const teams = this.teams();
     const mine = this.seats.indexOf(seat);
-    const other = typeof swap === 'number' ? this.seats[swap] : undefined;
-    if (teams && other && other !== seat && other.kind !== 'open') {
-      other.team = teams[mine];
-      seat.team = teams[swap as number];
-    } else if (typeof team === 'number' && Number.isInteger(team) && team >= 0 && team < PLAYER_COLORS.length)
-      seat.team = team;
+    const full =
+      teams && teams.filter((c, i) => c === team && i !== mine && this.seats[i].kind !== 'open').length >= 2;
+    if (!full) seat.team = team;
     this.changed();
   }
 
@@ -393,7 +392,7 @@ export class HostRoom implements GameLink {
     if (!seat) return;
     if (msg.t === 'look') this.relook(seat, msg.look);
     else if (msg.t === 'color') this.recolor(seat, msg.color);
-    else if (msg.t === 'team') this.reteam(seat, msg.team, msg.swap);
+    else if (msg.t === 'team') this.reteam(seat, msg.team);
     else if (msg.t === 'name') this.rename(seat, msg.name);
     else if (msg.t === 'ready') this.setReady(seat, msg.ready);
     else if (msg.t === 'answer' && typeof msg.seq === 'number') this.answered(seat, msg.seq, msg.ans);

@@ -1191,7 +1191,8 @@ softly at every size (nothing clips them). Headings capitalize every word. There
   button at the right end with a short status line over it ("Tap Ready to start", "Waiting for
   Ada, Pip", "Everyone's ready! Starting in 3...", or why the game can't start). A player stands in
   their slot with their **name plate** above them, as over a player on the board (their color, a
-  white rim, and a **pencil** after the name whenever this player may edit that seat), and under
+  white rim; the name is shown plainly, and when this player may edit that seat **tapping the
+  name** opens the edit pop-up and the name underlines on hover), and under
   them "You", "Local" (another player on the host's device), "Joined" or "Away"; a green tick
   shows they are ready. The character has a slight dark glow around it (no shadow under the feet)
   so it stands off the bar. A **bot's plate says "Bot"**, and its **difficulty** ("Normal") sits
@@ -1237,10 +1238,11 @@ headings are large.
   tablets don't pop the keyboard up until the name is tapped), or the **difficulty** (bots: Easy, Normal, Hard,
   Master pills; a new bot starts at the level last picked, remembered as `botLevel`), then the
   **color** row (normal games; in teams games the team sets it), then the **characters**, all
-  changed on the spot (the bar follows), and along the bottom **Change team** (teams games) and
-  **Remove player** / **Remove bot** (not for the host's own player). Done, Escape or tapping
-  outside closes it. For a friend who joined, the host's tap opens a small menu instead: Change
-  team (teams games) and Remove.
+  changed on the spot (the bar follows), and along the bottom **Remove player** / **Remove bot**
+  (not for the host's own player). Done, Escape or tapping outside closes it. For a friend who
+  joined, the host's tap on their name opens a small menu instead: Remove. In normal games tapping
+  the character opens the edit pop-up too; in teams games the character is for moving players
+  (below).
 - **Ready up:** instead of a Start button, each device has one **Ready** button at the right end
   of the seat bar: on the host's device it says every player there is ready; a friend taps their
   own on their device. It turns green ("✓ Ready"); tapping it again takes it back. Bots are always
@@ -1331,18 +1333,23 @@ joins, its background fills in with its color (a short glow). Tapping the + in a
 the bot or player to that team, **in the slot tapped**: players already there never move to make
 room. If the first slot empties, the other player moves into it. Teams keep their group (and
 color) even while empty, so a player who changes team moves into the other group; when swapping,
-the two players trade slots, and moving to a free slot puts them in that slot. **Changing team:** **Change team** in a player's edit pop-up (or the
-host's menu for a friend who joined) starts **swap mode**: the moving player's slot is outlined in
-gold, the other teams' players ("Swap") and free slots ("Move here") get a gold dashed outline,
-the rest dims, and the Ready button's place shows "Tap a player or a free spot for Rosa" with
-**Cancel**. Tapping a player on another team swaps the two players' teams; tapping a free slot
-moves the player there (a free slot in an empty group starts a new team). Cancel or Escape stops
-swapping. So players can always change teams, even with every team full, and no team ever has
-more than 2. Online, a joined player's swap is settled by the host. Friends who join take the first
+the two players trade slots, and moving to a free slot puts them in that slot. **Changing team (the host):** tapping any player's **character** (theirs, a bot's, a friend's who joined)
+picks them up: their slot is outlined in gold ("Moving"), every slot they can go to gets a gold
+dashed outline with what a tap does, and the Ready button's place shows "Tap a slot to move Rosa"
+with **Cancel**. Tapping a free slot on another team moves them there ("Move here"); tapping a
+player on a team with room moves them onto that team ("Join"); tapping a player on a **full team**
+swaps the two players ("Swap"); tapping their teammate swaps their two slots. Tapping the picked
+player again, Cancel or Escape puts them down. The host's free-slot menu also offers **Move me
+here** (and "Move Theo here" for other players on the host's device) when they are on another
+team. **Changing team (a friend who joined):** tapping a free slot on another team ("Move here")
+or a player on a team with room moves them to that team, into that slot. They **cannot move to a
+full team**: tapping a player on one makes a red chip pop up above the bar for 3 seconds: "That
+team is full. Only the host can move you to a full team." The host checks this too, so no team
+ever has more than 2. Friends who join take the first
 team with room, in seat order, or start a new team in their own color. In teams games the edit
 pop-up offers characters only (the team sets the color). The game needs at least 2 teams: with
-everyone on one team, setup says "Teams needs at least 2 teams: tap a player's name, then Change
-team".
+everyone on one team, setup says "Teams needs at least 2 teams: tap a player's character, then a
+slot in another team".
 Joined players see the mode (locked) along with everyone's team. In the game, **teammates share their team's color** everywhere (player cards,
 name plates, owned squares), and each player card shows a chip in that color with "with Milo"
 (their teammate) or "Solo".

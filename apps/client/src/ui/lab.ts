@@ -115,7 +115,7 @@ const rnd = (n: number) => Math.floor(Math.random() * n);
  * Controls for UI elements that were just added or changed: they shake once and glow so they
  * are easy to find. Update this list with each change.
  */
-const RECENT = new Set(['Game setup', 'Teams setup']);
+const RECENT = new Set(['Game setup', 'Teams setup', 'Joined teams game (locked setup)']);
 
 /**
  * Which board the lab plays on: Town with portal links (square, the default) or Twin Lakes (hex),
@@ -2565,6 +2565,21 @@ export async function openLab(app: HTMLElement, section?: string) {
               online: true,
               ready: true,
             },
+            // Teams: a full team (tapping it shows that only the host can move you there).
+            ...(teams
+              ? [
+                  {
+                    kind: 'cpu' as const,
+                    name: 'Ivo',
+                    look: looks[3] ?? null,
+                    color: 3,
+                    level: 'easy' as const,
+                    team: 1,
+                    online: true,
+                    ready: true,
+                  },
+                ]
+              : []),
             { kind: 'open', name: '', look: null, online: false },
           ],
         };
@@ -2582,10 +2597,11 @@ export async function openLab(app: HTMLElement, section?: string) {
               lobby.seats[1].color = color;
               view.update();
             },
-            // As the host does: with `swap`, trade teams with that seat.
-            setTeam: (team, swap) => {
-              if (swap != null) lobby.seats[swap].team = lobby.seats[1].team;
-              lobby.seats[1].team = team;
+            // As the host does: a full team refuses the move.
+            setTeam: (team) => {
+              const full =
+                lobby.seats.filter((q, i) => i !== 1 && q.kind !== 'open' && q.team === team).length >= 2;
+              if (!full) lobby.seats[1].team = team;
               view.update();
             },
             setName: (name) => {
@@ -2687,10 +2703,7 @@ export async function openLab(app: HTMLElement, section?: string) {
           color: cur().color,
           colors: { taken: new Map(), pick: (c) => hud.tick(`Edit: color ${c + 1}`) },
           level: { value: 'normal', set: (lv) => hud.tick(`Edit: level ${lv}`) },
-          actions: [
-            { label: 'Change team', act: () => hud.tick('Edit: change team') },
-            { label: 'Remove bot', danger: true, act: () => hud.tick('Edit: remove') },
-          ],
+          actions: [{ label: 'Remove bot', danger: true, act: () => hud.tick('Edit: remove') }],
         }),
       ),
       btn('Game setup', () => setup(0)),
