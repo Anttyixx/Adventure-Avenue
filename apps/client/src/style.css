@@ -450,7 +450,8 @@ input[type='range'] {
 .menu-play::before {
   content: '';
   position: absolute;
-  inset: -4px;
+  /* Around the button and its 6px ledge underneath, so the glow sits centered on what you see. */
+  inset: -4px -4px -10px;
   z-index: -1;
   border-radius: 22px;
   pointer-events: none;
