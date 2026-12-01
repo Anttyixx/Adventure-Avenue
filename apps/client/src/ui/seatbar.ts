@@ -1,8 +1,8 @@
 /**
  * The seat bar: game setup's players, in a fixed-size bar along the bottom of the screen (like the
  * game's action bar). Each seat is a slot: a player stands in it with their name plate above
- * them, as on the board (a bot's plate shows its difficulty instead; bots get a name when the game
- * starts). Free seats are dashed slots with a plus. The Ready button sits at the right end, with
+ * them, as on the board, with a pencil when this viewer can edit them (a bot's plate says "Bot"
+ * and its difficulty sits under it; bots get a name when the game starts). Free seats are dashed slots with a plus. The Ready button sits at the right end, with
  * a short status line over it. In teams mode the slots come in groups of two, one per team, framed
  * in the team's color.
  */
@@ -17,11 +17,11 @@ export interface BarSeat {
   look: CharId | null;
   /** The name on the plate (players). */
   name: string;
-  /** Bots: the difficulty shown on the plate instead of a name. */
+  /** Bots: the difficulty, shown under the character (the plate says "Bot"). */
   level?: CpuLevel;
   /** The plate's color (the player's color, or their team's). */
   color: string;
-  /** Under the character: "You", "Host", "Joined"... (empty for bots). */
+  /** Under the character: "You", "Local", "Joined"... (bots show their difficulty instead). */
   tag?: string;
   ready?: boolean;
   away?: boolean;
@@ -55,12 +55,19 @@ export interface BarGroup {
 /** Keys of seats already shown, so only players who just arrived pop in. */
 const shown = new Set<string>();
 
-function plate(s: BarSeat): HTMLElement {
-  const text = s.level ? cpuLevelName(s.level) : s.name;
+/** The pencil after an editable player's name (tap to edit). */
+const PENCIL =
+  '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13l.8-3.2L10.6 3a1.4 1.4 0 0 1 2 0l.4.4a1.4 1.4 0 0 1 0 2L6.2 12.2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+
+/** The name plate: the player's name (bots: "Bot" until they get a name at the start). */
+function plate(s: BarSeat, editable: boolean): HTMLElement {
+  const pen = editable ? h('span', { class: 'sb-pen' }) : null;
+  if (pen) pen.innerHTML = PENCIL;
   return h(
     'span',
-    { class: `sb-plate ${s.level ? `bot lv-${s.level}` : ''}`, style: `--pc:${s.color}` },
-    text,
+    { class: 'sb-plate', style: `--pc:${s.color}` },
+    h('span', { class: 'sb-name' }, s.level ? 'Bot' : s.name),
+    pen,
   );
 }
 
@@ -77,14 +84,18 @@ function seatSlot(s: BarSeat): HTMLElement {
           ? `${cpuLevelName(s.level)} bot`
           : s.name;
   const body = [
-    plate(s),
+    plate(s, !!s.edit && s.swap !== 'target' && s.swap !== 'off'),
     h(
       'span',
       { class: 'sb-figure' },
       s.look ? h('img', { src: bodyURL(s.look, 4), alt: '' }) : null,
       s.ready ? h('span', { class: 'sb-ready', title: 'Ready', 'aria-label': 'Ready' }, '✓') : null,
     ),
-    h('span', { class: 'sb-tag' }, s.swap === 'target' ? 'Swap' : s.away ? 'Away' : (s.tag ?? '')),
+    // Under the character: what they are ("You", "Local", "Joined"), or a bot's difficulty in its
+    // level's color.
+    s.level && !s.swap
+      ? h('span', { class: `sb-tag lv lv-${s.level}` }, cpuLevelName(s.level))
+      : h('span', { class: 'sb-tag' }, s.swap === 'target' ? 'Swap' : s.away ? 'Away' : (s.tag ?? '')),
   ];
   const cls = `sb-slot seat ${fresh ? 'arrive' : ''} ${s.away ? 'away' : ''} ${s.swap ? `swap-${s.swap}` : ''}`;
   return act

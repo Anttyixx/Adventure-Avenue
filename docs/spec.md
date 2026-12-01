@@ -1191,11 +1191,13 @@ softly at every size (nothing clips them). Headings capitalize every word. There
   button at the right end with a short status line over it ("Tap Ready to start", "Waiting for
   Ada, Pip", "Everyone's ready! Starting in 3...", or why the game can't start). A player stands in
   their slot with their **name plate** above them, as over a player on the board (their color, a
-  white rim), and under them "You", "Here" (another player on the host's device), "Joined" or
-  "Away"; a green tick shows they are ready. A **bot's plate shows its difficulty** ("Normal")
-  instead of a name, ringed in the level's color (Easy green, Normal blue, Hard orange, Master
-  purple); bots are given a random name nobody has when the game starts. **Free seats** are dashed
-  slots with a **+** (5 in a normal game, 6 in a teams game). A player who arrives pops into their
+  white rim, and a **pencil** after the name whenever this player may edit that seat), and under
+  them "You", "Local" (another player on the host's device), "Joined" or "Away"; a green tick
+  shows they are ready. The character has a slight dark glow around it (no shadow under the feet)
+  so it stands off the bar. A **bot's plate says "Bot"**, and its **difficulty** ("Normal") sits
+  under it in the level's color (Easy green, Normal blue, Hard orange, Master purple); bots are
+  given a random name nobody has when the game starts. **Free seats** are dashed
+  slots with a **+** (a clear white dash; team groups have a strong outline in the team's color) (5 in a normal game, 6 in a teams game). A player who arrives pops into their
   slot.
 - **Adding (the host):** tapping a free slot's + opens a small menu over it: **Add bot** or **Add
   player on this device**. A friend who joins takes the first free seat; joined players see free

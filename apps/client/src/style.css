@@ -16427,12 +16427,12 @@ button.team-chip:active {
   padding: 2px;
   border-radius: 14px;
   background: color-mix(in srgb, var(--tc) 18%, transparent);
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tc) 70%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tc) 90%, transparent);
 }
 /* A group with no team yet: just its free slots. */
 .sb-group:not(.team) + .sb-group:not(.team),
 .seat-bar.teams .sb-group:not(.team) {
-  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.16);
   border-radius: 14px;
   padding: 2px;
   gap: 2px;
@@ -16481,27 +16481,31 @@ button.sb-slot:active {
   color: #fff;
   font: 400 13px/16px var(--head);
   white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.sb-name {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* A bot's plate: its difficulty, ringed in the level's color (as the difficulty chip). */
-.sb-plate.bot {
-  --lv: #7cf29a;
-  border-color: var(--lv);
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2);
+/* The pencil after the name of a player this viewer can edit (always shown: tap to edit). */
+.sb-pen {
+  flex: none;
+  display: flex;
+  width: 11px;
+  height: 11px;
+  opacity: 0.9;
 }
-.sb-plate.bot.lv-normal {
-  --lv: #7fb2ff;
+.sb-pen svg {
+  width: 100%;
+  height: 100%;
 }
-.sb-plate.bot.lv-hard {
-  --lv: #ffa057;
-}
-.sb-plate.bot.lv-master {
-  --lv: #d29bff;
-}
-/* Players who can edit: a faint pencil after the name on hover. */
-button.sb-slot.seat:hover .sb-plate::after {
-  content: ' ✎';
+button.sb-slot.seat:hover .sb-pen,
+button.sb-slot.seat:focus-visible .sb-pen {
+  opacity: 1;
+  scale: 1.15;
 }
 .sb-figure {
   position: relative;
@@ -16514,18 +16518,8 @@ button.sb-slot.seat:hover .sb-plate::after {
   position: relative;
   height: 50px;
   image-rendering: pixelated;
-}
-/* A soft shadow under their feet. */
-.sb-figure::before {
-  content: '';
-  position: absolute;
-  bottom: -3px;
-  left: 50%;
-  width: 34px;
-  height: 8px;
-  translate: -50% 0;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.3);
+  /* A slight dark glow around the sprite, so it stands off the bar's background. */
+  filter: drop-shadow(0 0 1.5px rgba(0, 0, 0, 0.6)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
 }
 .sb-ready {
   position: absolute;
@@ -16547,6 +16541,19 @@ button.sb-slot.seat:hover .sb-plate::after {
   font: 700 10px/13px var(--body);
   white-space: nowrap;
 }
+/* A bot's difficulty under it, in the level's color (as the difficulty chip). */
+.sb-tag.lv {
+  color: #7cf29a;
+}
+.sb-tag.lv-normal {
+  color: #7fb2ff;
+}
+.sb-tag.lv-hard {
+  color: #ffa057;
+}
+.sb-tag.lv-master {
+  color: #d29bff;
+}
 .sb-slot.away {
   opacity: 0.5;
 }
@@ -16554,10 +16561,10 @@ button.sb-slot.seat:hover .sb-plate::after {
 .sb-slot.empty {
   justify-content: center;
   margin: 3px 2px;
-  border: 2px dashed var(--glass-line);
+  border: 2px dashed rgba(255, 255, 255, 0.24);
 }
 .sb-plus {
-  color: var(--muted);
+  color: rgba(255, 255, 255, 0.7);
   font: 400 30px/1 var(--head);
 }
 button.sb-slot.empty:hover,
@@ -16570,7 +16577,7 @@ button.sb-slot.empty:focus-visible .sb-plus {
   color: var(--accent);
 }
 .sb-slot.empty.open {
-  border-color: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.14);
 }
 /* A player who just arrived pops into their slot. */
 .sb-slot.arrive {
@@ -16696,9 +16703,9 @@ button.sb-slot.empty:focus-visible .sb-plus {
   .sb-figure img {
     height: 34px;
   }
-  .sb-figure::before {
-    width: 24px;
-    height: 6px;
+  .sb-pen {
+    width: 9px;
+    height: 9px;
   }
   .sb-tag {
     height: 11px;

@@ -929,14 +929,15 @@ Reopened online games keep guests on Continue Game until the host presses Resume
   setup): a glass bar (HUD glass, 1px line, `--radius`, the action bar's shadow) centered along the
   bottom, a **fixed size** that never changes: 640 x 116 (teams 760; phones 500/580 x 84), zoomed
   with the top bar (`--s`). Left: `.sb-slots`, one `.sb-group` (normal) or three (teams: 2px
-  padding, 14px radius, an 18% tint and 1.5px inset ring in the team color `--tc`; a group with no
-  team gets a faint white ring). Each `.sb-slot` shares the width: a player slot is a button when
+  padding, 14px radius, an 18% tint and 1.5px inset ring of 90% team color `--tc`; a group with no
+  team gets a 16% white ring). Each `.sb-slot` shares the width: a player slot is a button when
   the viewer may edit it (hover tint 8% white, press .97): the **name plate** `.sb-plate` at the
   top (as on the board: `--pc` fill, 1.5px white rim, Lilita 13px white, ellipsis; a bot's plate
-  says its level and is ringed in the level color `--lv`; a ✎ follows the name on hover), the
-  character (`bodyURL`, 50px, pixelated) on a soft oval shadow, a green 18px tick badge when
-  ready, and a muted 10px tag under it ("You", "Here", "Joined", "Away"). A free slot is a 2px
-  dashed box with a Lilita 30px muted **+** (gold border, tint and plus on hover; no plus for a
+  says "Bot"; an 11px stroked pencil `.sb-pen` always follows the name when the viewer may edit
+  the seat, growing a little on hover), the character (`bodyURL`, 50px, pixelated, with a slight
+  dark glow: two `drop-shadow`s, no oval under the feet), a green 18px tick badge when ready, and
+  a muted 10px tag under it ("You", "Local", "Joined", "Away"; a bot's difficulty in its level
+  color). A free slot is a 2px dashed box (24% white) with a Lilita 30px 70% white **+** (gold border, tint and plus on hover; no plus for a
   joined player). New players pop in (`.arrive`, .32s scale/rise). Right: `.sb-side` (140px; 104
   on phones): the status line (`.su-status`, centered, muted 12px; green when starting, red when
   blocked) over the **Ready** button `.sb-go` (Lilita 20px, full width, gold main; green "✓

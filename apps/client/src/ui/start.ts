@@ -1451,7 +1451,7 @@ export function setupScreen(
           look: x.look,
           name: x.name,
           color: cardColor(seatOf(x), colorOf(x)),
-          tag: k === 0 ? 'You' : 'Here',
+          tag: k === 0 ? 'You' : 'Local',
           ready: x.ready,
           edit: () => editSpot(x),
         } as BarSeat,
