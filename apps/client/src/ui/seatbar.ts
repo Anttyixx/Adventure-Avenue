@@ -8,6 +8,7 @@
  * in the team's color.
  */
 import { cpuLevelName, type CharId, type CpuLevel } from '@aa/engine';
+import { sound } from '../audio';
 import { bodyURL } from '../sprites';
 import { h } from './dom';
 
@@ -70,6 +71,9 @@ export interface BarGroup {
 const shown = new Set<string>();
 /** Team colors whose group was filled at the last draw, so a team's fill animates only once. */
 let filledBefore = new Set<string>();
+/** The seats at the last draw and the bar drawn, to hear who joined or left since. */
+let keysBefore = new Set<string>();
+let lastBar: HTMLElement | null = null;
 
 /** The name plate: the player's name (bots: "Bot" until they get a name at the start). */
 function plate(s: BarSeat, act: ((anchor: HTMLElement) => void) | null | undefined, label: string) {
@@ -193,8 +197,19 @@ export function seatBar(
   hint?: Node | null,
 ): HTMLElement {
   const filled = new Set(groups.filter((g) => g.filled && g.color).map((g) => g.color!));
+  const keys = new Set(groups.flatMap((g) => g.slots.flatMap((s) => ('empty' in s ? [] : [s.key]))));
+  // More seats or fewer than at the last draw of this same bar (not when the bar first opens; a
+  // friend's rename swaps one key for another, and is neither).
+  if (lastBar?.isConnected) {
+    const added = [...keys].filter((k) => !keysBefore.has(k)).length;
+    const gone = [...keysBefore].filter((k) => !keys.has(k)).length;
+    if (added > gone) sound.play('join');
+    else if (gone > added) sound.play('leave');
+  }
   const bar = build(groups, ready, status, hint);
   filledBefore = filled;
+  keysBefore = keys;
+  lastBar = bar;
   return bar;
 }
 
@@ -260,8 +275,8 @@ export interface MenuItem {
 }
 
 /**
- * A small menu over an element (the plus of a free slot): a row per item, each with an icon, its
- * name and a short line under it, and a little point toward the element. It closes when an item
+ * A small menu centered over an element (the plus of a free slot): a row per item, each with an
+ * icon, its name and a short line under it. It floats gently while open, and closes when an item
  * is picked or on any tap elsewhere.
  */
 export function popMenu(anchor: HTMLElement, items: MenuItem[]) {
@@ -306,9 +321,9 @@ export function popMenu(anchor: HTMLElement, items: MenuItem[]) {
   const m = menu.getBoundingClientRect();
   const left = Math.max(8, Math.min(innerWidth - m.width - 8, r.left + r.width / 2 - m.width / 2));
   menu.style.left = `${left}px`;
-  menu.style.top = `${Math.max(8, r.top - m.height - 12)}px`;
-  // The point sits over the middle of the element, wherever the menu had to move to stay on screen.
-  menu.style.setProperty('--tip', `${Math.max(24, Math.min(m.width - 24, r.left + r.width / 2 - left))}px`);
+  // Above the whole seat bar (clear of its edge), centered on the slot.
+  const above = (anchor.closest('.seat-bar') ?? anchor).getBoundingClientRect().top;
+  menu.style.top = `${Math.max(8, above - m.height - 10)}px`;
   // After this tap, so the tap that opened it doesn't close it.
   setTimeout(() => document.addEventListener('pointerdown', away, true));
   document.addEventListener('keydown', onKey);

@@ -49,7 +49,9 @@ export type Sfx =
   | 'cannon'
   | 'honk'
   | 'whoosh'
-  | 'gameStart';
+  | 'gameStart'
+  | 'join'
+  | 'leave';
 
 /**
  * Which money sounds play: `classic` (the default) keeps the original chiptune pair for money in
@@ -114,6 +116,8 @@ export const SFX_NAMES: Sfx[] = [
   'honk',
   'whoosh',
   'gameStart',
+  'join',
+  'leave',
 ];
 
 export type Track =
@@ -1102,6 +1106,17 @@ class AudioEngine {
           this.tone(bus, 'triangle', freq(note) * 2, t + i * 0.12, 0.28, 0.035);
         });
         this.tone(bus, 'sine', freq('C3'), t + 0.06, 0.65, 0.12);
+        break;
+      case 'join':
+        // Someone takes a seat in game setup: a bright little pop up a fifth, with a sparkle.
+        this.tone(bus, 'triangle', freq('C5'), t, 0.09, 0.22, { to: freq('E5') });
+        this.tone(bus, 'triangle', freq('G5'), t + 0.08, 0.2, 0.22);
+        this.tone(bus, 'sine', freq('G6'), t + 0.12, 0.18, 0.05);
+        break;
+      case 'leave':
+        // Someone leaves their seat: the same voice falling away, softer.
+        this.tone(bus, 'triangle', freq('G5'), t, 0.09, 0.18, { to: freq('E5') });
+        this.tone(bus, 'triangle', freq('C5'), t + 0.08, 0.22, 0.16, { to: freq('C5') * 0.94 });
         break;
       case 'turn':
         this.tone(bus, 'sine', freq('G5'), t, 0.25, 0.2);

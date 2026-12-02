@@ -1200,8 +1200,11 @@ softly at every size (nothing clips them). Headings capitalize every word. There
   given a random name nobody has when the game starts. **Free seats** are dashed
   slots with a **+** (a clear white dash) (5 in a normal game, 6 in a teams game). A player who arrives pops into their
   slot.
-- **Adding (the host):** tapping a free slot's + opens a small menu over it, pointing at the slot: **Add a bot** (a computer player) or **Add a
-  player** (plays on this device), each with an icon and a short line under it. A friend who joins takes the first free seat; joined players see free
+- **Adding (the host):** tapping a free slot's + opens a small menu centered above it, floating gently while open: **Add a bot** (a computer
+  player) or **Add a player** (plays on this device), each with an icon and a short line under it.
+  Someone taking a seat plays a short rising "join" sound and someone leaving a falling "leave"
+  sound (bots, local players and friends alike; not when the screen first opens or a friend
+  renames). A friend who joins takes the first free seat; joined players see free
   slots dashed, without a +.
 
 - **Board:** a horizontal carousel of the built-in boards followed by the player's saved boards,

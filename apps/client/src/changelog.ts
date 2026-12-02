@@ -52,7 +52,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     ],
     extras: [
       'Tidier New game pop-up after Play',
-      'A clearer add-player menu in game setup',
+      'A clearer, floating add-player menu with join and leave sounds',
       'Smoother glow on the Play button',
     ],
   },

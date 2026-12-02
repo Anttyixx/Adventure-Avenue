@@ -954,14 +954,17 @@ Reopened online games keep guests on Continue Game until the host presses Resume
   on phones): the status line (`.su-status`, centered, muted 12px; green when starting, red when
   blocked) over the **Ready** button `.sb-go` (Lilita 20px, full width: the action bar's gold
   main button, 12px radius, 3px `#c98f12` lip and the sweeping light `ab-sweep`; green "✓ Ready" with a darker green
-  lip when on). The + opens `popMenu` (`.sb-menu`: a small menu above the slot in the bar's gradient, 2px line
-  and ring, 20px corners and 8px padding around 10px-radius rows, so the corners run parallel, and
-  a turned-square point down at the slot (`--tip`); it pops up from the point in .2s. Each row
+  lip when on). The + opens `popMenu` (`.sb-menu`: a rounded rectangle centered over the slot, 10px above the
+  seat bar, in the bar's gradient, 2px line and ring, 20px corners and 8px padding around
+  10px-radius rows, so the corners run parallel; no point. It pops up in .2s, then bobs 4px up and
+  down every 2.8s while open (`sb-menu-float`, on `translate` so it doesn't fight the pop). Each row
   (`.sb-menu-item`) is a 34px icon tile (8px radius, 14% gold with a gold line icon; red for
   Remove), the name in Lilita 16px and a muted 12px line: "Add a bot / A computer player", "Add a
   player / Plays on this device", in teams "Move me here / Switch to this team"; a friend's name
   gives "Remove Kai / They leave the game". Hover and keyboard focus light the row 8% white. It
-  closes on a pick, a tap elsewhere or Escape).
+  closes on a pick, a tap elsewhere or Escape). A seat filling plays `join` (a bright pop up a
+  fifth) and a seat emptying `leave` (the same falling away), heard on every device in the lobby
+  (`seatBar` compares the seats with its last draw).
 - **Moving a player in the seat bar** (the host, teams): the picked slot gets a 2px gold inset
   ring and a gold "Moving" tag; every target (whole slot is one button) a 1.5px gold dashed outline
   with a gold tag ("Swap", "Join", "Move here"); the side shows `swapHint` (gold text "Tap a slot
