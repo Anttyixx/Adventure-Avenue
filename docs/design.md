@@ -954,9 +954,14 @@ Reopened online games keep guests on Continue Game until the host presses Resume
   on phones): the status line (`.su-status`, centered, muted 12px; green when starting, red when
   blocked) over the **Ready** button `.sb-go` (Lilita 20px, full width: the action bar's gold
   main button, 12px radius, 3px `#c98f12` lip and the sweeping light `ab-sweep`; green "✓ Ready" with a darker green
-  lip when on). The + opens `popMenu` (a small menu above the slot in the bar's gradient, 2px line and ring, 18px
-  corners around 12px buttons: small buttons "Add
-  bot", "Add player on this device"; closes on a pick, a tap elsewhere or Escape).
+  lip when on). The + opens `popMenu` (`.sb-menu`: a small menu above the slot in the bar's gradient, 2px line
+  and ring, 20px corners and 8px padding around 10px-radius rows, so the corners run parallel, and
+  a turned-square point down at the slot (`--tip`); it pops up from the point in .2s. Each row
+  (`.sb-menu-item`) is a 34px icon tile (8px radius, 14% gold with a gold line icon; red for
+  Remove), the name in Lilita 16px and a muted 12px line: "Add a bot / A computer player", "Add a
+  player / Plays on this device", in teams "Move me here / Switch to this team"; a friend's name
+  gives "Remove Kai / They leave the game". Hover and keyboard focus light the row 8% white. It
+  closes on a pick, a tap elsewhere or Escape).
 - **Moving a player in the seat bar** (the host, teams): the picked slot gets a 2px gold inset
   ring and a gold "Moving" tag; every target (whole slot is one button) a 1.5px gold dashed outline
   with a gold tag ("Swap", "Join", "Move here"); the side shows `swapHint` (gold text "Tap a slot
@@ -1445,7 +1450,7 @@ never press it. Secondary actions under it (Continue) are slimmer rows, never a 
 
 **Title scene motion** (`titleScene`, menu and setup): kept calm and slow. Rays turn behind the
 sun (80s a turn, faint, masked off the disk) while it glows (6s); clouds drift; the logo bobs.
-The shops stay still and there are no birds (the owner prefers the scene calm). **Play** breathes (a gold glow around it swells and fades over 3.2s; the button never
+The shops stay still and there are no birds (the owner prefers the scene calm). **Play** breathes (a gold glow around it swells and fades over 3.2s: a `::before` exactly the button's size plus its 6px ledge, with its 18px corners, so the glow starts right at the edge with no gap; two soft shadows, 16px and 40px; the button never
 moves, so it stays easy to press) and a shine sweeps across it every 5s; both pause on hover or focus. All
 of it stops with reduced motion.
 

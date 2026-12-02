@@ -240,11 +240,31 @@ export function barChip(text: string) {
   setTimeout(() => chip.remove(), 3100);
 }
 
+/** Small line icons for menu items (16 x 16, drawn in the text color). */
+const MENU_ICONS = {
+  bot: '<svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13.5h.01M15 13.5h.01M9.5 17h5"/><circle cx="12" cy="3.5" r="1"/></svg>',
+  person:
+    '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.2-4 4-6 7.5-6s6.3 2 7.5 6"/></svg>',
+  move: '<svg viewBox="0 0 24 24"><path d="M5 12h14M14 7l5 5-5 5"/></svg>',
+  remove: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+};
+export type MenuIcon = keyof typeof MENU_ICONS;
+
+/** One choice in `popMenu`: its name, an optional line under it and an icon. */
+export interface MenuItem {
+  label: string;
+  sub?: string;
+  icon?: MenuIcon;
+  danger?: boolean;
+  act: () => void;
+}
+
 /**
- * A small menu over an element (the plus of a free slot): a button per item. It closes when an
- * item is picked or on any tap elsewhere.
+ * A small menu over an element (the plus of a free slot): a row per item, each with an icon, its
+ * name and a short line under it, and a little point toward the element. It closes when an item
+ * is picked or on any tap elsewhere.
  */
-export function popMenu(anchor: HTMLElement, items: { label: string; act: () => void }[]) {
+export function popMenu(anchor: HTMLElement, items: MenuItem[]) {
   document.querySelector('.sb-menu')?.remove();
   const close = () => {
     menu.remove();
@@ -257,29 +277,40 @@ export function popMenu(anchor: HTMLElement, items: { label: string; act: () => 
   const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
   const menu = h(
     'div',
-    { class: 'sb-menu glass', role: 'menu' },
-    ...items.map((it) =>
-      h(
+    { class: 'sb-menu', role: 'menu' },
+    ...items.map((it) => {
+      const ico = h('span', { class: 'sb-menu-ico', 'aria-hidden': 'true' });
+      ico.innerHTML = MENU_ICONS[it.icon ?? 'person'];
+      return h(
         'button',
         {
-          class: 'btn small',
+          class: `sb-menu-item ${it.danger ? 'danger' : ''}`,
           role: 'menuitem',
           onclick: () => {
             close();
             it.act();
           },
         },
-        it.label,
-      ),
-    ),
+        ico,
+        h(
+          'span',
+          { class: 'sb-menu-text' },
+          h('b', null, it.label),
+          it.sub ? h('small', null, it.sub) : null,
+        ),
+      );
+    }),
   );
   document.body.append(menu);
   const r = anchor.getBoundingClientRect();
   const m = menu.getBoundingClientRect();
-  menu.style.left = `${Math.max(8, Math.min(innerWidth - m.width - 8, r.left + r.width / 2 - m.width / 2))}px`;
-  menu.style.top = `${Math.max(8, r.top - m.height - 8)}px`;
+  const left = Math.max(8, Math.min(innerWidth - m.width - 8, r.left + r.width / 2 - m.width / 2));
+  menu.style.left = `${left}px`;
+  menu.style.top = `${Math.max(8, r.top - m.height - 12)}px`;
+  // The point sits over the middle of the element, wherever the menu had to move to stay on screen.
+  menu.style.setProperty('--tip', `${Math.max(24, Math.min(m.width - 24, r.left + r.width / 2 - left))}px`);
   // After this tap, so the tap that opened it doesn't close it.
   setTimeout(() => document.addEventListener('pointerdown', away, true));
   document.addEventListener('keydown', onKey);
-  (menu.querySelector('button') as HTMLElement | null)?.focus();
+  (menu.querySelector('button') as HTMLElement | null)?.focus({ preventScroll: true });
 }

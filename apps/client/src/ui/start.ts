@@ -1489,14 +1489,18 @@ export function setupScreen(
     };
     popMenu(anchor, [
       {
-        label: 'Add bot',
+        label: 'Add a bot',
+        sub: 'A computer player',
+        icon: 'bot',
         act: () => {
           bots.push(join({ ...newSpot(), level: botLevel }));
           draw();
         },
       },
       {
-        label: 'Add player on this device',
+        label: 'Add a player',
+        sub: 'Plays on this device',
+        icon: 'person',
         act: () => {
           people.push(join(newPerson()));
           draw();
@@ -1509,6 +1513,8 @@ export function setupScreen(
             .filter((x) => teamOfSeat(seatOf(x)) !== team)
             .map((x) => ({
               label: `Move ${x === people[0] ? 'me' : x.name} here`,
+              sub: 'Switch to this team',
+              icon: 'move' as const,
               act: () => {
                 if (slot != null) teamMem.want.set(`s${x.id}`, slot);
                 setTeams([[seatOf(x), team]]);
@@ -1558,7 +1564,15 @@ export function setupScreen(
             // The host can remove a friend who joined (they change the rest themselves), and move
             // them by their character.
             edit: (anchor: HTMLElement) =>
-              popMenu(anchor, [{ label: `Remove ${x.name}`, act: () => room?.kick(i) }]),
+              popMenu(anchor, [
+                {
+                  label: `Remove ${x.name}`,
+                  sub: 'They leave the game',
+                  icon: 'remove',
+                  danger: true,
+                  act: () => room?.kick(i),
+                },
+              ]),
             pick: teams ? () => pickUp(`r:${x.name}`) : null,
           } as BarSeat,
         })),

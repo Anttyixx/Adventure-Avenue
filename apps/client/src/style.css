@@ -450,17 +450,22 @@ input[type='range'] {
 .menu-play::before {
   content: '';
   position: absolute;
-  /* Around the button and its 6px ledge underneath, so the glow sits centered on what you see. */
-  inset: -4px -4px -10px;
+  /* Exactly the button and its 6px ledge underneath, with the button's corners, so the glow
+     starts right at its edge (no gap) and sits centered on what you see. */
+  inset: 0 0 -6px;
   z-index: -1;
-  border-radius: 22px;
+  border-radius: 18px;
   pointer-events: none;
-  box-shadow: 0 0 26px 4px rgba(255, 214, 102, 0.75);
+  box-shadow:
+    0 0 16px 4px rgba(255, 214, 102, 0.8),
+    0 0 40px 12px rgba(255, 214, 102, 0.4);
   opacity: 0.2;
   animation: play-breathe 3.2s ease-in-out infinite;
 }
 .menu-play.join::before {
-  box-shadow: 0 0 26px 4px rgba(120, 160, 255, 0.75);
+  box-shadow:
+    0 0 16px 4px rgba(120, 160, 255, 0.8),
+    0 0 40px 12px rgba(120, 160, 255, 0.4);
 }
 .menu-play::after {
   content: '';
@@ -16864,33 +16869,119 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
   border: 2px solid var(--accent);
   color: var(--accent);
 }
-/* The menu over a free slot's plus: Add bot, Add player on this device. */
+/*
+ * The menu over a free slot's plus (Add a bot, Add a player, Move me here) or a friend's name
+ * (Remove): the seat bar's surface with a little point down at the slot. Each item is a row: an
+ * icon in a rounded tile, its name and a short muted line. Corners are concentric: the menu's 20px,
+ * less its 2px border and 8px padding, gives the items' 10px (the buttons' radius).
+ */
 .sb-menu {
   position: fixed;
   z-index: 60;
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 6px;
-  /* The seat bar's look: deep blue gradient, 2px border, outer ring; corners 6px rounder than its
-     12px buttons, so they run parallel. */
+  min-width: 220px;
+  padding: 8px;
   border: 2px solid var(--glass-line);
-  border-radius: 18px;
-  background: linear-gradient(180deg, rgba(28, 40, 74, 0.96), rgba(16, 26, 51, 0.96));
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgb(30, 43, 80), rgb(18, 28, 55));
   box-shadow:
     0 0 0 4px rgba(0, 0, 0, 0.12),
-    0 12px 30px rgba(0, 0, 0, 0.35),
+    0 14px 32px rgba(0, 0, 0, 0.4),
     inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  transform-origin: var(--tip, 50%) calc(100% + 10px);
+  animation: sb-menu-in 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.sb-menu .btn {
-  border-radius: 12px;
+/* The point: a turned square under the menu, over the slot it belongs to. */
+.sb-menu::after {
+  content: '';
+  position: absolute;
+  left: var(--tip, 50%);
+  bottom: -8px;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border: 2px solid var(--glass-line);
+  border-top: 0;
+  border-left: 0;
+  border-radius: 0 0 4px 0;
+  background: rgb(18, 28, 55);
+  transform: rotate(45deg);
+}
+@keyframes sb-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.92);
+  }
+}
+.sb-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px 6px 6px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    transform 0.08s;
+}
+.sb-menu-item:hover,
+.sb-menu-item:focus-visible {
+  background: rgba(255, 255, 255, 0.08);
+  outline: none;
+}
+.sb-menu-item:active {
+  transform: scale(0.98);
+}
+.sb-menu-ico {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: rgba(255, 209, 102, 0.14);
+  color: var(--accent);
+}
+.sb-menu-ico svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sb-menu-item.danger .sb-menu-ico {
+  background: rgba(255, 138, 138, 0.14);
+  color: var(--bad);
+}
+.sb-menu-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
   white-space: nowrap;
+}
+.sb-menu-text b {
+  font: 400 16px var(--head);
+  letter-spacing: 0.3px;
+}
+.sb-menu-text small {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
 }
 @media (prefers-reduced-motion: reduce) {
   .sb-slot.arrive,
   .sb-chip,
   .sb-group.team.fill-in,
-  .sb-go.main::after {
+  .sb-go.main::after,
+  .sb-menu {
     animation: none;
   }
 }

@@ -50,7 +50,11 @@ export const CHANGELOG: ChangelogEntry[] = [
         text: "Moving between the main menu, game setup and the board collection, the buttons shrink away and the next screen's pop up.",
       },
     ],
-    extras: ['Tidier New game pop-up after Play'],
+    extras: [
+      'Tidier New game pop-up after Play',
+      'A clearer add-player menu in game setup',
+      'Smoother glow on the Play button',
+    ],
   },
   {
     id: '2026-11-30-seat-bar',
