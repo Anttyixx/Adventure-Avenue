@@ -73,7 +73,8 @@ const shown = new Set<string>();
 let filledBefore = new Set<string>();
 /** The seats at the last draw and the bar drawn, to hear who joined or left since. */
 let keysBefore = new Set<string>();
-let lastBar: HTMLElement | null = null;
+/** The box the last bar was put in (it stays while the setup screen is open). */
+let lastHost: HTMLElement | null = null;
 
 /** The name plate: the player's name (bots: "Bot" until they get a name at the start). */
 function plate(s: BarSeat, act: ((anchor: HTMLElement) => void) | null | undefined, label: string) {
@@ -199,8 +200,9 @@ export function seatBar(
   const filled = new Set(groups.filter((g) => g.filled && g.color).map((g) => g.color!));
   const keys = new Set(groups.flatMap((g) => g.slots.flatMap((s) => ('empty' in s ? [] : [s.key]))));
   // More seats or fewer than at the last draw of this same bar (not when the bar first opens; a
-  // friend's rename swaps one key for another, and is neither).
-  if (lastBar?.isConnected) {
+  // friend's rename swaps one key for another, and is neither). The screen empties the bar's box
+  // before each draw, so the box, not the old bar, tells whether the screen is still open.
+  if (lastHost?.isConnected) {
     const added = [...keys].filter((k) => !keysBefore.has(k)).length;
     const gone = [...keysBefore].filter((k) => !keys.has(k)).length;
     if (added > gone) sound.play('join');
@@ -209,7 +211,8 @@ export function seatBar(
   const bar = build(groups, ready, status, hint);
   filledBefore = filled;
   keysBefore = keys;
-  lastBar = bar;
+  // Once the caller has put it in place.
+  queueMicrotask(() => (lastHost = bar.parentElement));
   return bar;
 }
 
