@@ -56,7 +56,7 @@ import {
   tradeOnBoard,
   type PickCtx,
 } from './ui/pick';
-import { openingDelay } from './game-opening';
+import { curtainOpen, curtainUsed, openingDelay, orderRolls } from './game-opening';
 import { moneySfx, sound, type MoneyKind, type Sfx, type Track } from './audio';
 import { closeSoundPopover } from './ui/soundpanel';
 import type { GameLink } from './net/link';
@@ -253,7 +253,10 @@ export class HotSeat implements GameIO {
     return (this.openingPlay ??= (async () => {
       const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
       sound.play('gameStart');
-      await openingDelay(reduced ? 0 : T.openingBoard, this.openingAbort.signal);
+      // From game setup, the circle wipe brings the board in; otherwise the board fades in.
+      const iris = curtainUsed;
+      if (iris) await curtainOpen();
+      await openingDelay(reduced ? 0 : iris ? T.irisOpen * 0.5 : T.openingBoard, this.openingAbort.signal);
       if (this.dead) return;
       await this.board.playOpening(
         () => sound.play('hop'),
@@ -264,12 +267,23 @@ export class HotSeat implements GameIO {
       if (this.dead) return;
       // No game music until the last player is safely on the board.
       sound.music('game');
+      // Everyone rolls for turn order (the order is already set: this shows it).
+      sound.play('roll');
+      await Promise.race([
+        this.board.rollOrder(orderRolls(this.G)),
+        openingDelay(60_000, this.openingAbort.signal),
+      ]);
+      if (this.dead) return;
       this.hud.status("Let's play!", 'move', true);
       this.board.revealOpeningHud();
       this.root.classList.add('game-opening-ui');
       this.root.style.setProperty('--opening-hud-ms', `${T.openingHud}ms`);
       this.root.style.setProperty('--opening-hud-stagger', `${T.openingHudStagger}ms`);
-      await openingDelay(reduced ? 0 : T.openingHud + 3 * T.openingHudStagger, this.openingAbort.signal);
+      // The cards arrive one by one as a list (folding into a stack if set to Stack).
+      await Promise.all([
+        this.hud.introCards(),
+        openingDelay(reduced ? 0 : T.openingHud + 3 * T.openingHudStagger, this.openingAbort.signal),
+      ]);
       if (this.dead) return;
       this.board.finishOpening();
       this.opening = false;

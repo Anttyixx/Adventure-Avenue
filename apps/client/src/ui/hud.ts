@@ -1145,6 +1145,44 @@ export class Hud {
     });
   }
 
+  /**
+   * A fresh match, once turn order is rolled: the player cards arrive one by one as a list, in
+   * turn order; set to Stack, they then fold up into the stack. Resolves when they are in place.
+   */
+  async introCards() {
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const stack = this.cardsCollapsed;
+    if (stack && !reduce) {
+      // Opened like a tap on the stack, but with no timer: it folds below, once they are read.
+      clearTimeout(this.openTimer);
+      this.opened = 'tap';
+      this.cardsWrap.classList.remove('collapsed');
+      this.stackCards(false);
+    }
+    if (reduce) return;
+    const els = [...this.cards.querySelectorAll<HTMLElement>('.pcard'), this.cardsBar];
+    els.forEach((el, i) =>
+      // Individual translate/scale, so the active card's own shift (its transform) stays put.
+      el.animate(
+        [
+          { opacity: 0, translate: '48px 0', scale: '0.9' },
+          { opacity: 1, translate: '-4px 0', scale: '1.02', offset: 0.7 },
+          { opacity: 1, translate: '0 0', scale: '1' },
+        ],
+        {
+          duration: T.orderCard,
+          delay: i * T.orderCardStagger,
+          easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+          fill: 'backwards',
+        },
+      ),
+    );
+    await new Promise((r) => setTimeout(r, T.orderCard + (els.length - 1) * T.orderCardStagger));
+    if (!stack) return;
+    await new Promise((r) => setTimeout(r, T.orderCardsRead));
+    if (this.opened === 'tap') this.closeStack();
+  }
+
   /** Fold an opened stack back up. */
   private closeStack() {
     if (!this.opened) return;

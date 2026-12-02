@@ -335,6 +335,17 @@ export class BoardView {
     { value: number; t0: number; phase: 'rolling' | 'shown' | 'held'; from?: number }
   >();
   /**
+   * A fresh match's roll for turn order: a row of dice over the players in turn order, tumbling
+   * until `shown`, then the numbers; each player's place and name pop up under their die at
+   * `placeAt`.
+   * `gone` starts the dice fading away.
+   */
+  orderDice: {
+    rolls: { pid: number; value: number; place: number; placeAt: number }[];
+    shown: number;
+    gone?: number;
+  } | null = null;
+  /**
    * Teams mode, while choosing a die: where the teammate could go with the other die, lit softly
    * in their color beside the picker's own choices.
    */
@@ -1486,6 +1497,28 @@ export class BoardView {
     await this.wait(reducedMotion() ? 250 : T.dieRoll);
     this.teamDice.set(pid, { value, t0: performance.now(), phase: 'shown' });
   }
+
+  /**
+   * A fresh match: everyone rolls for turn order at once. `rolls` is in turn order (first player
+   * first, with the highest number); places pop up from 1st down, then the dice fade away.
+   */
+  async rollOrder(rolls: { pid: number; value: number }[]) {
+    const reduce = reducedMotion();
+    const now = performance.now();
+    const shown = now + (reduce ? 0 : T.orderRoll);
+    const step = reduce ? 0 : T.orderPlace;
+    this.orderDice = {
+      rolls: rolls.map((r, i) => ({ ...r, place: i + 1, placeAt: shown + 300 + i * step })),
+      shown,
+    };
+    if (!reduce) setTimeout(() => this.onOrderRoll?.(), 0);
+    await this.wait((reduce ? 0 : T.orderRoll + 300 + rolls.length * step) + T.orderRead);
+    if (this.orderDice) this.orderDice.gone = performance.now();
+    await this.wait(reduce ? 0 : 300);
+    this.orderDice = null;
+  }
+  /** Sounds for the order roll: the dice start tumbling. */
+  onOrderRoll?: () => void;
 
   /**
    * Teams mode, once the picker chooses: each teammate now holds a die. A die that changes hands
@@ -2888,7 +2921,70 @@ export class BoardView {
     }
   }
 
+  /** The roll for turn order: see `orderDice`. */
+  private drawOrderDice(ctx: CanvasRenderingContext2D, now: number) {
+    const o = this.orderDice;
+    const G = this.G;
+    if (!o || !G) return;
+    const rolls = o.rolls.filter((r) => this.tokens.has(r.pid));
+    if (!rolls.length) return;
+    // A row in turn order (1st on the left) over the players, each die with a label under it
+    // naming the player and their place; each column fits its label.
+    ctx.save();
+    ctx.font = '14px "Lilita One", sans-serif';
+    const labels = rolls.map((r) => `${ordinal(r.place)} ${G.players[r.pid].name}`);
+    const widths = labels.map((l) => Math.max(56, ctx.measureText(l).width + 26));
+    const total = widths.reduce((a, b) => a + b, 0);
+    const heads = rolls.map((r) => {
+      const at = this.tokenPos(r.pid);
+      return this.worldToScreen(at.x, at.y - 70);
+    });
+    const cx = heads.reduce((t, sp) => t + sp.x, 0) / heads.length;
+    let x = Math.max(8, Math.min(this.w - 8 - total, cx - total / 2));
+    const y = Math.max(40, Math.min(...heads.map((sp) => sp.y)) - 10);
+    ctx.globalAlpha = o.gone != null ? Math.max(0, 1 - (now - o.gone) / 300) : 1;
+    rolls.forEach((r, i) => {
+      const mid = x + widths[i] / 2;
+      x += widths[i];
+      ctx.save();
+      if (now < o.shown) {
+        ctx.translate(mid, y - Math.abs(Math.sin(now / 90 + r.pid)) * 16);
+        ctx.rotate(Math.sin(now / 60 + r.pid) * 0.3);
+        this.paintDie(ctx, 1 + (Math.floor(now / 70 + r.pid * 3) % K.dieSides), 42);
+      } else {
+        // The result squashes and settles.
+        const k = Math.min(1, (now - o.shown) / 350);
+        ctx.translate(mid, y);
+        ctx.scale(1 + Math.sin(k * Math.PI) * 0.25, 1 - Math.sin(k * Math.PI) * 0.2);
+        this.paintDie(ctx, r.value, 42);
+      }
+      ctx.restore();
+      if (now < r.placeAt) return;
+      // The label pops up under the die, in the player's color.
+      const k = Math.min(1, (now - r.placeAt) / 260);
+      const pop = k < 0.7 ? (k / 0.7) * 1.15 : 1.15 - ((k - 0.7) / 0.3) * 0.15;
+      const tw = widths[i] - 8;
+      ctx.save();
+      ctx.translate(mid, y + 37);
+      ctx.scale(pop, pop);
+      ctx.fillStyle = PLAYER_COLORS[G.players[r.pid].color];
+      ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-tw / 2, -12, tw, 24, 12);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(labels[i], 0, 1);
+      ctx.restore();
+    });
+    ctx.restore();
+  }
+
   private drawDie(ctx: CanvasRenderingContext2D, now: number) {
+    this.drawOrderDice(ctx, now);
     this.drawTeamDice(ctx, now);
     this.drawSavedDie(ctx, now);
     const d = this.die;
@@ -4797,4 +4893,9 @@ function drawSquare(ctx: CanvasRenderingContext2D, G: GameState, sq: Square) {
     tileShape(ctx, L, c.x, c.y, TILE / 2 - 1, 11);
     ctx.stroke();
   }
+}
+
+/** 1 → "1st", 2 → "2nd"... (places in the roll for turn order). */
+function ordinal(n: number) {
+  return `${n}${n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'}`;
 }

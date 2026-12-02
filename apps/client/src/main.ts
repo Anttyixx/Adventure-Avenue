@@ -15,7 +15,7 @@ import {
 import { sound } from './audio';
 import { boardForPlay, getBoard } from './boardstore';
 import { HotSeat } from './host';
-import { fadeSetupScreen } from './game-opening';
+import { irisToGame } from './game-opening';
 import { checkForUpdate } from './update';
 import { installCoins } from './coins';
 import { keepViewportFull } from './viewport';
@@ -32,6 +32,7 @@ import { IS_DEV_BUILD } from './build';
 import type { EditorOptions } from './ui/editor';
 import { openCollection } from './ui/collection';
 import { mainMenu, type MenuOptions } from './ui/menu';
+import { enterScreen, swapScreen } from './ui/screen-swap';
 import { guestSetup, randomName, setupScreen } from './ui/start';
 import { loadProfile } from './profile';
 import './style.css';
@@ -43,8 +44,10 @@ function showStart(opts: MenuOptions = {}) {
     app,
     {
       onPlay(mode) {
-        close();
-        showSetup(mode);
+        swapScreen(app, () => {
+          close();
+          showSetup(mode);
+        });
       },
       onJoin(code, name) {
         close();
@@ -60,13 +63,16 @@ function showStart(opts: MenuOptions = {}) {
         void joinGame(g.code, g.name);
       },
       onCollection() {
-        close();
-        showCollection();
+        swapScreen(app, () => {
+          close();
+          showCollection();
+        });
       },
     },
     undefined,
     opts,
   );
+  enterScreen(app);
 }
 
 /**
@@ -82,14 +88,17 @@ function showSetup(mode: GameMode) {
       onStart(opts, online) {
         const departing = app.querySelector<HTMLElement>('.setup');
         close();
+        // The circle wipe starts first, so the new game waits for it to open.
+        irisToGame(departing);
         const G = newGame({ ...opts, ...(opts.board ? { board: boardForPlay(opts.board) } : {}) });
         if (online && room) startHosted(room, G);
         else play(G, showStart, true, true, opts.board);
-        fadeSetupScreen(app, departing);
       },
       onBack() {
-        close();
-        showStart();
+        swapScreen(app, () => {
+          close();
+          showStart();
+        });
       },
     },
     async () => {
@@ -105,6 +114,7 @@ function showSetup(mode: GameMode) {
     },
     mode,
   );
+  enterScreen(app);
 }
 
 /**
@@ -241,8 +251,9 @@ async function joinGame(code: string, name: string) {
       if (!room) return;
       const departing = app.querySelector<HTMLElement>('.setup');
       closeView();
+      if (s.opening) irisToGame(departing);
+      else departing?.remove();
       playGuest(room, s);
-      if (s.opening) fadeSetupScreen(app, departing);
     },
     closed: (reason) => {
       closeView();
@@ -357,8 +368,10 @@ function play(
 function showCollection() {
   const close = openCollection(app, {
     onBack() {
-      close();
-      showStart();
+      swapScreen(app, () => {
+        close();
+        showStart();
+      });
     },
     onView(board) {
       close();
@@ -369,6 +382,7 @@ function showCollection() {
       showEditor(null, showCollection);
     },
   });
+  enterScreen(app);
 }
 
 /**

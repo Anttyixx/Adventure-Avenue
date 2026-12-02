@@ -45,6 +45,7 @@ import { CHARACTERS, shuffledCharacters } from '../sprites';
 import { clear, fmt, h } from './dom';
 import { shortName } from '../names';
 import { VentureView } from './games';
+import { irisToGame } from '../game-opening';
 import { HotSeat } from '../host';
 import { luckyReels, memoryBlocks, coinDerby, luckyWheel, treasureSplit } from '@aa/engine';
 import { Hud, LOG_STYLE_KEY, logStyle } from './hud';
@@ -115,7 +116,7 @@ const rnd = (n: number) => Math.floor(Math.random() * n);
  * Controls for UI elements that were just added or changed: they shake once and glow so they
  * are easy to find. Update this list with each change.
  */
-const RECENT = new Set(['Game setup', 'Teams setup', 'Joined teams game (locked setup)']);
+const RECENT = new Set(['Game opening', 'Game opening (from setup)', 'Mode picker (after Play)']);
 
 /**
  * Which board the lab plays on: Town with portal links (square, the default) or Twin Lakes (hex),
@@ -1801,10 +1802,15 @@ export async function openLab(app: HTMLElement, section?: string) {
      * player is the only person, `setup` puts them in place, then their turn starts and they roll.
      * `die` fixes the roll (by choosing the random seed that gives it).
      */
-    row(
-      s,
-      btn('Game opening', async () => {
+    // A fresh match: players jump out of the bank, roll for turn order, then the cards arrive.
+    // "From setup" adds the circle wipe from game setup (a stand-in screen) before it.
+    const opening = async (fromSetup: boolean) => {
+      {
         const beforeMusic = sound.currentTrack;
+        if (fromSetup)
+          irisToGame(
+            document.body.appendChild(h('div', { class: 'lab-setup-standin' }, h('h2', null, 'Game setup'))),
+          );
         const sample = newGame({
           rules: 'standard',
           target: 5000,
@@ -1824,7 +1830,12 @@ export async function openLab(app: HTMLElement, section?: string) {
           mount.remove();
           sound.music(beforeMusic);
         }
-      }),
+      }
+    };
+    row(
+      s,
+      btn('Game opening', () => opening(false)),
+      btn('Game opening (from setup)', () => opening(true)),
     );
     row(
       s,

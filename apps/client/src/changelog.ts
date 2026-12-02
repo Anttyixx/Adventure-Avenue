@@ -35,6 +35,24 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-02-openings',
+    date: 'Dec 2, 2026',
+    title: 'A grand start to every game',
+    features: [
+      {
+        tag: 'new',
+        title: 'Roll for turn order',
+        text: 'A new game now opens with a circle wipe onto the bank. Everyone jumps out, rolls a die to see who goes first, and the player cards slide in one by one in turn order.',
+      },
+      {
+        tag: 'better',
+        title: 'Smoother menus',
+        text: "Moving between the main menu, game setup and the board collection, the buttons shrink away and the next screen's pop up.",
+      },
+    ],
+    extras: ['Tidier New game pop-up after Play'],
+  },
+  {
     id: '2026-11-30-seat-bar',
     date: 'Nov 30, 2026',
     title: 'A new players bar in game setup',

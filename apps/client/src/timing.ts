@@ -11,6 +11,28 @@ export const TIMING = {
   openingSettle: 180,
   openingHud: 520,
   openingHudStagger: 90,
+  /**
+   * Setup to game: a black screen closes in to a circle in the middle (`irisClose`), stays shut
+   * a moment (`irisHold`) and opens again on the board (`irisOpen`).
+   */
+  irisClose: 600,
+  irisHold: 220,
+  irisOpen: 650,
+  /**
+   * Rolling for turn order after everyone jumps out of the bank: the dice tumble, each result is
+   * shown and its place (1st, 2nd...) pops up, then a pause to read them.
+   */
+  orderRoll: 1000,
+  orderPlace: 260,
+  orderRead: 900,
+  /** The player cards then arrive one by one as a list (and fold into a stack after a moment). */
+  orderCard: 420,
+  orderCardStagger: 140,
+  orderCardsRead: 650,
+  /** Moving between menu screens: the old screen's parts shrink away, then the new ones pop up. */
+  screenOut: 180,
+  screenIn: 380,
+  screenStagger: 40,
   /** A tile located from the game log stays highlighted for this long. */
   logFocus: 3000,
   /** Walking one square. */
