@@ -116,7 +116,7 @@ const rnd = (n: number) => Math.floor(Math.random() * n);
  * Controls for UI elements that were just added or changed: they shake once and glow so they
  * are easy to find. Update this list with each change.
  */
-const RECENT = new Set(['Team roll (dice over heads)']);
+const RECENT = new Set(['Team cards (teams mode)', "Teammate's turn (team cards)"]);
 
 /**
  * Which board the lab plays on: Town with portal links (square, the default) or Twin Lakes (hex),
@@ -685,6 +685,37 @@ export async function openLab(app: HTMLElement, section?: string) {
           p.ch = CHARACTERS[(i + G.players.length) % CHARACTERS.length].id;
         }
         refresh();
+      }),
+    );
+    // Teams mode: one card per team, the teammate taking their turn big, the other small.
+    let solo: { color: number; team?: number }[] | null = null;
+    row(
+      s,
+      btn('Team cards (teams mode)', () => {
+        if (solo) {
+          // Back to everyone for themselves.
+          G.players.forEach((p, i) => Object.assign(p, solo![i]));
+          G.mode = 'normal';
+          solo = null;
+        } else {
+          solo = G.players.map((p) => ({ color: p.color, team: p.team }));
+          // Teammates side by side in turn order: 1st & 2nd, 3rd & 4th, then a solo player.
+          G.mode = 'teams';
+          G.order.forEach((id, i) => {
+            const p = G.players[id];
+            p.team = Math.floor(i / 2);
+            p.color = G.players[G.order[i - (i % 2)]].color;
+          });
+        }
+        refresh();
+        hud.tick(solo ? 'Teams mode: a card per team.' : 'Back to a card per player.');
+      }),
+      btn("Teammate's turn (team cards)", () => {
+        const p = G.players[hud.activePid];
+        const mate =
+          p && G.mode === 'teams' ? G.players.find((q) => q.id !== p.id && q.team === p.team) : undefined;
+        if (!mate) return hud.tick('Turn on Team cards first (and pick a player on a team of two).');
+        setActive(mate.id);
       }),
     );
     row(

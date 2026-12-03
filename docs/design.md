@@ -842,6 +842,14 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
   `--tc` over a 22% tint, bold 11px white text. On team cards in game setup it is the team's name
   ("Red team"; for the host a button, 2px border, brightens on hover, presses in, that recolors
   the team). On player cards it is the first item of the tags row and says "with Milo" or "Solo".
+- **Team cards** (player cards in teams mode, `Hud.cardKey` / `teamSide`, `.pcard.team-card`): one
+  per team, built like a player card. The left side (`.pc-side.team`) holds both characters
+  bottom-aligned in turn order, 3px overlapping: the featured teammate at the card's character size
+  (`--bw` x `--bh`), the other (`.small`) at 65% with 80% opacity and a little less color. Those two
+  images stay in place while the rest of the card is redrawn, so swapping who is featured
+  transitions their width and height (450ms, a springy overshoot) and one grows as the other
+  shrinks; reduced motion swaps them at once. Details (name, level, suits, cash) follow the
+  featured teammate; goal bar, rank and net worth are the team's.
 - **New game pop-up** (`pickMode` in `ui/menu.ts`, `.mode-pick`): opened by Play on the main
   menu, a pop-up (Cancel in its head) holding a two-column card grid (`.mode-cards`), built like
   the card grid pop-up (5.9): each card has an 86px grass picture of characters on discs in player

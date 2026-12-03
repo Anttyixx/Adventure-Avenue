@@ -1354,8 +1354,18 @@ pop-up offers characters only (the team sets the color). The game needs at least
 everyone on one team, setup says "Teams needs at least 2 teams: tap a player's character, then a
 slot in another team".
 Joined players see the mode (locked) along with everyone's team. In the game, **teammates share their team's color** everywhere (player cards,
-name plates, owned squares), and each player card shows a chip in that color with "with Milo"
-(their teammate) or "Solo".
+name plates, owned squares).
+
+**Team cards.** The player cards (bottom right) are **one card per team**, in the place of the
+team's first player in turn order (a solo player keeps a card of their own, with a "Solo" chip).
+A team card shows both teammates' characters side by side: the teammate taking their turn is full
+size and the other is smaller and a little faded; after the team's turn, the one who went last
+stays big until their teammate's turn. When the turn passes from one teammate to the other, one
+character grows as the other shrinks (a short springy motion). The rest of the card is about the
+big teammate: their level, name, Boon or Boom, suits, tags and cash, with a chip in the team
+color naming the other ("with Milo"). The goal bar, the net worth and its place (1st, 2nd...)
+are the **team's** (both teammates added up; teams rank against each other). Tapping the card
+opens the big teammate's page; in a stack, the active team's card is in front.
 
 **Goal.** The goal picked in setup ("Goal per Player") is each player's share: the **team goal**
 is `K.teamGoal` (1.8) times it, rounded to 100G (10,000G picked: an 18,000G team goal), and setup
@@ -1364,7 +1374,7 @@ gets no help: they must reach the whole team goal alone). A team's net worth is 
 added up. When it reaches the team goal, either teammate wins for the team by getting to the bank
 (passing or landing). The
 info chip reads "Team goal", the player cards' bars and "Can win!" glow follow the team's net
-worth (each card still shows the player's own cash and net worth), and the "back to the bank"
+worth (team cards show the team's net worth and the featured teammate's cash), and the "back to the bank"
 banner names the team ("Rosa & Milo have 18,000G! Back to the bank to win!"). Round limit: the
 team with the most net worth wins. A bankrupt player's team loses (the richest of the other teams
 wins).

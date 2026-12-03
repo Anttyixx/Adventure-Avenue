@@ -479,14 +479,15 @@ export class Hud {
   worthOf: (p: Player) => number = (p) => netWorth(this.G, p);
   /** Extra space covered on the left (e.g. the UI Lab panel). */
   leftInset = 0;
-  private shown = new Map<number, { nw: number; cash: number }>();
+  /** What each card last showed (by card: see `cardKey`), and whose cash it was. */
+  private shown = new Map<number, { nw: number; cash: number; pid: number }>();
   private ranks = new Map<number, number>();
   /** Money popups currently floating beside each card (to stack them). */
   private pops = new Map<number, number>();
   private cardEls = new Map<number, HTMLElement>();
   /** What each card last showed, to skip rebuilding cards that did not change. */
   /** Each card's goal bar, suits and rank when last drawn, so changes can animate. */
-  private cardMemo = new Map<number, { pct: number; suits: boolean[]; rank?: number }>();
+  private cardMemo = new Map<number, { pct: number; suits: boolean[]; rank?: number; pid: number }>();
   private cardSigs = new Map<number, string>();
   private promptResolve: ((v: any) => void) | null = null;
   private mainButton: HTMLButtonElement | null = null;
@@ -981,32 +982,44 @@ export class Hud {
     const ids = G.order.slice();
     const mine = ids.indexOf(this.myPid);
     if (mine >= 0) ids.push(...ids.splice(0, mine + 1));
-    const order = ids.map((id) => G.players[id]);
-    // Ranking by net worth (ties share a place).
-    const ranked = ranking(G).sort((a, b) => this.worthOf(b) - this.worthOf(a));
+    // Teams mode: one card per team (see cardKey).
+    const keys = this.cardIds(ids);
+    // Ranking by net worth (ties share a place); teams by the team's net worth.
+    const ranked = this.cardIds(ranking(G).map((p) => p.id)).sort(
+      (a, b) => this.cardWorth(b) - this.cardWorth(a),
+    );
     this.ranks = new Map();
-    ranked.forEach((p, i) => {
+    ranked.forEach((key, i) => {
       const prev = ranked[i - 1];
-      const same = prev && this.worthOf(prev) === this.worthOf(p);
-      this.ranks.set(p.id, same ? this.ranks.get(prev.id)! : i + 1);
+      const same = prev != null && this.cardWorth(prev) === this.cardWorth(key);
+      this.ranks.set(key, same ? this.ranks.get(prev)! : i + 1);
     });
-    for (const p of order) {
-      let el = this.cardEls.get(p.id);
+    // Cards no longer needed (only when the game changes mode, as in the UI Lab).
+    for (const [key, el] of this.cardEls)
+      if (!keys.includes(key) && G.order.includes(key)) {
+        el.remove();
+        this.cardEls.delete(key);
+        this.cardSigs.delete(key);
+        this.teamSides.delete(key);
+      }
+    for (const key of keys) {
+      let el = this.cardEls.get(key);
       if (!el) {
-        const pid = p.id;
+        // The player the card is about now (on a team card, the teammate it features).
+        const pid = () => this.featured.get(key) ?? key;
         el = h('div', { class: 'pcard', role: 'button', tabindex: '0' });
         // Pointing at a card picks the player out on the board: their character grows and shows
         // which ways they can go.
         el.addEventListener('pointerenter', (e) => {
-          if (!this.locked && e.pointerType === 'mouse') this.board.cardHoverPid = pid;
+          if (!this.locked && e.pointerType === 'mouse') this.board.cardHoverPid = pid();
         });
         el.addEventListener('pointerleave', () => {
-          if (this.board.cardHoverPid === pid) this.board.cardHoverPid = -1;
+          if (this.board.cardHoverPid === pid()) this.board.cardHoverPid = -1;
         });
         // A folded stack opens into a list first (the click goes on to this.cards); once open,
         // a card opens that player's info.
         el.onclick = () => {
-          if (!this.locked && !this.stacked) this.toggleInfo(this.infoPage === pid ? null : pid);
+          if (!this.locked && !this.stacked) this.toggleInfo(this.infoPage === pid() ? null : pid());
         };
         el.onkeydown = (e) => {
           if (this.locked) return;
@@ -1014,19 +1027,49 @@ export class Hud {
             e.preventDefault();
             e.stopPropagation();
             if (this.stacked) this.openStack('tap');
-            else this.toggleInfo(this.infoPage === pid ? null : pid);
+            else this.toggleInfo(this.infoPage === pid() ? null : pid());
           }
         };
-        this.cardEls.set(p.id, el);
+        this.cardEls.set(key, el);
         this.cards.append(el);
       }
-      this.fillCard(el, p);
+      this.fillCard(el, key);
     }
     if (this.popPending) {
       this.popPending = false;
       this.glide(() => this.stackCards());
     } else this.stackCards();
   }
+
+  /**
+   * Teams mode: the player cards are one per team, each known by the teammate first in turn
+   * order (`G.order`); everyone else (and every player in a normal game) has their own.
+   */
+  private cardKey(pid: number): number {
+    const G = this.G;
+    const p = G.players[pid];
+    if (!p || G.mode !== 'teams' || p.team == null) return pid;
+    return G.order.find((id) => G.players[id].team === p.team) ?? pid;
+  }
+  /** The cards for players `ids`, in that order (a team's card where its first player is). */
+  private cardIds(ids: number[]): number[] {
+    return [...new Set(ids.map((id) => this.cardKey(id)))];
+  }
+  /** The players on card `key`, in turn order (two for a team card). */
+  private cardMembers(key: number): number[] {
+    return this.G.order.filter((id) => this.cardKey(id) === key);
+  }
+  /** The net worth a card shows and ranks by: a team card, both teammates' added up. */
+  private cardWorth(key: number): number {
+    return this.cardMembers(key).reduce((t, id) => t + this.worthOf(this.G.players[id]), 0);
+  }
+  /**
+   * Team cards: the teammate each features (drawn big, with their name, level, suits and cash):
+   * whoever on the team is taking their turn, else whoever did last.
+   */
+  private featured = new Map<number, number>();
+  /** Team cards: the two characters, kept while the card's details are redrawn so they can grow and shrink smoothly. */
+  private teamSides = new Map<number, { side: HTMLElement; imgs: Map<number, HTMLImageElement> }>();
 
   /** Fold the player cards into a stack (only the active player's card in front) or spread them out. */
   setCardsCollapsed(on: boolean) {
@@ -1068,10 +1111,11 @@ export class Hud {
    * the old front card drops out and slides in at the back while the rest move up one.
    */
   private stackCards(cycle = true) {
-    const ids = this.G.order;
+    const ids = this.cardIds(this.G.order);
     const n = ids.length;
-    const front = ids.includes(this.activePid)
-      ? this.activePid
+    const activeKey = this.cardKey(this.activePid);
+    const front = ids.includes(activeKey)
+      ? activeKey
       : ids.includes(this.stackFront)
         ? this.stackFront
         : ids[0];
@@ -1274,13 +1318,24 @@ export class Hud {
     });
   }
 
-  private fillCard(el: HTMLElement, p: Player) {
+  private fillCard(el: HTMLElement, key: number) {
     const G = this.G;
-    const nw = this.worthOf(p);
-    const prev = this.shown.get(p.id) ?? { nw, cash: p.cash };
+    // A team card features one teammate (see `featured`); its net worth is the team's.
+    const members = this.cardMembers(key);
+    const team = members.length > 1;
+    let pid = members.includes(this.activePid) && !G.over ? this.activePid : (this.featured.get(key) ?? key);
+    if (!members.includes(pid)) pid = members[0] ?? key;
+    this.featured.set(key, pid);
+    const p = G.players[pid];
+    const nw = team ? this.cardWorth(key) : this.worthOf(p);
+    // Another teammate featured since it was last drawn: their cash is new, not a change.
+    const was = this.shown.get(key);
+    const prev = was && was.pid === pid ? was : { nw: was?.nw ?? nw, cash: p.cash, pid };
     const color = PLAYER_COLORS[p.color];
     el.style.setProperty('--pc', color);
-    el.classList.toggle('active', p.id === this.activePid && !G.over);
+    el.classList.toggle('active', members.includes(this.activePid) && !G.over);
+    el.classList.toggle('team-card', team);
+    if (team) this.teamSide(el, key, members, pid);
     el.classList.toggle('bankrupt', p.bankrupt);
     const tags: string[] = [];
     if (p.boost > 1) tags.push('Fees +30%');
@@ -1289,12 +1344,14 @@ export class Hud {
     if (this.autoPids.has(p.id) && !p.bankrupt) tags.push('Auto play');
     // Teams: progress and "can win" go by the team's net worth (both teammates added up).
     const mate = teammate(G, p);
-    const goal = mate ? nw + this.worthOf(mate) : nw;
+    const goal = mate && !team ? nw + this.worthOf(mate) : nw;
     // Reached the target: net worth and portrait pulse and glow (they win at the bank).
     const canWin = !p.bankrupt && goal >= G.target && !G.over;
     el.classList.toggle('can-win', canWin);
-    el.title = canWin ? `${p.name} can win! Get to the bank.` : '';
-    const rank = this.ranks.get(p.id);
+    el.title = canWin
+      ? `${team && mate ? `${p.name} & ${mate.name}` : p.name} can win! Get to the bank.`
+      : '';
+    const rank = this.ranks.get(key);
     // Only rebuild the card when something on it changed: rebuilding restarts its animations
     // (the hopping suits) and reloads its images, which makes the card twitch.
     const sig = JSON.stringify([
@@ -1310,24 +1367,27 @@ export class Hud {
       nw,
       goal,
       p.cash,
+      members,
     ]);
-    if (this.cardSigs.get(p.id) === sig) return;
+    if (this.cardSigs.get(key) === sig) return;
     // Stack: when the cash or net worth of a card behind the front one changes (on someone
     // else's turn), it rises out of the stack for a moment so the change can be seen. A card that
     // only just rose starts its count-up and money chip once it has arrived.
-    const moneyMoved = this.shown.has(p.id) && (prev.cash !== p.cash || prev.nw !== nw);
+    const moneyMoved = this.shown.has(key) && (prev.cash !== p.cash || prev.nw !== nw);
     // Never the active player's card (it is, or is about to be, in front; the stack's front only
     // moves to them once every card is filled in).
     const rising =
       moneyMoved &&
       this.cardsMode === 'smart' &&
       this.stacked &&
-      p.id !== this.stackFront &&
-      p.id !== this.activePid
-        ? this.popCard(p.id)
+      key !== this.stackFront &&
+      key !== this.cardKey(this.activePid)
+        ? this.popCard(key)
         : false;
-    this.cardSigs.set(p.id, sig);
-    clear(el);
+    this.cardSigs.set(key, sig);
+    // A team card keeps its characters (they grow and shrink in place); the rest is redrawn.
+    const keep = team ? this.teamSides.get(key)?.side : undefined;
+    for (const c of [...el.children]) if (c !== keep) c.remove();
     const nwEl = h('span', { class: 'nw' }, plain(prev.nw));
     const cashEl = h('span', { class: 'cash' }, plain(prev.cash));
     const extras = [
@@ -1336,7 +1396,8 @@ export class Hud {
     ];
     const pct = Math.max(0, Math.min(100, (goal / G.target) * 100));
     el.append(
-      h('div', { class: 'pc-side' }, h('img', { class: 'portrait body', src: bodyURL(p.ch), alt: '' })),
+      keep ??
+        h('div', { class: 'pc-side' }, h('img', { class: 'portrait body', src: bodyURL(p.ch), alt: '' })),
       h(
         'div',
         { class: 'pc-main' },
@@ -1388,13 +1449,13 @@ export class Hud {
           // A coin in front of the cash, the player's place in front of their net worth.
           h(
             'span',
-            { class: 'm-cash', title: 'Cash' },
+            { class: 'm-cash', title: team ? `${p.name}'s cash` : 'Cash' },
             h('span', { class: 'gc', 'aria-hidden': 'true' }),
             cashEl,
           ),
           h(
             'span',
-            { class: 'm-nw', title: 'Net worth' },
+            { class: 'm-nw', title: team ? 'Team net worth' : 'Net worth' },
             rank && !p.bankrupt
               ? h('span', { class: `rank r${rank}`, title: `Rank ${rank}` }, ordinal(rank))
               : null,
@@ -1404,12 +1465,12 @@ export class Hud {
       ),
     );
     const delta = p.cash - prev.cash;
-    const known = this.shown.has(p.id);
+    const known = this.shown.has(key);
     // What changed since the card was last drawn, for its little motions: the goal bar glides
     // from where it was (with a light sweep), newly collected suits pop, a changed rank bumps and
     // the cash flashes green or red as it counts.
-    const memo = this.cardMemo.get(p.id);
-    this.cardMemo.set(p.id, { pct, suits: [...p.suits], rank });
+    const memo = this.cardMemo.get(key);
+    this.cardMemo.set(key, { pct, suits: [...p.suits], rank, pid });
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (memo && !still) {
       const fill = el.querySelector<HTMLElement>('.bar-fill');
@@ -1426,19 +1487,55 @@ export class Hud {
           );
       }
       const suitImgs = el.querySelectorAll<HTMLElement>('.suits > img');
-      p.suits.forEach((got, i) => got && !memo.suits[i] && suitImgs[i]?.classList.add('got'));
+      if (memo.pid === pid)
+        p.suits.forEach((got, i) => got && !memo.suits[i] && suitImgs[i]?.classList.add('got'));
       if (memo.rank != null && rank != null && memo.rank !== rank)
         el.querySelector('.rank')?.classList.add('bump');
       if (delta && known) cashEl.classList.add(delta > 0 ? 'flash-up' : 'flash-down');
     }
     const animate = () => {
-      if (delta && known && el.isConnected) this.moneyPop(el, p.id, delta);
+      if (delta && known && el.isConnected) this.moneyPop(el, key, delta);
       countUp(nwEl, prev.nw, nw, plain);
       countUp(cashEl, prev.cash, p.cash, plain);
     };
     if (rising) setTimeout(animate, T.cardStack);
     else animate();
-    this.shown.set(p.id, { nw, cash: p.cash });
+    this.shown.set(key, { nw, cash: p.cash, pid });
+  }
+
+  /**
+   * A team card's characters, side by side in turn order: the featured teammate (`pid`) big, the
+   * other small. They stay on the card between redraws, so when the featured teammate changes
+   * one grows as the other shrinks (a CSS transition).
+   */
+  private teamSide(el: HTMLElement, key: number, members: number[], pid: number) {
+    let t = this.teamSides.get(key);
+    const ids = [...(t?.imgs.keys() ?? [])];
+    if (!t || ids.join() !== members.join() || !el.contains(t.side)) {
+      t?.side.remove();
+      const imgs = new Map(
+        members.map((id) => [
+          id,
+          h('img', {
+            class: 'portrait body',
+            src: bodyURL(this.G.players[id].ch),
+            alt: '',
+          }) as HTMLImageElement,
+        ]),
+      );
+      t = { side: h('div', { class: 'pc-side team' }, ...imgs.values()), imgs };
+      this.teamSides.set(key, t);
+      // Sized before it is shown, so a new card doesn't play the swap.
+      for (const [id, img] of imgs) img.classList.toggle('small', id !== pid);
+      el.prepend(t.side);
+    }
+    for (const [id, img] of t.imgs) {
+      const q = this.G.players[id];
+      const src = bodyURL(q.ch);
+      if (img.getAttribute('src') !== src) img.src = src;
+      img.classList.toggle('small', id !== pid);
+      img.title = q.name;
+    }
   }
 
   // ------------------------------------------------------------ info pop-up

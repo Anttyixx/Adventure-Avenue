@@ -37,8 +37,13 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     id: '2026-12-03-team-dice',
     date: 'Dec 3, 2026',
-    title: 'Teams mode touch-ups',
+    title: 'Team cards',
     features: [
+      {
+        tag: 'new',
+        title: 'One card per team',
+        text: "In teams mode each team now shares one player card, with both teammates on it. Whoever is taking their turn stands big and their teammate small, and they smoothly swap sizes when the turn passes between them. The card shows the team's net worth and place.",
+      },
       {
         tag: 'fix',
         title: 'Team dice keep apart',

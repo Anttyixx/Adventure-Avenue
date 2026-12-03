@@ -998,13 +998,48 @@ input[type='range'] {
   height: 62px;
   margin: -8px -2px;
 }
-/* The whole character, standing: as tall as the card allows, as wide as it needs. */
+/* The whole character, standing: as tall as the card allows, as wide as it needs. Its size is
+   --bw x --bh (smaller on short screens), which a team card's small teammate scales down. */
+.pcard {
+  --bw: 34px;
+  --bh: 52px;
+}
 .pcard .portrait.body {
-  width: 34px;
-  height: 52px;
+  width: var(--bw);
+  height: var(--bh);
   margin: -4px 2px;
   object-fit: contain;
   object-position: center bottom;
+}
+/* Teams mode: one card per team, both teammates standing side by side. The one taking (or who
+   last took) their turn is full size; the other is smaller and a little faded. When the turn
+   passes between them, one grows as the other shrinks. */
+.pc-side.team {
+  display: flex;
+  align-items: flex-end;
+  align-self: center;
+}
+.pc-side.team .portrait.body {
+  margin-inline: 0;
+  transition:
+    width 0.45s cubic-bezier(0.34, 1.4, 0.64, 1),
+    height 0.45s cubic-bezier(0.34, 1.4, 0.64, 1),
+    opacity 0.45s,
+    filter 0.45s;
+}
+.pc-side.team .portrait.body + .portrait.body {
+  margin-left: -3px;
+}
+.pc-side.team .portrait.body.small {
+  width: calc(var(--bw) * 0.65);
+  height: calc(var(--bh) * 0.65);
+  opacity: 0.8;
+  filter: saturate(0.8);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pc-side.team .portrait.body {
+    transition: none;
+  }
 }
 .rank {
   flex: none;
@@ -5592,9 +5627,11 @@ input[type='range'] {
     height: 38px;
     margin: -5px -2px;
   }
+  .pcard {
+    --bw: 24px;
+    --bh: 38px;
+  }
   .pcard .portrait.body {
-    width: 24px;
-    height: 38px;
     margin: -3px 1px;
   }
   .suits img {
@@ -5720,9 +5757,9 @@ input[type='range'] {
     height: 2px;
     margin: 0;
   }
-  .pcard .portrait.body {
-    width: 22px;
-    height: 32px;
+  .pcard {
+    --bw: 22px;
+    --bh: 32px;
   }
   .money .nw,
   .money .cash {

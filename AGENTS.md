@@ -135,6 +135,9 @@ Requests refer to parts of the game by these names:
   a player up and a slot to move or swap them, joined players tap a slot on another team (full
   teams refuse them, with `barChip`), so teams never pass two players. Online, guests send `{ t: 'team' }` and the host settles every
   seat's `LobbySeat.team`. The tray is `ui/teamdice.ts`, the dice over heads `BoardView.teamDice`.
+  Player cards are one per team (`Hud.cardKey`: the team's first player in `G.order`); the card
+  features its active (or last active) teammate big and the other small (`Hud.featured`,
+  `teamSide`), with the team's net worth and rank.
   The `teams` branch is the test branch for it (deploys to `/teams/`).
 - **Motel:** `Player.motelMoves` is optional saved movement added once to the next real roll; `roll.bonus` keeps the die face separate from the movement total. Check-in ends movement directly, bypassing normal landing investment/buyout.
 - **District drawing:** Draw places unassigned properties. Its Buildings → Districts mode paints existing properties with an action-bar color; all twelve colors stay available. `assignPropertyDistrict` removes the oldest member from a full district and assigns the new tile. Persist optional `BoardSquareDef.districtOrder` across editor saves/exports/moves. Unassigned properties block play.
