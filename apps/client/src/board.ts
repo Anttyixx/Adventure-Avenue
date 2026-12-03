@@ -121,6 +121,10 @@ export interface Insets {
 const ZOOM_BLEND = ZOOM_MAX_OUT / 3;
 const ZOOM_BLEND_END = (ZOOM_MAX_OUT * 2) / 3;
 
+/** Teams mode: the least distance (screen pixels) between two dice over teammates' heads, a
+ * tumbling die's width (44px, wider while it tilts and squashes) plus a little room. */
+const TEAM_DIE_GAP = 64;
+
 export class BoardView {
   /** Center of a square on this board. */
   center(sq: { x: number; y: number }) {
@@ -2865,8 +2869,9 @@ export class BoardView {
 
   /** Teams mode: the dice over (and beside) each teammate's head; see `teamDice`. */
   private drawTeamDice(ctx: CanvasRenderingContext2D, now: number) {
-    // Where each die sits: right of its holder's head. Teammates sharing a square would stack
-    // their dice, so close dice spread apart side by side.
+    // Where each die sits: right of its holder's head. Teammates standing close together (or on
+    // the same square) would overlap their dice, so dice closer than a tumbling die's width spread
+    // apart side by side, each away from the other.
     const heads = new Map<number, { x: number; y: number }>();
     for (const pid of this.teamDice.keys()) {
       if (!this.tokens.has(pid)) continue;
@@ -2874,10 +2879,17 @@ export class BoardView {
       heads.set(pid, this.worldToScreen(at.x + 30, at.y - 52));
     }
     const spots = [...heads.values()];
-    if (spots.length === 2 && Math.hypot(spots[0].x - spots[1].x, spots[0].y - spots[1].y) < 48) {
-      spots[0].x -= 24;
-      spots[1].x += 24;
-    }
+    for (let i = 0; i < spots.length; i++)
+      for (let j = i + 1; j < spots.length; j++) {
+        const a = spots[i];
+        const b = spots[j];
+        const dx = b.x - a.x;
+        if (Math.abs(dx) >= TEAM_DIE_GAP || Math.abs(b.y - a.y) >= TEAM_DIE_GAP + 30) continue;
+        const push = (TEAM_DIE_GAP - Math.abs(dx)) / 2;
+        const dir = dx < 0 ? -1 : 1;
+        a.x -= push * dir;
+        b.x += push * dir;
+      }
     // A held die beside the player now moving, whose own die counts down right of their head:
     // it moves left of its holder's head instead.
     if (this.die && this.activePid >= 0 && this.tokens.has(this.activePid)) {

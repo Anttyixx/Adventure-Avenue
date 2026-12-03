@@ -35,6 +35,19 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-03-team-dice',
+    date: 'Dec 3, 2026',
+    title: 'Teams mode touch-ups',
+    features: [
+      {
+        tag: 'fix',
+        title: 'Team dice keep apart',
+        text: 'When teammates stand close together, the two dice over their heads now always keep a little space between them instead of overlapping.',
+      },
+    ],
+    extras: [],
+  },
+  {
     id: '2026-12-02-openings',
     date: 'Dec 2, 2026',
     title: 'A grand start to every game',

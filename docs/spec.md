@@ -1385,7 +1385,8 @@ the picker rolled. Tapping (or hovering) a die lights the board: where the picke
 glows with pins in their color, where the teammate could stop glows (without pins) in theirs, and the
 camera frames both teammates and every square either could reach. Tapping the selected die again
 or **Go** confirms. A die that changes hands arcs over to its new holder's head; each teammate's
-die then sits right of their head (dice spread apart when teammates share a square). Each
+die then sits right of their head (when teammates stand close together or share a square, their dice spread apart side by side,
+each away from the other, so they never overlap, even while tumbling). Each
 teammate moves with their die on their own turn: it becomes the steps-left counter with no new
 tumble ("Rosa moves 6."), and saved motel spaces are still added to it. Roll-on squares and
 "roll again" cards roll a new die for just that player. A die handed out but not yet used is
