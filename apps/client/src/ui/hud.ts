@@ -34,6 +34,7 @@ import {
   squareName,
   mateLabel,
   teamChip,
+  teamColorName,
 } from '../names';
 import { boonIconURL, suitIconURL, wildIconURL } from '../icons';
 import { bodyURL, portraitURL } from '../sprites';
@@ -1368,6 +1369,7 @@ export class Hud {
       goal,
       p.cash,
       members,
+      members.map((id) => G.players[id].name),
     ]);
     if (this.cardSigs.get(key) === sig) return;
     // Stack: when the cash or net worth of a card behind the front one changes (on someone
@@ -1390,8 +1392,23 @@ export class Hud {
     for (const c of [...el.children]) if (c !== keep) c.remove();
     const nwEl = h('span', { class: 'nw' }, plain(prev.nw));
     const cashEl = h('span', { class: 'cash' }, plain(prev.cash));
+    // A team card is named after its team ("Red Team"), with both teammates' names small under
+    // it, the featured one brighter; a solo player keeps their name and a "Solo" chip.
     const extras = [
-      ...(p.team != null ? [teamChip(p.color, mateLabel(G, p))] : []),
+      ...(team
+        ? [
+            h(
+              'span',
+              { class: 'pc-mates' },
+              ...members.flatMap((id, i) => [
+                i ? h('span', { class: 'amp' }, '&') : null,
+                h('span', { class: id === pid ? 'on' : '' }, G.players[id].name),
+              ]),
+            ),
+          ]
+        : p.team != null
+          ? [teamChip(p.color, mateLabel(G, p))]
+          : []),
       ...tags.map((t) => h('span', { class: 'tag' }, t)),
     ];
     const pct = Math.max(0, Math.min(100, (goal / G.target) * 100));
@@ -1405,7 +1422,13 @@ export class Hud {
           'div',
           { class: 'pc-row pc-top' },
           h('span', { class: 'lvl', title: `Level ${p.level}` }, `Lv ${p.level}`),
-          nameText(p.name, `pname ${p.name.length > 7 ? 'long' : ''}`),
+          // Short screens leave room only for the color ("Purple"), not "Purple Team".
+          ...(team
+            ? [
+                nameText(teamColorName(p.color), 'pname team-name long-name'),
+                nameText(teamColorName(p.color).replace(/ Team$/, ''), 'pname team-name short-name'),
+              ]
+            : [nameText(p.name, `pname ${p.name.length > 7 ? 'long' : ''}`)]),
           // An active Boon or Boom shows as its symbol, like on the board.
           p.boon > 0
             ? h('img', {

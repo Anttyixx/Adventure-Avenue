@@ -1361,9 +1361,10 @@ team's first player in turn order (a solo player keeps a card of their own, with
 A team card shows both teammates' characters side by side: the teammate taking their turn is full
 size and the other is smaller and a little faded; after the team's turn, the one who went last
 stays big until their teammate's turn. When the turn passes from one teammate to the other, one
-character grows as the other shrinks (a short springy motion). The rest of the card is about the
-big teammate: their level, name, Boon or Boom, suits, tags and cash, with a chip in the team
-color naming the other ("with Milo"). The goal bar, the net worth and its place (1st, 2nd...)
+character grows as the other shrinks (a short springy motion). The card is named after the team's
+color ("Red Team"; on phones and short screens just "Red"), with both teammates' names in small
+text under it ("Rosa & Milo"), the big teammate's name brighter and bold. The rest of the card is
+about the big teammate: their level, Boon or Boom, suits, tags and cash. The goal bar, the net worth and its place (1st, 2nd...)
 are the **team's** (both teammates added up; teams rank against each other). Tapping the card
 opens the big teammate's page; in a stack, the active team's card is in front.
 

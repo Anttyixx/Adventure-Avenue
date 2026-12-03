@@ -848,8 +848,11 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
   (`--bw` x `--bh`), the other (`.small`) at 65% with 80% opacity and a little less color. Those two
   images stay in place while the rest of the card is redrawn, so swapping who is featured
   transitions their width and height (450ms, a springy overshoot) and one grows as the other
-  shrinks; reduced motion swaps them at once. Details (name, level, suits, cash) follow the
-  featured teammate; goal bar, rank and net worth are the team's.
+  shrinks; reduced motion swaps them at once. The name is the team's (`teamColorName`, "Red Team";
+  under 760px wide or 500px tall just "Red", `.short-name`); under it, in place of the team chip,
+  `.pc-mates` lists both teammates in muted 11px 600 with "&" between, the featured one in
+  `--text` 800. Level, suits and cash follow the featured teammate; goal bar, rank and net worth
+  are the team's.
 - **New game pop-up** (`pickMode` in `ui/menu.ts`, `.mode-pick`): opened by Play on the main
   menu, a pop-up (Cancel in its head) holding a two-column card grid (`.mode-cards`), built like
   the card grid pop-up (5.9): each card has an 86px grass picture of characters on discs in player

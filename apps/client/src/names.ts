@@ -49,6 +49,14 @@ export function teamName(G: GameState, team: number): string {
     .join(' & ');
 }
 
+/** The name of each player color (PLAYER_COLORS), for team names. */
+const COLOR_NAMES = ['Red', 'Blue', 'Green', 'Purple', 'Orange', 'Pink'];
+
+/** Teams mode: a team's name from its color ("Red Team"). */
+export function teamColorName(color: number): string {
+  return `${COLOR_NAMES[color] ?? 'Mystery'} Team`;
+}
+
 /**
  * Teams mode: a small chip in a team's color (index into PLAYER_COLORS) with `label`. With
  * `onclick` it is a button (changing team in game setup).

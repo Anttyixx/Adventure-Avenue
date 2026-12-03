@@ -42,7 +42,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       {
         tag: 'new',
         title: 'One card per team',
-        text: "In teams mode each team now shares one player card, with both teammates on it. Whoever is taking their turn stands big and their teammate small, and they smoothly swap sizes when the turn passes between them. The card shows the team's net worth and place.",
+        text: 'In teams mode each team now shares one player card, with both teammates on it. Whoever is taking their turn stands big and their teammate small, and they smoothly swap sizes when the turn passes between them. The card is named after the team ("Red Team") with both names under it, and shows the team\'s net worth and place.',
       },
       {
         tag: 'fix',

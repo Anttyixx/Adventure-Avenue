@@ -1442,6 +1442,36 @@ input[type='range'] {
   color: #c9a7ff;
   margin-left: 1px;
 }
+/* Teams mode: the teammates' names under the team name; the featured one (big on the card) is
+   brighter and bold. */
+.pc-mates {
+  display: inline-flex;
+  gap: 4px;
+  min-width: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  transition: color 0.3s;
+}
+.pc-mates .on {
+  color: var(--text);
+  font-weight: 800;
+}
+.pc-mates .amp {
+  opacity: 0.7;
+}
+.pname.team-name.short-name {
+  display: none;
+}
+@media (max-height: 500px), (max-width: 760px) {
+  .pname.team-name.long-name {
+    display: none;
+  }
+  .pname.team-name.short-name {
+    display: inline-block;
+  }
+}
 .tag {
   font-size: 10px;
   padding: 1px 6px;
