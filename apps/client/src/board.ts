@@ -445,7 +445,7 @@ export class BoardView {
       const t = this.tokens.get(p.id)!;
       t.visible = !p.bankrupt && !this.openingHidden.has(p.id);
       if (t.walking) continue;
-      const c = this.slotPos(p.id, p.node);
+      const c = this.lineup?.get(p.id) ?? this.slotPos(p.id, p.node);
       t.x = c.x;
       t.y = c.y;
     }
@@ -519,6 +519,9 @@ export class BoardView {
   }
 
   finishOpening() {
+    this.lineup = null;
+    this.lineupRun++;
+    this.orderDice = null;
     this.openingActive = false;
     this.openingHudAt = null;
     this.openingHidden.clear();
@@ -1508,6 +1511,11 @@ export class BoardView {
    */
   async rollOrder(rolls: { pid: number; value: number }[]) {
     const reduce = reducedMotion();
+    // Everyone steps out of the crowd at the bank into a row (in seat order, so the row gives
+    // nothing away), so each die can tumble right over its own player's head.
+    const row = this.orderLineup(rolls.map((r) => r.pid));
+    this.lineup = row;
+    if (!reduce) await this.hopTokens(row, T.orderLineup);
     const now = performance.now();
     const shown = now + (reduce ? 0 : T.orderRoll);
     const step = reduce ? 0 : T.orderPlace;
@@ -1515,12 +1523,85 @@ export class BoardView {
       rolls: rolls.map((r, i) => ({ ...r, place: i + 1, placeAt: shown + 300 + i * step })),
       shown,
     };
-    if (!reduce) setTimeout(() => this.onOrderRoll?.(), 0);
+    if (!reduce) this.onOrderRoll?.();
     await this.wait((reduce ? 0 : T.orderRoll + 300 + rolls.length * step) + T.orderRead);
     if (this.orderDice) this.orderDice.gone = performance.now();
     await this.wait(reduce ? 0 : 300);
     this.orderDice = null;
+    // Back to their places at the bank.
+    this.lineup = null;
+    const home = new Map(
+      [...row.keys()].map((pid) => [pid, this.slotPos(pid, this.G!.players[pid].node)] as const),
+    );
+    if (!reduce) await this.hopTokens(home, T.orderLineup);
+    this.snapTokens();
   }
+
+  /**
+   * The roll for turn order: where each player stands while it lasts (world points), a row
+   * across the bank in seat order, each column as wide as its die's label ("1st Rosa").
+   */
+  private lineup: Map<number, { x: number; y: number }> | null = null;
+
+  /** The line-up row for players `pids`: see `lineup`. */
+  private orderLineup(pids: number[]): Map<number, { x: number; y: number }> {
+    const G = this.G!;
+    const ids = pids.filter((pid) => this.tokens.has(pid) && !G.players[pid].bankrupt).sort((a, b) => a - b);
+    const widths = this.orderColumns(ids);
+    const total = widths.reduce((a, b) => a + b, 0);
+    const bank = this.bankPos();
+    const z = this.cam.z || 1;
+    let x = -total / 2;
+    const row = new Map<number, { x: number; y: number }>();
+    ids.forEach((pid, i) => {
+      row.set(pid, { x: bank.x + (x + widths[i] / 2) / z, y: bank.y - 4 });
+      x += widths[i];
+    });
+    return row;
+  }
+
+  /** Each player's column in the order roll (screen px): wide enough for their label and character. */
+  private orderColumns(pids: number[]): number[] {
+    const G = this.G!;
+    const m = document.createElement('canvas').getContext('2d')!;
+    m.font = '14px "Lilita One", sans-serif';
+    return pids.map((pid) => Math.max(56, 48 * this.cam.z, m.measureText(orderLabel(G, pid, 5)).width + 26));
+  }
+
+  /** Move tokens to the given world points over `ms`, each in a little hop. */
+  private hopTokens(to: Map<number, { x: number; y: number }>, ms: number): Promise<void> {
+    const from = new Map([...to.keys()].map((pid) => [pid, this.tokenPos(pid)] as const));
+    const start = performance.now();
+    return new Promise((resolve) => {
+      const tick = () => {
+        const k = Math.min(1, (performance.now() - start) / ms);
+        const e = ease(k);
+        for (const [pid, b] of to) {
+          const t = this.tokens.get(pid);
+          const a = from.get(pid);
+          if (!t || !a) continue;
+          t.walking = k < 1;
+          t.facing = k < 1 && Math.abs(b.x - a.x) > 1 ? facingFor(b.x - a.x, b.y - a.y) : Facing.Down;
+          t.x = a.x + (b.x - a.x) * e;
+          t.y = a.y + (b.y - a.y) * e;
+          t.hop = Math.sin(k * Math.PI) * 10;
+        }
+        this.dirty = true;
+        if (k < 1 && this.alive && this.lineupRun === run) requestAnimationFrame(tick);
+        else {
+          for (const pid of to.keys()) {
+            const t = this.tokens.get(pid);
+            if (t) t.hop = 0;
+          }
+          resolve();
+        }
+      };
+      const run = ++this.lineupRun;
+      tick();
+    });
+  }
+  /** Bumped to stop a line-up hop under way (a new one, or the opening being cut short). */
+  private lineupRun = 0;
   /** Sounds for the order roll: the dice start tumbling. */
   onOrderRoll?: () => void;
 
@@ -2940,24 +3021,23 @@ export class BoardView {
     if (!o || !G) return;
     const rolls = o.rolls.filter((r) => this.tokens.has(r.pid));
     if (!rolls.length) return;
-    // A row in turn order (1st on the left) over the players, each die with a label under it
-    // naming the player and their place; each column fits its label.
+    // Each die over its own player's head (they stand in a row: see `lineup`), all at one
+    // height, with a label under it naming the player and their place.
     ctx.save();
     ctx.font = '14px "Lilita One", sans-serif';
-    const labels = rolls.map((r) => `${ordinal(r.place)} ${G.players[r.pid].name}`);
-    const widths = labels.map((l) => Math.max(56, ctx.measureText(l).width + 26));
-    const total = widths.reduce((a, b) => a + b, 0);
-    const heads = rolls.map((r) => {
+    const labels = rolls.map((r) => orderLabel(G, r.pid, r.place));
+    const widths = this.orderColumns(rolls.map((r) => r.pid));
+    const feet = rolls.map((r) => {
       const at = this.tokenPos(r.pid);
-      return this.worldToScreen(at.x, at.y - 70);
+      return this.worldToScreen(at.x, at.y);
     });
-    const cx = heads.reduce((t, sp) => t + sp.x, 0) / heads.length;
-    let x = Math.max(8, Math.min(this.w - 8 - total, cx - total / 2));
-    const y = Math.max(40, Math.min(...heads.map((sp) => sp.y)) - 10);
+    // Just above the characters' heads (see drawTokens: feet 21 world units below the spot, the
+    // sprite FRAME_H x 1.35 tall), with the label between the die and the heads.
+    const head = Math.min(...feet.map((sp) => sp.y)) + (21 - FRAME_H * 1.35) * this.cam.z;
+    const y = Math.max(40, head - 52);
     ctx.globalAlpha = o.gone != null ? Math.max(0, 1 - (now - o.gone) / 300) : 1;
     rolls.forEach((r, i) => {
-      const mid = x + widths[i] / 2;
-      x += widths[i];
+      const mid = feet[i].x;
       ctx.save();
       if (now < o.shown) {
         ctx.translate(mid, y - Math.abs(Math.sin(now / 90 + r.pid)) * 16);
@@ -4910,4 +4990,9 @@ function drawSquare(ctx: CanvasRenderingContext2D, G: GameState, sq: Square) {
 /** 1 → "1st", 2 → "2nd"... (places in the roll for turn order). */
 function ordinal(n: number) {
   return `${n}${n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'}`;
+}
+
+/** A player's label in the roll for turn order: their place and name ("1st Rosa"). */
+function orderLabel(G: GameState, pid: number, place: number) {
+  return `${ordinal(place)} ${G.players[pid].name}`;
 }

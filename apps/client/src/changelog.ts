@@ -35,6 +35,19 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-04-order-lineup',
+    date: 'Dec 4, 2026',
+    title: 'Clearer roll for turn order',
+    features: [
+      {
+        tag: 'better',
+        title: 'Every die over its player',
+        text: "At the start of a game everyone now steps out into a row to roll for turn order, so each die tumbles right above its own player's head.",
+      },
+    ],
+    extras: [],
+  },
+  {
     id: '2026-12-03-team-dice',
     date: 'Dec 3, 2026',
     title: 'Team cards',

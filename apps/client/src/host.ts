@@ -267,8 +267,9 @@ export class HotSeat implements GameIO {
       if (this.dead) return;
       // No game music until the last player is safely on the board.
       sound.music('game');
-      // Everyone rolls for turn order (the order is already set: this shows it).
-      sound.play('roll');
+      // Everyone rolls for turn order (the order is already set: this shows it); the roll sound
+      // plays once they have lined up and the dice start tumbling.
+      this.board.onOrderRoll = () => sound.play('roll');
       await Promise.race([
         this.board.rollOrder(orderRolls(this.G)),
         openingDelay(60_000, this.openingAbort.signal),

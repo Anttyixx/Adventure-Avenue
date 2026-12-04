@@ -22,6 +22,8 @@ export const TIMING = {
    * Rolling for turn order after everyone jumps out of the bank: the dice tumble, each result is
    * shown and its place (1st, 2nd...) pops up, then a pause to read them.
    */
+  /** The roll for turn order: players hop out of the crowd into a row (and back after). */
+  orderLineup: 320,
   orderRoll: 1000,
   orderPlace: 260,
   orderRead: 900,
