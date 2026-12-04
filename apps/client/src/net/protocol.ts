@@ -20,7 +20,7 @@ import type {
 } from '@aa/engine';
 
 /** Protocol version: a joiner on a different version is turned away. */
-export const NET_VERSION = 63;
+export const NET_VERSION = 64;
 
 export type SeatKind = 'host' | 'local' | 'remote' | 'open' | 'cpu';
 

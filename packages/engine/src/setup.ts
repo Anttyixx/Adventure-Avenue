@@ -95,7 +95,7 @@ export function newGame(opts: MatchOptions): GameState {
     cpu: seat.cpu,
     ...(seat.cpu ? { cpuLevel: seat.level ?? 'normal', style: styleOf(i) } : {}),
     ...(teams ? { team: teams.team[i] } : {}),
-    cash: K.startCash,
+    cash: teams ? K.teamStartCash : K.startCash,
     level: 1,
     suits: [false, false, false, false],
     wild: 0,
@@ -112,7 +112,7 @@ export function newGame(opts: MatchOptions): GameState {
   const G: GameState = {
     version: 1,
     rules: opts.rules,
-    ...(teams ? { mode: 'teams' as const } : {}),
+    ...(teams ? { mode: 'teams' as const, sharedCash: true } : {}),
     target: teams ? teamTarget(opts.target) : opts.target,
     roundCap: opts.roundCap,
     round: 1,

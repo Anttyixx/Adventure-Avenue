@@ -229,8 +229,22 @@ export function shopValue(G: GameState, p: Player): number {
   return G.nodes.reduce((s, q) => s + (q.owner === p.id && isShopLike(q) ? q.value : 0), 0);
 }
 
+/**
+ * A player's net worth: cash, property and stock. Teammates sharing a wallet share one net worth:
+ * their cash (counted once) and both teammates' property and stock.
+ */
 export function netWorth(G: GameState, p: Player): number {
-  return p.cash + propertyValue(G, p) + stockValue(G, p);
+  return p.cash + wallet(G, p).reduce((s, q) => s + propertyValue(G, q) + stockValue(G, q), 0);
+}
+
+/**
+ * The players whose cash is the same money as `p`'s: `p` and, in teams games with a shared
+ * wallet (`G.sharedCash`), their teammate. Every payment changes all of their `cash` alike.
+ */
+export function wallet(G: GameState, p: Player): Player[] {
+  if (!G.sharedCash || p.team == null) return [p];
+  const mate = G.players.find((q) => q.id !== p.id && q.team === p.team);
+  return mate ? [p, mate] : [p];
 }
 
 export function salary(G: GameState, p: Player): number {
@@ -281,9 +295,14 @@ export function rivalOwned(G: GameState, sq: Square, p: Player): boolean {
   return sq.owner >= 0 && !allies(G, sq.owner, p);
 }
 
-/** A team's net worth: both teammates' added up. */
+/**
+ * A team's net worth: with a shared wallet, the one net worth both teammates have; in older saves
+ * (each with their own cash), both teammates' added up.
+ */
 export function teamWorth(G: GameState, team: number): number {
-  return G.players.filter((q) => q.team === team).reduce((s, q) => s + netWorth(G, q), 0);
+  const members = G.players.filter((q) => q.team === team);
+  if (G.sharedCash && members.length) return netWorth(G, members[0]);
+  return members.reduce((s, q) => s + netWorth(G, q), 0);
 }
 
 /**

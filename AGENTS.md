@@ -33,7 +33,10 @@ When the spec and the code disagree, ask the owner which is right; then fix the 
   deploys to `/ui-refresh/` (https://anttyixx.github.io/Adventure-Avenue/ui-refresh/). It is merged
   into `dev` only when the owner says so. `teams` is the test branch for Teams mode (made from
   `dev`); pushing it deploys to `/teams/` (https://anttyixx.github.io/Adventure-Avenue/teams/),
-  and it is merged into `dev` only when the owner says so.
+  and it is merged into `dev` only when the owner says so. `team-money` is the test branch for
+  shared team money and getting ready together (made from `dev`); pushing it deploys to
+  `/team-money/` (https://anttyixx.github.io/Adventure-Avenue/team-money/), merged into `dev` only
+  when the owner says so.
 - **End every reply that changes something with the playable link** for the branch updated, and
   say which build it is (the short commit hash, shown in the game's version chip):
   - `dev`: https://anttyixx.github.io/Adventure-Avenue/dev/ (e.g. "dev build `bbca06e`")
@@ -126,9 +129,12 @@ Requests refer to parts of the game by these names:
 - **Teams mode:** `G.mode = 'teams'` (optional, old saves: normal), up to 3 teams of 1 or 2
   (`Player.team` 0-2; up to six players, `maxSeats(mode)`); teammates share `Player.color`, and a team is chosen in setup by its color
   (`SeatConfig.team`, settled by `setup.ts` `teamColors`; the seat's team chip uses
-  `nextTeamColor`). Teammates take turns together; the first rolls, then `Game.teamRoll` asks the
-  teammate to roll (`teamRoll`) and the round's picker to choose a die (`teamDice`); the
-  teammate's die waits in `Player.teamDie`. Solo players roll normally and need the same goal. Use
+  `nextTeamColor`). Teammates take turns together: both get ready first (`preRoll`'s `team`:
+  Ready, then Roll dice, with a `teamActive` event between), then `Game.teamRoll` rolls both dice
+  and the round's picker chooses one (`teamDice`); the teammate's die waits in `Player.teamDie`.
+  New teams games share money (`G.sharedCash`: one wallet kept equal on both teammates through
+  `rules.ts` `wallet`, one net worth, `K.teamStartCash` 3,000G); every money move goes through
+  `applyPayments`, so never change `cash` directly. Solo players roll normally and need the same goal. Use
   `rules.ts` `allies` / `rivalOwned` for "is this a rival?" and `goalWorth` for the goal (never
   plain `netWorth >= target`). The mode is picked after Play on the main menu (`menu.ts`
   `pickMode`), then `setupScreen(..., mode)` opens in it, its seat bar grouping slots by team; the host taps a character to pick

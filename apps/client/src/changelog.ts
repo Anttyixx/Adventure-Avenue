@@ -35,6 +35,24 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-04-team-money',
+    date: 'Dec 4, 2026',
+    title: 'Teams share their money',
+    features: [
+      {
+        tag: 'rules',
+        title: 'One wallet per team',
+        text: 'Teammates now share their money and their net worth. Each team starts with 3,000G, and whatever either teammate earns or spends comes out of the same cash.',
+      },
+      {
+        tag: 'rules',
+        title: 'Get ready together',
+        text: 'Nobody rolls until both teammates are ready. The first teammate trades or sells stock, then taps Ready; their teammate gets the same chance, then taps Roll dice to roll for both.',
+      },
+    ],
+    extras: ['A "get ready" banner and camera hand-off between teammates'],
+  },
+  {
     id: '2026-12-03-team-dice',
     date: 'Dec 3, 2026',
     title: 'Team cards',

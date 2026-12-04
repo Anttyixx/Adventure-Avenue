@@ -40,7 +40,14 @@ import { investOnBoard } from './ui/invest';
 import { chooseTeamDie } from './ui/teamdice';
 import { AuctionView, LiveAuction, type AuctionReq } from './ui/auction';
 import { confettiRain, fireworks } from './ui/confetti';
-import { activity, doing, paymentActivity, paymentLogMatches, PRE_ROLL_STEPS } from './ui/activity';
+import {
+  activity,
+  doing,
+  paymentActivity,
+  paymentLogMatches,
+  PRE_ROLL_STEPS,
+  preRollPrompt,
+} from './ui/activity';
 import {
   answerTradeOnBoard,
   watchTradeOnBoard,
@@ -934,9 +941,6 @@ export class HotSeat implements GameIO {
         this.board.glowColor = PLAYER_COLORS[p.color];
         break;
       }
-      case 'teamRoll':
-        // A CPU teammate rolls straight away.
-        break;
       case 'teamDice': {
         // Show where the chosen split takes each teammate for a beat.
         const r = req.reach.find((x) => x.pick === ans);
@@ -998,12 +1002,14 @@ export class HotSeat implements GameIO {
       case 'preRoll': {
         while (true) {
           this.waitOn(req);
-          const buttons: PromptButton<string>[] = [{ label: 'Roll', value: 'roll', main: true }];
+          // Teams: "Ready" for the first teammate, "Roll dice" for the second (see preRollPrompt).
+          const ask = preRollPrompt(G, req);
+          const buttons: PromptButton<string>[] = [{ label: ask.main, value: 'roll', main: true }];
           if (req.canStock) buttons.push({ label: 'Sell stock', value: 'sell' });
           if (req.canTrade) buttons.push({ label: 'Trade', value: 'trade' });
           if (req.canAuction) buttons.push({ label: 'Auction', value: 'auction' });
           if (req.canRenovate) buttons.push({ label: 'Renovate', value: 'renovate' });
-          const a = await hud.prompt(`${p.name}, it's your turn.`, buttons, color);
+          const a = await hud.prompt(ask.text, buttons, color);
           if (a === 'roll') return { act: 'roll' };
           const step = PRE_ROLL_STEPS[a as keyof typeof PRE_ROLL_STEPS];
           hud.status(`${p.name} is ${step.what}...`, step.kind);
@@ -1021,11 +1027,6 @@ export class HotSeat implements GameIO {
             if (r) return { act: 'renovate', ...r };
           }
         }
-      }
-
-      case 'teamRoll': {
-        await hud.prompt(`${p.name}, roll your die!`, [{ label: 'Roll', value: true, main: true }], color);
-        return true;
       }
 
       case 'teamDice':
@@ -1267,6 +1268,26 @@ export class HotSeat implements GameIO {
         sound.play('round');
         this.refresh();
         break;
+      case 'teamActive': {
+        // Teams: before the move, the turn passes to the teammate to get ready, then back to the
+        // one moving first. Like a turn starting, without a new turn in the log.
+        const p = G.players[e.pid];
+        board.activePid = e.pid;
+        board.followPid = e.pid;
+        board.walkTarget = -1;
+        hud.activePid = e.pid;
+        this.updateSpeed();
+        if (e.prep) {
+          if (this.localHuman(e.pid) && !this.auto.has(e.pid)) this.alertTurn(true);
+          board.handoffTo(e.pid, T.turnCamera * this.speed);
+          hud.action(`team-prep:${G.round}:${G.turn}:${e.pid}`, `${p.name} is getting ready...`, 'move');
+          this.refresh();
+          if (this.localHuman(e.pid)) sound.play('turn');
+          hud.banner(`${p.name}, get ready`, PLAYER_COLORS[p.color], T.turnBanner, p.ch, true);
+          await this.wait(p.cpu ? T.turnStartCpu : T.turnStartHuman);
+        } else this.refresh();
+        break;
+      }
       case 'teamRoll': {
         // Teams: each teammate's die tumbles over their own head.
         board.directionsPid = -1;

@@ -16,13 +16,11 @@ export function activity(G: GameState, req: DecisionRequest, rolled?: number): A
   const is = (what: string, kind: IconKind): Activity => ({ text: `${name} is ${what}...`, kind });
   switch (req.kind) {
     case 'preRoll':
-      return is('deciding what to do', 'wait');
+      return req.team ? is('getting ready to roll', 'wait') : is('deciding what to do', 'wait');
     case 'path':
       return rolled === req.steps
         ? { text: `${name} rolled a ${rolled} and is deciding where to move...`, kind: 'move' }
         : is(`deciding where to move ${req.steps} spaces`, 'move');
-    case 'teamRoll':
-      return is('rolling', 'move');
     case 'teamDice':
       return is('choosing a die', 'move');
     case 'buyShop':
@@ -96,7 +94,9 @@ export function doing(G: GameState, req: DecisionRequest, answer: unknown): Acti
     case 'preRoll':
       switch ((a as { act?: string } | null)?.act) {
         case 'roll':
-          return is('rolling the die', 'move');
+          // Teams: the first teammate only says they are ready; the second rolls both dice.
+          if (req.team && !req.team.last) return { text: `${name} is ready.`, kind: 'move' };
+          return is(req.team ? 'rolling the dice' : 'rolling the die', 'move');
         case 'sellStock':
           return is('selling stocks', 'stock');
         case 'trade':
@@ -226,4 +226,22 @@ export function paymentLogMatches(
     'Jackpot payout': / collected .* from the jackpot/,
   };
   return patterns[payment.reason]?.test(text) ?? false;
+}
+
+/**
+ * The before-rolling question in the action bar: its text and the main button's name. Teams, at
+ * the start of the team's turn (`req.team`): the first teammate says they are Ready, then the
+ * other gets ready and rolls both dice.
+ */
+export function preRollPrompt(
+  G: GameState,
+  req: Extract<DecisionRequest, { kind: 'preRoll' }>,
+): { text: string; main: string } {
+  const name = G.players[req.pid].name;
+  const team = req.team;
+  if (!team) return { text: `${name}, it's your turn.`, main: 'Roll' };
+  const mate = G.players[team.mate].name;
+  return team.last
+    ? { text: `${mate} is ready. ${name}, your turn to get ready, then roll.`, main: 'Roll dice' }
+    : { text: `${name}, get ready to roll. ${mate} gets ready next.`, main: 'Ready' };
 }

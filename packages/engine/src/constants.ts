@@ -17,6 +17,11 @@ export const K = {
    * team starts with two players' cash but only earns fees from two rivals, so it is a bit under 2.
    */
   teamGoal: 1.8,
+  /**
+   * Teams mode: the cash each team starts with. Teammates share one wallet (and so one net
+   * worth); a solo player starts with the same.
+   */
+  teamStartCash: 3000,
   /** The die has faces 1 to dieSides. */
   dieSides: 7,
   /** Random vacant plots per four-property district at game creation (Standard rules). */

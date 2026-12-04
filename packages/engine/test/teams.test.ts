@@ -81,6 +81,76 @@ describe('teams mode', () => {
     expect(goalWorth(G, G.players[0])).toBe(netWorth(G, G.players[0]));
   });
 
+  it('both teammates get ready in turn before anyone rolls', async () => {
+    const order: string[] = [];
+    const { G, game, events } = makeGame(
+      'standard',
+      (req) => {
+        if (req.kind === 'preRoll') order.push(`ready:${req.pid}:${req.team?.last}`);
+        return req.kind === 'preRoll' ? { act: 'roll' } : undefined;
+      },
+      11,
+      teams,
+    );
+    const first = game.current;
+    const mate = teammate(G, first)!;
+    await game.playTurn();
+    const seen = events.flatMap((e) =>
+      e.type === 'teamRoll' || e.type === 'teamActive' ? [`${e.type}:${e.pid}`] : [],
+    );
+    // The first of the pair says they are ready, then their teammate gets ready and rolls.
+    expect(order).toEqual([`ready:${first.id}:false`, `ready:${mate.id}:true`]);
+    // The turn passes to the teammate to get ready, both dice roll, then back to the first.
+    expect(seen).toEqual([
+      `teamActive:${mate.id}`,
+      `teamRoll:${first.id}`,
+      `teamRoll:${mate.id}`,
+      `teamActive:${first.id}`,
+    ]);
+    // The teammate already got ready: their own turn goes straight to their move.
+    order.length = 0;
+    await game.playTurn();
+    expect(order).toEqual([]);
+  });
+
+  it('teammates share one wallet and one net worth, starting with 3,000G', () => {
+    const { G, game } = makeGame('standard', () => undefined, 7, teams);
+    const [p, rival, mate] = G.players;
+    expect(G.sharedCash).toBe(true);
+    expect(p.cash).toBe(K.teamStartCash);
+    expect(mate.cash).toBe(K.teamStartCash);
+    // A payment from one teammate comes out of both (the same money); a rival's own wallet
+    // is the other team's.
+    game.applyPayments([[p, rival, 500]]);
+    expect(p.cash).toBe(K.teamStartCash - 500);
+    expect(mate.cash).toBe(K.teamStartCash - 500);
+    expect(rival.cash).toBe(K.teamStartCash + 500);
+    expect(G.players[3].cash).toBe(K.teamStartCash + 500);
+    // Money moving between teammates changes nothing.
+    game.applyPayments([[p, mate, 300]]);
+    expect(p.cash).toBe(K.teamStartCash - 500);
+    // One net worth: the cash once, plus both teammates' property.
+    const shop = G.nodes.find((s) => s.t === 'shop')!;
+    shop.owner = mate.id;
+    expect(netWorth(G, p)).toBe(p.cash + shop.value);
+    expect(netWorth(G, mate)).toBe(netWorth(G, p));
+    expect(goalWorth(G, p)).toBe(netWorth(G, p));
+  });
+
+  it('a team in debt sells the teammate’s property once the player has nothing left', async () => {
+    const { G, game } = makeGame('standard', () => 0, 7, teams);
+    const [p, , mate] = G.players;
+    const shop = G.nodes.find((s) => s.t === 'shop')!;
+    shop.owner = mate.id;
+    game.applyPayments([[p, null, p.cash + 10]]);
+    expect(mate.cash).toBe(-10);
+    await game.settleDebt(p);
+    expect(p.bankrupt).toBe(false);
+    expect(shop.owner).not.toBe(mate.id);
+    expect(p.cash).toBeGreaterThanOrEqual(0);
+    expect(mate.cash).toBe(p.cash);
+  });
+
   it('both teammates roll, the picker chooses a die, and the teammate moves with the other', async () => {
     const asked: DecisionRequest[] = [];
     const { G, game, events } = makeGame(
@@ -100,8 +170,8 @@ describe('teams mode', () => {
     const rolls = events.filter((e) => e.type === 'teamRoll');
     expect(rolls.map((e) => e.type === 'teamRoll' && e.pid)).toEqual([first.id, mate.id]);
     const [a, b] = rolls.map((e) => (e.type === 'teamRoll' ? e.value : 0));
-    // The partner was asked to roll; in round 1 the first of the pair picks.
-    expect(asked.some((r) => r.kind === 'teamRoll' && r.pid === mate.id)).toBe(true);
+    // Both got ready first; in round 1 the first of the pair picks.
+    expect(asked.filter((r) => r.kind === 'preRoll').map((r) => r.pid)).toEqual([first.id, mate.id]);
     const roll = events.find((e) => e.type === 'roll');
     if (a !== b) {
       const pick = asked.find((r) => r.kind === 'teamDice');
@@ -176,15 +246,14 @@ describe('teams mode', () => {
     expect(p.cash).toBeLessThan(cash);
   });
 
-  it("the team wins at the bank once both teammates' net worth reaches the goal", async () => {
+  it("the team wins at the bank once the team's net worth reaches the goal", async () => {
     const { G, game } = makeGame('standard', () => undefined, 7, teams);
     const p = G.players[0];
     const mate = G.players[2];
-    p.cash = G.target / 2;
-    mate.cash = G.target / 2 - 10;
+    p.cash = mate.cash = G.target - 10;
     await game.bankVisit(p, false);
     expect(G.over).toBe(false);
-    mate.cash += 10;
+    p.cash = mate.cash = G.target;
     await game.bankVisit(p, false);
     expect(G.over).toBe(true);
     expect(G.winner).toBe(p.id);

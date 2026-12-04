@@ -236,6 +236,12 @@ export interface GameState {
   rules: RuleSet;
   /** Normal or teams (older saves: normal). In teams mode `target` is the team goal. */
   mode?: GameMode;
+  /**
+   * Teams games made since teammates share their money: each team has one wallet, kept as the
+   * same `cash` on both teammates (see rules.ts `wallet`), and one net worth. Missing in older
+   * saves, whose teammates keep their own cash.
+   */
+  sharedCash?: boolean;
   /** The vacant plot setting the game started with (older saves: undefined, treated as 'few'). */
   plots?: PlotSetting;
   target: number;

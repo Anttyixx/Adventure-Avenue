@@ -213,7 +213,7 @@ export function pickMode(root: HTMLElement): Promise<GameMode | null> {
           card(
             'teams',
             'Teams',
-            'Up to 3 teams of 1 or 2. Roll together, share a goal.',
+            'Up to 3 teams of 1 or 2. Share your money and a goal.',
             h(
               'div',
               { class: 'mode-pic' },

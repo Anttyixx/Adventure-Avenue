@@ -953,9 +953,6 @@ function decide(G: GameState, req: DecisionRequest): unknown {
       return best;
     }
 
-    case 'teamRoll':
-      return true;
-
     case 'teamDice': {
       // Take the split that gives the pair the best moves: each teammate's best route, as that
       // teammate would score it.

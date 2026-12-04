@@ -18,6 +18,7 @@ import {
   maxValue,
   goalWorth,
   netWorth,
+  wallet,
   ranking,
   salary,
   squareFee,
@@ -363,7 +364,13 @@ export const NET_WORTH_PARTS = PARTS;
  */
 export function netWorthRing(G: GameState, p: Player, opts: { total?: boolean } = {}) {
   const standard = G.rules === 'standard';
-  const values = { cash: p.cash, props: propertyValue(G, p), stock: stockValue(G, p) };
+  // Teammates sharing a wallet share a net worth: the ring shows the team's.
+  const team = wallet(G, p);
+  const values = {
+    cash: p.cash,
+    props: team.reduce((s, q) => s + propertyValue(G, q), 0),
+    stock: team.reduce((s, q) => s + stockValue(G, q), 0),
+  };
   const positive = PARTS.filter((s) => standard || s.key !== 'stock');
   const total = positive.reduce((s, part) => s + Math.max(0, values[part.key]), 0);
   const parts = positive.map((part) => ({ ...part, v: Math.max(0, values[part.key]) }));

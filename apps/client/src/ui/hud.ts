@@ -1062,7 +1062,10 @@ export class Hud {
   }
   /** The net worth a card shows and ranks by: a team card, both teammates' added up. */
   private cardWorth(key: number): number {
-    return this.cardMembers(key).reduce((t, id) => t + this.worthOf(this.G.players[id]), 0);
+    const members = this.cardMembers(key);
+    // Teammates sharing a wallet share one net worth; older saves add theirs up.
+    if (this.G.sharedCash && members.length) return this.worthOf(this.G.players[members[0]]);
+    return members.reduce((t, id) => t + this.worthOf(this.G.players[id]), 0);
   }
   /**
    * Team cards: the teammate each features (drawn big, with their name, level, suits and cash):
@@ -1345,7 +1348,7 @@ export class Hud {
     if (this.autoPids.has(p.id) && !p.bankrupt) tags.push('Auto play');
     // Teams: progress and "can win" go by the team's net worth (both teammates added up).
     const mate = teammate(G, p);
-    const goal = mate && !team ? nw + this.worthOf(mate) : nw;
+    const goal = mate && !team && !G.sharedCash ? nw + this.worthOf(mate) : nw;
     // Reached the target: net worth and portrait pulse and glow (they win at the bank).
     const canWin = !p.bankrupt && goal >= G.target && !G.over;
     el.classList.toggle('can-win', canWin);
@@ -1472,7 +1475,7 @@ export class Hud {
           // A coin in front of the cash, the player's place in front of their net worth.
           h(
             'span',
-            { class: 'm-cash', title: team ? `${p.name}'s cash` : 'Cash' },
+            { class: 'm-cash', title: team ? (G.sharedCash ? 'Team cash' : `${p.name}'s cash`) : 'Cash' },
             h('span', { class: 'gc', 'aria-hidden': 'true' }),
             cashEl,
           ),
@@ -3510,7 +3513,14 @@ export class Hud {
    * A banner across the top of the board for a moment. With `ch` (a character) it is a turn
    * banner: that character stands inside its left end and hops up into place.
    */
-  banner(text: string, color?: string, ms = 1400, ch?: unknown) {
+  banner(text: string, color?: string, ms = 1400, ch?: unknown, replace = false) {
+    // `replace`: a turn banner still up fades out first (teams: "Juno, get ready" takes the
+    // place of "Ivy's turn" rather than stacking under it).
+    if (replace)
+      for (const old of this.bannerLayer.querySelectorAll<HTMLElement>('.banner.turn:not(.out)')) {
+        old.classList.add('out');
+        setTimeout(() => this.dropBanner(old), 500);
+      }
     const el = h(
       'div',
       { class: `banner ${ch != null ? 'turn' : ''}`, style: color ? `--bc:${color}` : '' },

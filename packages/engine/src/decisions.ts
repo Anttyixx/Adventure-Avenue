@@ -56,13 +56,22 @@ export type DistrictPurpose = 'free20' | 'up20' | 'down20';
 
 /** Map of decision kind -> [request payload, answer]. */
 export interface DecisionMap {
+  /**
+   * Before rolling. `team` (teams mode, at the start of the team's turn): this player and their
+   * teammate (`mate`) each get ready in turn; with `last`, rolling rolls both dice, otherwise the
+   * "roll" answer only means this player is ready.
+   */
   preRoll: [
-    { canStock: boolean; canAuction: boolean; canRenovate: boolean; canTrade: boolean },
+    {
+      canStock: boolean;
+      canAuction: boolean;
+      canRenovate: boolean;
+      canTrade: boolean;
+      team?: { mate: number; last: boolean };
+    },
     PreRollAction,
   ];
   path: [{ dests: Route[]; steps: number }, number];
-  /** Teams mode: the teammate's turn to roll their die at the start of the team's turn. */
-  teamRoll: [{ leader: number }, unknown];
   /**
    * Teams mode: both teammates rolled (`dice`, one per teammate, in turn order); the picker
    * chooses which die they take (an index into `dice`) and their teammate gets the other.

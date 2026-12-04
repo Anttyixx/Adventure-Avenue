@@ -1321,7 +1321,7 @@ it off.
 
 **Choosing the mode.** Pressing **Play** on the main menu first opens a **New game** pop-up with
 two picture cards: **Normal** ("Everyone for themselves. 2 to 5 players.") and **Teams** ("Up to
-3 teams of 1 or 2. Roll together, share a goal."); Cancel, Escape or tapping outside closes it.
+3 teams of 1 or 2. Share your money and a goal."); Cancel, Escape or tapping outside closes it.
 Game setup then opens in that mode, so its screen differs by mode: a teams game is titled "New
 Teams Game" (joined players see "Joined Teams Game"), its settings start with a **Teams** note on
 how teams work, its goal reads "Goal per Player" with the team goal under it, and the seat bar groups
@@ -1371,8 +1371,18 @@ opens the big teammate's page; in a stack, the active team's card is in front.
 **Goal.** The goal picked in setup ("Goal per Player") is each player's share: the **team goal**
 is `K.teamGoal` (1.8) times it, rounded to 100G (10,000G picked: an 18,000G team goal), and setup
 shows it under the picker. Every team has the same goal, including a team of one (a solo player
-gets no help: they must reach the whole team goal alone). A team's net worth is its players'
-added up. When it reaches the team goal, either teammate wins for the team by getting to the bank
+gets no help: they must reach the whole team goal alone).
+
+**Shared money.** Teammates share one wallet: a team starts with `K.teamStartCash` (3,000G, a solo
+player too), and everything either teammate earns or pays (fees, salary, dividends, purchases,
+cards) comes into or out of the same cash. Money passing between teammates changes nothing.
+They also share **one net worth**: the team's cash, counted once, plus both teammates' property
+and stock. Both teammates' player pages show it, and its ring shows the team's cash, property and
+stock. Property, stock, suits and levels stay each player's own. If the team's cash goes below
+zero, the teammate whose payment did it sells their stock and property first (as in a normal
+game); once they have nothing left, their teammate sells theirs. Teams games saved before shared
+money keep each player's own cash (`G.sharedCash` missing), and their team net worth is both
+players' added up. When it reaches the team goal, either teammate wins for the team by getting to the bank
 (passing or landing). The
 info chip reads "Team goal", the player cards' bars and "Can win!" glow follow the team's net
 worth (team cards show the team's net worth and the featured teammate's cash), and the "back to the bank"
@@ -1384,9 +1394,17 @@ wins).
 teams and the order within each team are random, and stay the same all game). A solo player
 takes a normal turn and rolls one die (no team roll).
 
-**The team roll.** The first teammate to move starts the team's turn as usual (trade, sell stock
-and so on, then **Roll**). Their die tumbles over their head; then their teammate is asked to roll
-("Milo, roll your die!", a Roll button; CPUs roll at once) and their die tumbles over theirs. The
+**Getting ready.** Nobody rolls until both teammates are ready. The first teammate to move starts
+the team's turn with the usual options (sell stock, trade, auction, renovate), but the action bar
+asks "Rosa, get ready to roll. Milo gets ready next." and the main button is **Ready** (the log:
+"Rosa is ready to roll."). The turn then passes to their teammate: the camera moves to them, a
+"Milo, get ready" banner takes the turn banner's place, and their team card features them. They
+get the same options, with "Rosa is ready. Milo, your turn to get ready, then roll." and the main
+button **Roll dice**. While a CPU or a friend gets ready the status line says "Milo is getting
+ready to roll...". The teammate does not get ready again on their own turn.
+
+**The team roll.** **Roll dice** rolls both dice: the first teammate's die tumbles over their head,
+then their teammate's over theirs, and the turn passes back to the first teammate. The
 team's **picker** then chooses which die they take, and their teammate gets the other. The picker
 alternates by round: the first teammate to move picks in odd rounds, the other in even rounds.
 Equal dice skip the choice ("Rosa and Milo both move 3."). The dice tray (action bar) shows the
@@ -1415,7 +1433,7 @@ teammate would score it), count a teammate's properties as free, aim stock dumps
 the other team, and head for the bank when their team has reached the goal.
 
 Everything else (suits, promotions, salary, stocks, cards, trades, auctions) works as in a normal
-game, per player. Teams games change the decisions online, so they need the same build on every
+game, per player (with the money going to the shared wallet). Teams games change the decisions online, so they need the same build on every
 device (`NET_VERSION`).
 
 ## CPU players

@@ -21,6 +21,7 @@ import {
   allies,
   bestPlayer,
   goalWorth,
+  wallet,
   rivalOwned,
   teamMode,
   teammate,
@@ -204,8 +205,9 @@ export class Game {
     for (const [from, to, raw] of list) {
       const amount = Math.round(raw);
       if (amount <= 0) continue;
-      if (from) from.cash -= amount;
-      if (to) to.cash += amount;
+      // A shared team wallet changes for both teammates (a payment between them changes nothing).
+      if (from) for (const q of wallet(this.G, from)) q.cash -= amount;
+      if (to) for (const q of wallet(this.G, to)) q.cash += amount;
       done.push([from, to, amount]);
     }
     return done;
@@ -252,20 +254,31 @@ export class Game {
       p.closed = false;
     }
 
-    await this.preRoll(p);
+    // Teams: the first of the pair to move starts the team's turn. Each teammate gets ready in
+    // turn (trades, stock sales and so on), then both roll a die. The teammate already got ready
+    // (and holds their die) when their own turn comes.
+    const mate = teammate(G, p);
+    const leads = p.teamDie == null && !!mate && !mate.bankrupt && G.order[G.turn + 1] === mate.id;
+    if (p.teamDie == null) await this.preRoll(p, leads ? { mate: mate.id, last: false } : undefined);
     if (G.over) return;
+    if (leads) {
+      await this.log(`${p.name} is ready to roll.`, p.id, 'move');
+      await this.emit({ type: 'teamActive', pid: mate.id, prep: true });
+      await this.preRoll(mate, { mate: p.id, last: true });
+      if (G.over) return;
+    }
 
     this.chain = 0;
-    const mate = teammate(G, p);
     if (p.teamDie != null) {
       // Teams: the die handed to this player at the start of the team's turn.
       const die = p.teamDie;
       delete p.teamDie;
       await this.rollAndMove(p, die);
-    } else if (mate && !mate.bankrupt && G.order[G.turn + 1] === mate.id) {
-      // Teams: the first of the pair to move starts the team's turn; both roll a die.
+    } else if (leads) {
       const die = await this.teamRoll(p, mate);
       if (G.over) return;
+      // Back to the one moving first.
+      await this.emit({ type: 'teamActive', pid: p.id });
       await this.rollAndMove(p, die);
     } else await this.rollAndMove(p);
     if (G.over) return;
@@ -303,7 +316,12 @@ export class Game {
 
   // ---------------------------------------------------------------- before rolling
 
-  async preRoll(p: Player) {
+  /**
+   * Before rolling: sell stock, trade, auction, renovate, until the player rolls. Teams (`team`):
+   * a teammate getting ready at the start of their team's turn; `last` is the one whose "roll"
+   * rolls both dice (the other's only says they are ready).
+   */
+  async preRoll(p: Player, team?: { mate: number; last: boolean }) {
     const G = this.G;
     // A CPU offers at most one trade and holds at most one auction a turn (it would otherwise
     // offer the same refused deal again), and takes at most a few actions in all.
@@ -319,6 +337,7 @@ export class Game {
         canAuction: !auctioned && mine.length > 0 && G.players.some((q) => q.id !== p.id && !q.bankrupt),
         canRenovate: mine.some((s) => s.t === 'plot' && s.b),
         canTrade: !traded && G.players.some((q) => q.id !== p.id && !q.bankrupt),
+        ...(team ? { team } : {}),
       });
       if (!act || act.act === 'roll') return;
       if (p.cpu && act.act === 'trade') traded = true;
@@ -378,8 +397,8 @@ export class Game {
   }
 
   /**
-   * Teams mode, at the start of the team's turn: `p` (moving first) and then `mate` roll a die
-   * each, and the team's picker this round (the first of the pair in odd rounds, the other in
+   * Teams mode, at the start of the team's turn, once both are ready: `p` (moving first) and then
+   * `mate` roll a die each, and the team's picker this round (the first of the pair in odd rounds, the other in
    * even rounds) chooses which die they take. The teammate's die is kept for their own move
    * later this turn (`teamDie`); returns `p`'s die.
    */
@@ -388,7 +407,6 @@ export class Game {
     const a = rollDie(G);
     await this.emit({ type: 'teamRoll', pid: p.id, value: a });
     await this.log(`${p.name} rolled a ${a}.`, p.id, 'move');
-    await this.ask({ kind: 'teamRoll', pid: mate.id, leader: p.id });
     const b = rollDie(G);
     await this.emit({ type: 'teamRoll', pid: mate.id, value: b });
     await this.log(`${mate.name} rolled a ${b}.`, mate.id, 'move');
@@ -1415,6 +1433,13 @@ export class Game {
     while (p.cash < 0 && !G.over) {
       const assets = this.debtAssets(p);
       if (!assets.length) {
+        // A shared team wallet: once this player has nothing left to sell, their teammate sells
+        // theirs to cover the same debt.
+        const mate = wallet(G, p).find((q) => q !== p && !q.bankrupt);
+        if (mate && this.debtAssets(mate).length) {
+          await this.settleDebt(mate);
+          continue;
+        }
         await this.bankrupt(p);
         return;
       }

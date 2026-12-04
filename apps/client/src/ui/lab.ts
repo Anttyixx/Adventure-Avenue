@@ -49,7 +49,7 @@ import { irisToGame } from '../game-opening';
 import { HotSeat } from '../host';
 import { luckyReels, memoryBlocks, coinDerby, luckyWheel, treasureSplit } from '@aa/engine';
 import { Hud, LOG_STYLE_KEY, logStyle } from './hud';
-import { paymentActivity, paymentLogMatches } from './activity';
+import { paymentActivity, paymentLogMatches, preRollPrompt } from './activity';
 import { clearGuest, loadGuest, saveGuest } from '../save';
 import { mainMenu, openPlayerCard, pickMode } from './menu';
 import { openEditor } from './editor';
@@ -116,7 +116,11 @@ const rnd = (n: number) => Math.floor(Math.random() * n);
  * Controls for UI elements that were just added or changed: they shake once and glow so they
  * are easy to find. Update this list with each change.
  */
-const RECENT = new Set(['Team cards (teams mode)', "Teammate's turn (team cards)"]);
+const RECENT = new Set([
+  'Team turn prompt (first: Ready)',
+  'Team turn prompt (second: Roll dice)',
+  'Team cards (teams mode)',
+]);
 
 /**
  * Which board the lab plays on: Town with portal links (square, the default) or Twin Lakes (hex),
@@ -688,7 +692,7 @@ export async function openLab(app: HTMLElement, section?: string) {
       }),
     );
     // Teams mode: one card per team, the teammate taking their turn big, the other small.
-    let solo: { color: number; team?: number }[] | null = null;
+    let solo: { color: number; team?: number; cash: number }[] | null = null;
     row(
       s,
       btn('Team cards (teams mode)', () => {
@@ -696,16 +700,20 @@ export async function openLab(app: HTMLElement, section?: string) {
           // Back to everyone for themselves.
           G.players.forEach((p, i) => Object.assign(p, solo![i]));
           G.mode = 'normal';
+          delete G.sharedCash;
           solo = null;
         } else {
-          solo = G.players.map((p) => ({ color: p.color, team: p.team }));
+          solo = G.players.map((p) => ({ color: p.color, team: p.team, cash: p.cash }));
           // Teammates side by side in turn order: 1st & 2nd, 3rd & 4th, then a solo player.
           G.mode = 'teams';
           G.order.forEach((id, i) => {
             const p = G.players[id];
             p.team = Math.floor(i / 2);
             p.color = G.players[G.order[i - (i % 2)]].color;
+            // Teammates share one wallet: the first's cash.
+            p.cash = G.players[G.order[i - (i % 2)]].cash;
           });
+          G.sharedCash = true;
         }
         refresh();
         hud.tick(solo ? 'Teams mode: a card per team.' : 'Back to a card per player.');
@@ -970,6 +978,34 @@ export async function openLab(app: HTMLElement, section?: string) {
             cur().color,
           ),
         ),
+      ),
+      // Teams: the first teammate says Ready, then the other gets ready and rolls both dice.
+      ...[false, true].map((last) =>
+        btn(last ? 'Team turn prompt (second: Roll dice)' : 'Team turn prompt (first: Ready)', async () => {
+          const mate = G.players[(target + 1) % G.players.length];
+          const ask = preRollPrompt(G, {
+            kind: 'preRoll',
+            pid: cur().id,
+            canStock: true,
+            canAuction: true,
+            canRenovate: false,
+            canTrade: true,
+            team: { mate: mate.id, last },
+          });
+          result(
+            ask.main,
+            await hud.prompt(
+              ask.text,
+              [
+                { label: ask.main, value: 'roll', main: true },
+                { label: 'Sell stock', value: 'sell' },
+                { label: 'Trade', value: 'trade' },
+                { label: 'Auction', value: 'auction' },
+              ],
+              cur().color,
+            ),
+          );
+        }),
       ),
       btn('Buy prompt', async () => {
         const sq = G.nodes.find((s) => s.t === 'shop')!;

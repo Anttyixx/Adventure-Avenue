@@ -19,6 +19,11 @@ export type GameEvent =
   | { type: 'roll'; pid: number; value: number; bonus?: number; team?: boolean }
   /** Teams mode: one teammate rolled their die at the start of the team's turn. */
   | { type: 'teamRoll'; pid: number; value: number }
+  /**
+   * Teams mode, at the start of a team's turn: the turn passes within the team before anyone
+   * moves: to the teammate, to get ready (`prep`), then back to the one moving first.
+   */
+  | { type: 'teamActive'; pid: number; prep?: boolean }
   /** Teams mode: the picker chose, and each teammate now holds a die (`picker` chose first). */
   | { type: 'teamDice'; picker: number; dice: { pid: number; value: number }[] }
   | { type: 'step'; pid: number; from: number; to: number; left: number }

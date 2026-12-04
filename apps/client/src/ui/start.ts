@@ -554,7 +554,7 @@ export function rulesPanel(st: RuleSettings, edit?: (patch: Partial<RuleSettings
             h(
               'p',
               { class: 'su-teams-note' },
-              "Up to 3 teams of 1 or 2: tap + in a team to add to it, or a character to move them. Teammates roll together, share one goal and stay free at each other's shops.",
+              "Up to 3 teams of 1 or 2: tap + in a team to add to it, or a character to move them. Teammates share their money (3,000G to start), get ready together before rolling and stay free at each other's shops.",
             ),
           )
         : null,

@@ -63,13 +63,22 @@ Whenever a player must choose, the engine calls `await this.ask(request)`, which
   `value`, `suit`, `promote`, `venture`, `auctionBid`, `closed`, `gameOver`, `log`... The state
   is already updated when an event arrives; events exist so the client can animate the change.
 
+**Shared team money** (`G.sharedCash`, new teams games): teammates' `cash` is one wallet, kept
+equal on both. `applyPayments` (every money move) changes it through `rules.ts` `wallet`, and
+`netWorth` counts it once with both teammates' property and stock, so both have the team's net
+worth (`teamWorth` / `goalWorth` read it). `settleDebt` moves on to the teammate's assets once the
+debtor has none.
+
 **Teams mode** (`G.mode === 'teams'`, up to three teams of one or two, `Player.team` 0-2,
 teammates sharing `Player.color`; setup picks teams by color, settled by `setup.ts` `teamColors`)
 changes the turn flow in one place: in `playTurn`, the first of a pair (`G.order` holds each
-team's players together) runs `teamRoll` after their pre-roll (a solo player just rolls): a `teamRoll` event per teammate (the
-second asked with a `teamRoll` decision), then a `teamDice` decision for the round's picker (it
+team's players together) gets ready with `preRoll(p, { mate, last: false })` (its "roll" means
+Ready), a `teamActive` event (`prep`) passes the turn to the teammate for their own
+`preRoll(mate, { last: true })`, then `teamRoll` (a solo player just rolls): a `teamRoll` event per
+teammate, then a `teamDice` decision for the round's picker (it
 carries each split's routes for both teammates, `TeamReach`, so the client can light both and
-CPUs can score them) and a `teamDice` event. The teammate's die waits in `Player.teamDie` and is
+CPUs can score them), a `teamDice` event and a `teamActive` event back to the first. The
+teammate's die waits in `Player.teamDie` and is
 used by their own `rollAndMove` (a `roll` event with `team: true`). Everything else asks the
 helpers in `rules.ts`: `allies` / `rivalOwned` (teammates' properties are free, no buyouts),
 `goalWorth` (the team's net worth, for the win check and "can win"), and `bestPlayer` (the
