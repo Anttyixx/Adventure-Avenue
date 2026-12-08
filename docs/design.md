@@ -376,7 +376,7 @@ card width at a fixed height (86px); list thumbnails are 112 × 64. Empty boards
 
 - Progress: 5px track `rgba(255,255,255,.12)`, fill in the meaning color, number beside it.
 - Pixel art (characters, buildings) always `image-rendering: pixelated`, whole-number scales.
-- Currency amounts and coin animations share the painted gold coin PNG. Its high contrast G stays readable in small labels.
+- Currency amounts and coin animations share the painted gold coin PNG. The shallow gold-on-gold G keeps the face understated at small sizes.
 - Property pictures via `propIconURL` / `propertyIconURL` (owner color applied, grey unowned).
 
 ---
