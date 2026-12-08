@@ -1422,6 +1422,8 @@ ready to roll...". The teammate does not get ready again on their own turn.
 then their teammate's over theirs, and the turn passes back to the first teammate. The
 team's **picker** then chooses which die they take, and their teammate gets the other. The picker
 alternates by round: the first teammate to move picks in odd rounds, the other in even rounds.
+A person teamed with a CPU always moves first in their team's turn and is the picker every
+round (two people, or two CPUs, take turns as above).
 Equal dice skip the choice ("Rosa and Milo both move 3."). The dice tray (action bar) shows the
 question ("Rosa, pick your die. Milo gets the other.") above the two dice, each ringed in its
 roller's color with their name underneath and "Yours" / "Milo's" below that; it starts on the die

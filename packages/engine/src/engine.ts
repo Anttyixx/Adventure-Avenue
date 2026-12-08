@@ -402,7 +402,7 @@ export class Game {
   /**
    * Teams mode, at the start of the team's turn, once both are ready: `p` (moving first) and then
    * `mate` roll a die each, and the team's picker this round (the first of the pair in odd rounds, the other in
-   * even rounds) chooses which die they take. The teammate's die is kept for their own move
+   * even rounds; a person teamed with a CPU picks every round) chooses which die they take. The teammate's die is kept for their own move
    * later this turn (`teamDie`); returns `p`'s die.
    */
   async teamRoll(p: Player, mate: Player): Promise<number> {
@@ -413,7 +413,8 @@ export class Game {
     const b = rollDie(G);
     await this.emit({ type: 'teamRoll', pid: mate.id, value: b });
     await this.log(`${mate.name} rolled a ${b}.`, mate.id, 'move');
-    const picker = G.round % 2 === 1 ? p : mate;
+    // A person teamed with a CPU always picks; otherwise the pair take turns, round by round.
+    const picker = p.cpu !== mate.cpu ? (p.cpu ? mate : p) : G.round % 2 === 1 ? p : mate;
     const other = picker === p ? mate : p;
     const dice = [
       { pid: p.id, value: a },

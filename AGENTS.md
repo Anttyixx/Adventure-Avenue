@@ -146,7 +146,8 @@ Requests refer to parts of the game by these names:
   (`SeatConfig.team`, settled by `setup.ts` `teamColors`; the seat's team chip uses
   `nextTeamColor`). Teammates take turns together: both get ready first (`preRoll`'s `team`:
   Ready, then Roll dice, with a `teamActive` event between), then `Game.teamRoll` rolls both dice
-  and the round's picker chooses one (`teamDice`); the teammate's die waits in `Player.teamDie`.
+  and the round's picker chooses one (`teamDice`; a person teamed with a CPU always moves first,
+  `setup.ts`, and always picks, `teamRoll`); the teammate's die waits in `Player.teamDie`.
   New teams games share money (`G.sharedCash`: one wallet kept equal on both teammates through
   `rules.ts` `wallet`, one net worth, `K.teamStartCash` 3,000G); every money move goes through
   `applyPayments`, so never change `cash` directly. They share property and stock too: use

@@ -242,6 +242,36 @@ describe('teams mode', () => {
     expect(mate.teamDie).toBeUndefined();
   });
 
+  it('a person teamed with a CPU moves first and picks the die every round', async () => {
+    // Seats 0 and 1 (a CPU and a person) are one team, seats 2 and 3 (two CPUs) the other.
+    const seats = cpuSeats(4).map((q, i) => ({ ...q, cpu: i !== 1, team: i < 2 ? 0 : 1 }));
+    let seen = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const asked: DecisionRequest[] = [];
+      const { G, game } = makeGame(
+        'standard',
+        (req) => {
+          asked.push(req);
+          if (req.kind === 'preRoll') return { act: 'roll' };
+          return undefined;
+        },
+        seed,
+        { mode: 'teams', seats },
+      );
+      const person = G.players.find((q) => !q.cpu)!;
+      const bot = teammate(G, person)!;
+      // The person comes just before their CPU teammate in the turn order.
+      expect(G.order.indexOf(person.id) + 1).toBe(G.order.indexOf(bot.id));
+      // Play through two rounds: whenever the team's dice differ, the person picks.
+      while (G.round <= 2 && !G.over) await game.playTurn();
+      const picks = asked.filter((r) => r.kind === 'teamDice' && allies(G, r.pid, person.id));
+      for (const r of picks) expect(r.pid).toBe(person.id);
+      seen += picks.length;
+    }
+    // The dice differed (so someone had to pick) in at least some of these games.
+    expect(seen).toBeGreaterThan(2);
+  });
+
   it('the other teammate picks in even rounds', async () => {
     const asked: DecisionRequest[] = [];
     const { G, game } = makeGame(

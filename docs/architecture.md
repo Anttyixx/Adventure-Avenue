@@ -80,7 +80,8 @@ changes the turn flow in one place: in `playTurn`, the first of a pair (`G.order
 team's players together) gets ready with `preRoll(p, { mate, last: false })` (its "roll" means
 Ready), a `teamActive` event (`prep`) passes the turn to the teammate for their own
 `preRoll(mate, { last: true })`, then `teamRoll` (a solo player just rolls): a `teamRoll` event per
-teammate, then a `teamDice` decision for the round's picker (it
+teammate, then a `teamDice` decision for the round's picker (alternating by round; a person teamed with a
+CPU always picks, and `newGame` puts them first in the pair) (it
 carries each split's routes for both teammates, `TeamReach`, so the client can light both and
 CPUs can score them), a `teamDice` event and a `teamActive` event back to the first. The
 teammate's die waits in `Player.teamDie` and is

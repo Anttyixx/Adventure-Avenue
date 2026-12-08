@@ -35,6 +35,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-08-teams-bot-mate',
+    date: 'Dec 8, 2026',
+    title: 'You lead your bot teammate',
+    features: [
+      {
+        tag: 'rules',
+        title: 'You lead when teamed with a bot',
+        text: 'In Teams, a player teamed up with a bot always moves first in the team’s turn and picks which die to use every round.',
+      },
+    ],
+  },
+  {
     id: '2026-12-08-continue-screen',
     date: 'Dec 8, 2026',
     title: 'A matching Continue screen',

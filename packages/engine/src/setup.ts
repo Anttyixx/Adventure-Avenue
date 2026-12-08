@@ -148,7 +148,8 @@ export function newGame(opts: MatchOptions): GameState {
   G.groups.forEach((grp, g) => grp.forEach((id) => (nodes[id].g = g)));
   if (teams) {
     // Teammates take their turns together: the teams in a random order, and a random order
-    // within each team.
+    // within each team, except that a person teamed with a CPU always moves first (they also
+    // always pick the team's die: engine.ts teamRoll).
     const order = shuffle(
       G,
       [...new Set(teams.team)].sort((a, b) => a - b),
@@ -157,7 +158,7 @@ export function newGame(opts: MatchOptions): GameState {
       shuffle(
         G,
         players.filter((p) => p.team === t).map((p) => p.id),
-      ),
+      ).sort((a, b) => Number(players[a].cpu) - Number(players[b].cpu)),
     );
   } else
     G.order = shuffle(
