@@ -116,7 +116,7 @@ const rnd = (n: number) => Math.floor(Math.random() * n);
  * Controls for UI elements that were just added or changed: they shake once and glow so they
  * are easy to find. Update this list with each change.
  */
-const RECENT = new Set(['Online: continue saved game', 'Online: continue saved teams game']);
+const RECENT = new Set(['Stocks: teams game']);
 
 /**
  * Which board the lab plays on: Town with portal links (square, the default) or Twin Lakes (hex),
@@ -2969,6 +2969,20 @@ export async function openLab(app: HTMLElement, section?: string) {
       }),
       btn('Stocks: dynamic', () => {
         G.stocks = 'dynamic';
+        hud.toggleInfo('stocks');
+      }),
+      btn('Stocks: teams game', () => {
+        // Teammates side by side in turn order, as Team cards does, sharing their shares.
+        G.mode = 'teams';
+        G.sharedCash = true;
+        G.order.forEach((id, i) => {
+          const p = G.players[id];
+          const lead = G.players[G.order[i - (i % 2)]];
+          p.team = Math.floor(i / 2);
+          p.color = lead.color;
+          p.shares = [...lead.shares];
+        });
+        refresh();
         hud.toggleInfo('stocks');
       }),
       btn('Shaken district', () => {

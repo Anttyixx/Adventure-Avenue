@@ -3,7 +3,7 @@
  * - top left: a mini map of the board with the selected district highlighted (and the district
  *   under the pointer outlined);
  * - top right: a district x player grid with each district's share price and every
- *   player's holdings (the selected district's row is highlighted);
+ *   player's holdings (in Teams, a column per team) (the selected district's row is highlighted);
  * - bottom: one card per square in the selected district with its shop value, the fee a
  *   rival pays there, and how much more can be invested (max. capital).
  * Used by the market drawer and the buy/sell stock pop-up. A district a sell-off has shaken shows
@@ -19,7 +19,9 @@ import {
   isShopLike,
   squareFee,
   stockPrice,
+  teamMode,
   type GameState,
+  type Player,
   type Square,
 } from '@aa/engine';
 import { motelFee } from '../names';
@@ -273,13 +275,42 @@ function shakenIcon(G: GameState, d: number): HTMLElement {
 }
 
 /** `order`: the districts to show, top to bottom (a window onto the list that may wrap round). */
+/**
+ * The table's holder columns: one per player, or in Teams one per team (its players in seat
+ * order), since teammates hold their stock together.
+ */
+function holderColumns(G: GameState): Player[][] {
+  if (!teamMode(G)) return G.players.map((p) => [p]);
+  const cols: Player[][] = [];
+  const byTeam = new Map<number, Player[]>();
+  for (const p of G.players) {
+    const col = p.team != null ? byTeam.get(p.team) : undefined;
+    if (col) col.push(p);
+    else {
+      const fresh = [p];
+      if (p.team != null) byTeam.set(p.team, fresh);
+      cols.push(fresh);
+    }
+  }
+  return cols;
+}
+
+/**
+ * A column's shares in district `d`. New teams games keep teammates' shares equal (one shared
+ * holding, so count it once); older teams saves held them apart, so add them up.
+ */
+function columnShares(G: GameState, col: Player[], d: number): number {
+  if (G.sharedCash) return col[0].shares[d] ?? 0;
+  return col.reduce((n, p) => n + (p.shares[d] ?? 0), 0);
+}
+
 function holdingsGrid(
   G: GameState,
   sel: number,
   select: (d: number) => void,
   order: number[] = G.districts.map((_, d) => d),
 ): HTMLElement {
-  const players = G.players;
+  const players = holderColumns(G);
   const head = h(
     'tr',
     null,
@@ -289,11 +320,19 @@ function holdingsGrid(
       h('button', { class: 'm-arrow', onclick: () => select(sel - 1), title: 'Previous district' }, '▲'),
     ),
     h('th', { class: 'm-price-h' }, 'Price'),
-    ...players.map((p) =>
+    ...players.map((col) =>
       h(
         'th',
-        { class: `m-ph ${p.bankrupt ? 'out' : ''}`, style: `--pc:${PLAYER_COLORS[p.color]}`, title: p.name },
-        h('img', { src: portraitURL(p.ch), alt: p.name }),
+        {
+          class: `m-ph ${col.every((p) => p.bankrupt) ? 'out' : ''} ${col.length > 1 ? 'pair' : ''}`,
+          style: `--pc:${PLAYER_COLORS[col[0].color]}`,
+          title: col.map((p) => p.name).join(' & '),
+        },
+        h(
+          'span',
+          { class: 'm-ph-faces' },
+          ...col.map((p) => h('img', { src: portraitURL(p.ch), alt: p.name })),
+        ),
       ),
     ),
   );
@@ -313,13 +352,14 @@ function holdingsGrid(
         shakenIcon(G, d),
       ),
       h('td', { class: 'm-price' }, fmt(stockPrice(G, d))),
-      ...players.map((p) =>
-        h(
+      ...players.map((col) => {
+        const n = columnShares(G, col, d);
+        return h(
           'td',
-          { class: 'm-cell', style: `--pc:${PLAYER_COLORS[p.color]}` },
-          p.shares[d] ? String(p.shares[d]) : '–',
-        ),
-      ),
+          { class: 'm-cell', style: `--pc:${PLAYER_COLORS[col[0].color]}` },
+          n ? String(n) : '–',
+        );
+      }),
     );
   });
   const foot = h(

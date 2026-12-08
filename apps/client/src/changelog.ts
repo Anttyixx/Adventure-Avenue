@@ -45,7 +45,10 @@ export const CHANGELOG: ChangelogEntry[] = [
         text: "Continuing a saved online game now shows the same Board and Game Settings panels and seat bar as starting a new one, with Resume where Ready is. Players who haven't come back yet are marked Away.",
       },
     ],
-    extras: ['Teams games show their saved teams in the seat bar'],
+    extras: [
+      'Teams games show their saved teams in the seat bar',
+      'The stock market shows one column per team in Teams games',
+    ],
   },
   {
     id: '2026-12-08-gold-coin',

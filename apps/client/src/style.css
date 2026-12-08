@@ -4399,6 +4399,15 @@ input[type='range'] {
 .m-ph.out {
   opacity: 0.4;
 }
+/* Teams: both teammates' faces side by side in their team's column. */
+.m-ph-faces {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+}
+.m-ph.pair img {
+  margin: 0;
+}
 .m-cell {
   font-family: var(--head);
   font-size: 15px;

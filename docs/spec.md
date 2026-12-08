@@ -716,7 +716,9 @@ Picking a district on the map or in the table updates the bar. The pop-up puts t
 larger) in the top left, the selected district's shop cards under it, and the district table down
 the right side, its rows stretched to the same height. In the table the Price heading is just the
 word (no coin), in larger gold text; the price column is kept narrow and each player's shares
-column is at least 46px wide. **It never scrolls.** It sits in the middle of the room between
+column is at least 46px wide. In **Teams** the table has one column per team instead of one per
+player, headed by both teammates' faces side by side in the team's color, with the team's shares
+(a solo player keeps a column of their own). **It never scrolls.** It sits in the middle of the room between
 the toolbar and the action bar; when centering it would run under the player cards, it slides left
 just far enough to clear them, and when it is still too big for the room it shrinks to fit.
 **Small screens** (phones, windows 760px wide or less): the pop-up fills the room between the

@@ -1464,7 +1464,10 @@ above the action bar) and the layer behind it is a 25% navy wash with a 6px back
 toolbar and the action bar get `z-index: 5` so they stay sharp above it. The district table then
 shows as many rows as fit (`marketView` measures them, a `ResizeObserver` re-counts) as a looping
 window onto the list (`holdingsGrid(..., order)`): the selection moving past either end shifts it
-by one, wrapping from the last district to the first. Tall narrow screens (760px wide or less,
+by one, wrapping from the last district to the first. Its holder columns come from
+`holderColumns`: one per player, or in Teams one per team (`.m-ph.pair`: both faces side by side
+in `.m-ph-faces`, 2px apart, on the team's color; `columnShares` counts a shared holding once).
+Tall narrow screens (760px wide or less,
 600px tall or more) bring back the title, map and shop cards above the table. The live auction
 uses the same frame, and the decision is in the action bar (`.stock-bar`):
 the summary card (`.m-card`, compact), the digit picker, then `.tb-btns` with the gold Buy/Sell
