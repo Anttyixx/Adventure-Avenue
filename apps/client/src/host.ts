@@ -38,7 +38,8 @@ import { buildPrompt, districtStockModal, stockModal } from './ui/modals';
 import { guideModal } from './ui/guide';
 import { showResults } from './ui/results';
 import { investOnBoard } from './ui/invest';
-import { chooseTeamDie } from './ui/teamdice';
+import { liveTurnKey } from './ui/log';
+import { chooseTeamDie, TEAM_MATE_GLOW, TEAM_PICK_GLOW } from './ui/teamdice';
 import { AuctionView, LiveAuction, type AuctionReq } from './ui/auction';
 import { confettiRain, fireworks } from './ui/confetti';
 import {
@@ -951,15 +952,12 @@ export class HotSeat implements GameIO {
         const [mine, theirs] = [req.pid, req.mate].map((id) => r?.moves.find((m) => m.pid === id));
         this.board.setChoices(
           (mine?.dests ?? []).map((d) => d.node),
-          PLAYER_COLORS[p.color],
+          TEAM_PICK_GLOW,
           () => {},
           undefined,
           { fit: false },
         );
-        this.board.secondGlow = {
-          ids: (theirs?.dests ?? []).map((d) => d.node),
-          color: PLAYER_COLORS[this.G.players[req.mate].color],
-        };
+        this.board.secondGlow = { ids: (theirs?.dests ?? []).map((d) => d.node), color: TEAM_MATE_GLOW };
         await this.wait(p.cpu ? T.cpuPath : T.afterChoice);
         this.board.clearChoices();
         break;
@@ -1247,7 +1245,7 @@ export class HotSeat implements GameIO {
         if (this.saving) saveGame(G, this.link?.saveInfo?.());
         const p = G.players[e.pid];
         // Only now does the game log move on to the new turn (with the player cards and banner).
-        hud.logTurn = `${G.round}:${G.turn}`;
+        hud.logTurn = liveTurnKey(G);
         board.activePid = e.pid;
         if (this.localHuman(e.pid) && !this.auto.has(e.pid)) this.alertTurn(true);
         board.followPid = e.pid;
@@ -1312,6 +1310,9 @@ export class HotSeat implements GameIO {
         const picker = G.players[e.picker];
         const mine = e.dice.find((d) => d.pid === e.picker)?.value;
         hud.action('team-dice', `${picker.name} took the ${mine}.`, 'move');
+        // The rolled dice pop away (already gone if the picker chose in this action bar), then
+        // pop back in beside whoever holds each one.
+        await board.popTeamDice();
         await board.holdTeamDice(e.dice);
         board.frameIds = null;
         break;

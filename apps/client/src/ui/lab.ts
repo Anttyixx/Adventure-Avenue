@@ -116,7 +116,13 @@ const rnd = (n: number) => Math.floor(Math.random() * n);
  * Controls for UI elements that were just added or changed: they shake once and glow so they
  * are easy to find. Update this list with each change.
  */
-const RECENT = new Set(['Card glance', 'Motel saved movement', 'Toggle Boon', 'Toggle Boom', 'Cards: list']);
+const RECENT = new Set([
+  'Team cards (teams mode)',
+  "Teammate's turn (team cards)",
+  'Card glance',
+  'Team roll (dice over heads)',
+  'Team dice tray',
+]);
 
 /**
  * Which board the lab plays on: Town with portal links (square, the default) or Twin Lakes (hex),
@@ -1273,6 +1279,9 @@ export async function openLab(app: HTMLElement, section?: string) {
         await board.rollTeamDie(p.id, a);
         await board.rollTeamDie(mate.id, b);
         await new Promise((r) => setTimeout(r, 700));
+        // Both dice pop away (the picker would choose in the action bar), then pop back in.
+        await board.popTeamDice();
+        await new Promise((r) => setTimeout(r, 500));
         await board.holdTeamDice([
           { pid: p.id, value: b },
           { pid: mate.id, value: a },

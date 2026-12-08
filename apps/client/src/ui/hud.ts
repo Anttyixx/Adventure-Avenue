@@ -47,7 +47,7 @@ import { clear, fmt, h } from './dom';
 import { coinify } from '../coins';
 import { POP_OUT } from './motion';
 import { TIMING as T } from '../timing';
-import { kindIcon, logView, namesInColor, turnKeys, type IconKind } from './log';
+import { kindIcon, liveTurnKey, logView, namesInColor, turnKeys, type IconKind } from './log';
 import { InfoPopup, type InfoPage } from './info';
 import { miniDie } from './teamdice';
 
@@ -1460,13 +1460,18 @@ export class Hud {
       ...tags.map((t) => h('span', { class: 'tag' }, t)),
     ];
     const pct = Math.max(0, Math.min(100, (goal / G.target) * 100));
+    // A kept team side stays where it is: putting it back in (even in the same place) would
+    // cancel the characters' grow and shrink.
     el.append(
-      keep ??
-        h(
-          'div',
-          { class: 'pc-side' },
-          h('img', { class: 'portrait body', src: bodyURL(p.ch), alt: '', 'data-pid': String(p.id) }),
-        ),
+      ...(keep
+        ? []
+        : [
+            h(
+              'div',
+              { class: 'pc-side' },
+              h('img', { class: 'portrait body', src: bodyURL(p.ch), alt: '', 'data-pid': String(p.id) }),
+            ),
+          ]),
       h(
         'div',
         { class: 'pc-main' },
@@ -1644,65 +1649,107 @@ export class Hud {
     if (!p || this.locked || this.stacked) return;
     this.glancePid = pid;
     this.glanceCard = card;
-    const row = (icon: HTMLElement | string, text: string, kind = '') =>
-      h('div', { class: `pg-row ${kind}` }, h('span', { class: 'pg-ico' }, icon), h('span', null, text));
-    const rows: HTMLElement[] = [];
-    const until = 'until their next turn';
-    if (p.bankrupt) rows.push(row(lineIcon('M6 6l12 12M18 6 6 18'), 'Bankrupt', 'bad'));
-    else {
-      if (p.boon > 0) {
-        const boom = p.boon >= K.boom;
-        rows.push(
-          row(
-            h('img', { src: boonIconURL(boom ? 'boom' : 'boon'), alt: '' }),
-            `${boom ? 'Boom' : 'Boon'}: earns ${Math.round(p.boon * 100)}% of every fee paid, ${until}`,
-            'good',
-          ),
-        );
-      }
-      if (p.boost > 1)
-        rows.push(
-          row(
-            lineIcon('M12 19V5M6 11l6-6 6 6'),
-            `Fees ${Math.round((p.boost - 1) * 100)}% higher ${until}`,
-            'good',
-          ),
-        );
-      if (isClosed(p))
-        rows.push(row(lineIcon('M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3'), `Shops closed ${until}`, 'bad'));
-      const saved = p.motelMoves ?? 0;
-      if (saved > 0)
-        rows.push(row(miniDie(saved), `${saved} saved space${saved > 1 ? 's' : ''} added to the next roll`));
-      if (canPromote(p))
-        rows.push(row(h('img', { src: suitIconURL(0, true), alt: '' }), 'All four suits: back to the bank!'));
-      if (this.autoPids.has(p.id)) rows.push(row(lineIcon('M8 5v14l11-7z'), 'Auto play is on'));
-    }
-    const who = p.cpu ? `${cpuLevelName(p.cpuLevel)} bot · ${cpuStyleName(p.style)}` : 'Player';
-    this.glance.style.setProperty('--pc', PLAYER_COLORS[p.color]);
-    this.glance.replaceChildren(
-      h(
-        'div',
-        { class: 'pg-head' },
-        h('img', { class: 'pg-face', src: portraitURL(p.ch), alt: '' }),
-        h(
-          'div',
-          null,
-          h('div', { class: 'pg-name' }, p.name),
-          h('div', { class: 'pg-who' }, `Lv ${p.level} · ${who}`),
-        ),
-      ),
-      rows.length
+    // A team card's glance is the team's: both teammates, each with their own effects.
+    const members = G.mode === 'teams' ? this.cardMembers(this.cardKey(pid)) : [pid];
+    const team = members.length > 1;
+    const who = (q: Player) =>
+      `Lv ${q.level} · ${q.cpu ? `${cpuLevelName(q.cpuLevel)} bot · ${cpuStyleName(q.style)}` : 'Player'}`;
+    const face = (q: Player, cls = 'pg-face') => h('img', { class: cls, src: portraitURL(q.ch), alt: '' });
+    const effects = (q: Player) => {
+      const rows = this.glanceRows(q);
+      return rows.length
         ? h('div', { class: 'pg-rows' }, ...rows)
-        : h('div', { class: 'pg-none' }, 'No effects right now'),
-      h(
-        'div',
-        { class: 'pg-more' },
-        this.glanceTouch ? 'Tap again to view more info' : 'Click to view more info',
-      ),
+        : h('div', { class: 'pg-none' }, 'No effects right now');
+    };
+    this.glance.style.setProperty('--pc', PLAYER_COLORS[p.color]);
+    this.glance.classList.toggle('team', team);
+    const more = this.glanceTouch
+      ? team
+        ? `Tap again to view ${p.name}'s info`
+        : 'Tap again to view more info'
+      : team
+        ? 'Click a character to view more info'
+        : 'Click to view more info';
+    this.glance.replaceChildren(
+      ...(team
+        ? [
+            h(
+              'div',
+              { class: 'pg-head' },
+              h('span', { class: 'pg-faces' }, ...members.map((id) => face(G.players[id]))),
+              h(
+                'div',
+                null,
+                h('div', { class: 'pg-name' }, teamColorName(p.color)),
+                h('div', { class: 'pg-who' }, members.map((id) => G.players[id].name).join(' & ')),
+              ),
+            ),
+            ...members.map((id) => {
+              const q = G.players[id];
+              return h(
+                'div',
+                { class: `pg-mate ${id === pid ? 'on' : ''}` },
+                h(
+                  'div',
+                  { class: 'pg-mate-head' },
+                  face(q, 'pg-mini'),
+                  h('b', null, q.name),
+                  h('span', { class: 'pg-who' }, who(q)),
+                ),
+                effects(q),
+              );
+            }),
+          ]
+        : [
+            h(
+              'div',
+              { class: 'pg-head' },
+              face(p),
+              h('div', null, h('div', { class: 'pg-name' }, p.name), h('div', { class: 'pg-who' }, who(p))),
+            ),
+            effects(p),
+          ]),
+      h('div', { class: 'pg-more' }, more),
     );
     coinify(this.glance);
     this.placeGlance();
     this.glance.classList.add('show');
+  }
+
+  /** The glance pop-up's line per effect on player `p` right now (none: an empty list). */
+  private glanceRows(p: Player): HTMLElement[] {
+    const row = (icon: HTMLElement | string, text: string, kind = '') =>
+      h('div', { class: `pg-row ${kind}` }, h('span', { class: 'pg-ico' }, icon), h('span', null, text));
+    const rows: HTMLElement[] = [];
+    const until = 'until their next turn';
+    if (p.bankrupt) return [row(lineIcon('M6 6l12 12M18 6 6 18'), 'Bankrupt', 'bad')];
+    if (p.boon > 0) {
+      const boom = p.boon >= K.boom;
+      rows.push(
+        row(
+          h('img', { src: boonIconURL(boom ? 'boom' : 'boon'), alt: '' }),
+          `${boom ? 'Boom' : 'Boon'}: earns ${Math.round(p.boon * 100)}% of every fee paid, ${until}`,
+          'good',
+        ),
+      );
+    }
+    if (p.boost > 1)
+      rows.push(
+        row(
+          lineIcon('M12 19V5M6 11l6-6 6 6'),
+          `Fees ${Math.round((p.boost - 1) * 100)}% higher ${until}`,
+          'good',
+        ),
+      );
+    if (isClosed(p))
+      rows.push(row(lineIcon('M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3'), `Shops closed ${until}`, 'bad'));
+    const saved = p.motelMoves ?? 0;
+    if (saved > 0)
+      rows.push(row(miniDie(saved), `${saved} saved space${saved > 1 ? 's' : ''} added to the next roll`));
+    if (canPromote(p))
+      rows.push(row(h('img', { src: suitIconURL(0, true), alt: '' }), 'All four suits: back to the bank!'));
+    if (this.autoPids.has(p.id)) rows.push(row(lineIcon('M8 5v14l11-7z'), 'Auto play is on'));
+    return rows;
   }
 
   /** Beside the card, on the board side (above it when the cards run along the bottom). */
@@ -2253,7 +2300,7 @@ export class Hud {
     // A new turn starting brings the log back to it.
     // The turn the log shows as current: the one handed to (`logTurn`, set when the turn is
     // actually passed on, so the last turn stays up until then), else the game's own.
-    const liveKey = this.logTurn ?? `${this.G.round}:${this.G.turn}`;
+    const liveKey = this.logTurn ?? liveTurnKey(this.G);
     const pinned = !old || Math.abs(keep - this.logPinTop) < 40 || liveKey !== this.logLiveKey;
     // Browsing back through the stacked log ends when a new turn starts.
     if (liveKey !== this.logLiveKey) this.logBack = 0;
@@ -2333,7 +2380,7 @@ export class Hud {
     const held = this.logWaitHeld?.turn === liveKey ? this.logWaitHeld : null;
     // While the finished turn is still shown (before the handoff), what the game waits on is
     // already the next player's: kept for their turn, never filed under this one.
-    if (liveKey !== `${G.round}:${G.turn}`) waiting = undefined;
+    if (liveKey !== liveTurnKey(G)) waiting = undefined;
     else if (waiting) {
       if (held && held.waiting.text === waiting.text && held.head !== head) waiting = undefined;
       else this.logWaitHeld = { turn: liveKey, head, waiting };
@@ -2347,15 +2394,15 @@ export class Hud {
     // entries. So once the turn's latest main entry is a landing, the waiting line sits on its
     // branch, unless it waits on movement (a roll, a move, a ride), which makes a main entry.
     if (waiting && waiting.kind !== 'move') {
-      const [lr, lt] = liveKey.split(':').map(Number);
+      // (The turn being played itself: a team's card holds both teammates' turns.)
       const root = G.log.find(
-        (l) => l.round === lr && l.turn === lt && (l.action === 'land' || l.action === 'roll'),
+        (l) => l.round === G.round && l.turn === G.turn && (l.action === 'land' || l.action === 'roll'),
       );
       if (root?.action === 'land') waiting = { ...waiting, sub: true };
     }
     // Once the turn is over (the game has moved on and the log is only waiting for the handoff),
     // nothing is left to wait on: the waiting line shrinks away, then is gone.
-    const turnOver = this.logTurn != null && this.logTurn !== `${G.round}:${G.turn}`;
+    const turnOver = this.logTurn != null && this.logTurn !== liveTurnKey(G);
     if (!turnOver) this.logWaitEnd = null;
     else {
       if (!this.logWaitEnd && this.logWaitShown)
@@ -3509,7 +3556,7 @@ export class Hud {
     // own buttons take over the status line straight away (they clear the message).
     if (this.G)
       this.logWaitHeld = {
-        turn: `${this.G.round}:${this.G.turn}`,
+        turn: liveTurnKey(this.G),
         head: this.G.log[0]?.id,
         waiting: { text, kind },
       };

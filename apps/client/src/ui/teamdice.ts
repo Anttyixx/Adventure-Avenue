@@ -1,9 +1,10 @@
 /**
  * Teams mode: the dice tray in the action bar. At the start of a team's turn both teammates
- * roll; the picker taps the die they want (the board lights up where each teammate could go:
- * the picker's squares glowing, the teammate's softly in their color) and taps Go. Their
- * teammate gets the other die. The dice over the players' heads are drawn by the board
- * (`BoardView.teamDice`).
+ * roll; the dice pop away from over their heads and pop into the picker's action bar. The picker
+ * taps the die they want (the board lights up where each teammate could go: the picker's squares
+ * gold, the teammate's white) and taps Go. Their teammate gets the other die: both dice pop out
+ * of the bar and back in beside their holders' heads. The dice over the players' heads are drawn
+ * by the board (`BoardView.teamDice`).
  */
 import { PLAYER_COLORS, type DecisionRequest, type GameState } from '@aa/engine';
 import type { BoardView } from '../board';
@@ -107,6 +108,14 @@ export function miniDie(value: number, cls = ''): HTMLElement {
 
 type TeamDiceReq = Extract<DecisionRequest, { kind: 'teamDice' }>;
 
+/** The picker's squares while choosing the team's dice: gold, like a selected die. */
+export const TEAM_PICK_GLOW = '#ffd166';
+/** The teammate's squares while choosing: the classic white glow. */
+export const TEAM_MATE_GLOW = '#ffffff';
+
+/** How long the tray's dice take to pop out of the action bar (style.css `.team-die.leave`). */
+const TRAY_POP_OUT = 260;
+
 /**
  * The picker's choice. Starts on the die they rolled themselves; tapping a die selects it (and
  * tapping the selected one again, or Go, confirms). Hovering a die previews it too.
@@ -131,12 +140,12 @@ export async function chooseTeamDie(
     const theirs = r.moves.find((m) => m.pid === mate.id);
     board.setChoices(
       (mine?.dests ?? []).map((d) => d.node),
-      PLAYER_COLORS[picker.color],
+      TEAM_PICK_GLOW,
       () => {},
       new Map((mine?.dests ?? []).map((d) => [d.node, d.path])),
     );
     const other = (theirs?.dests ?? []).map((d) => d.node);
-    board.secondGlow = { ids: other, color: PLAYER_COLORS[mate.color] };
+    board.secondGlow = { ids: other, color: TEAM_MATE_GLOW };
     // Frame both teammates and everywhere either could go.
     board.fitIds = [...board.fitIds, ...other];
     board.frameIds = [picker.node, mate.node];
@@ -156,7 +165,7 @@ export async function chooseTeamDie(
         'button',
         {
           class: 'team-die',
-          style: `--pc:${PLAYER_COLORS[roller.color]}`,
+          style: `--pc:${PLAYER_COLORS[roller.color]}; --i:${i}`,
           'aria-label': `${roller.name}'s roll: ${d.value}`,
           title: `${roller.name} rolled ${d.value}`,
           onclick: () => {
@@ -183,9 +192,15 @@ export async function chooseTeamDie(
     h('div', { class: 'team-pick-q' }, `${picker.name}, pick your die. ${mate.name} gets the other.`),
     tray,
   );
+  // The dice over the teammates' heads pop away; these copies pop into the bar (CSS).
+  await board.popTeamDice();
   preview(sel);
   const ans = await hud.prompt<number | 'go'>(text, [{ label: 'Go', value: 'go', main: true }], picker.color);
   board.clearChoices();
   board.frameIds = null;
+  // Both dice pop out of the bar; the board pops them in beside their holders (host.ts).
+  for (const b of buttons) b.classList.add('leave');
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    await new Promise((r) => setTimeout(r, TRAY_POP_OUT));
   return ans === 'go' ? sel : ans;
 }

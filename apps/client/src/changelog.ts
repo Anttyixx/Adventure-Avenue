@@ -35,6 +35,34 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-08-team-dice',
+    date: 'Dec 8, 2026',
+    title: 'Teams: dice, log and glance',
+    features: [
+      {
+        tag: 'better',
+        title: 'Dice that pop between players',
+        text: 'In Teams, once both teammates roll, the dice pop off the board and into the action bar of whoever is choosing. After the pick, both dice pop back in beside the teammate who holds each one.',
+      },
+      {
+        tag: 'better',
+        title: 'Gold for yours, white for theirs',
+        text: 'While picking a die, the squares you could reach glow gold and your teammate’s glow white. A player teamed with a bot is always the one in charge of the roll.',
+      },
+      {
+        tag: 'better',
+        title: 'One log card per team',
+        text: 'In Teams, the game log shows one card per team turn, with both teammates and a line where the turn passes to the other player.',
+      },
+      {
+        tag: 'new',
+        title: 'Team glance',
+        text: 'Point at a character on a team card to see both teammates’ effects at once.',
+      },
+    ],
+    extras: ['Team card characters grow and shrink smoothly when the turn passes'],
+  },
+  {
     id: '2026-12-08-card-effects',
     date: 'Dec 8, 2026',
     title: 'Cleaner player cards',

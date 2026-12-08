@@ -2094,6 +2094,13 @@ input[type='range'] {
   object-position: center bottom;
   image-rendering: pixelated;
 }
+/* Teams: a team's turn card shows both teammates, the second a little smaller. */
+.turn-head.team .turn-char.mate {
+  width: 20px;
+  height: 23px;
+  margin-left: -6px;
+  opacity: 0.9;
+}
 .turn-head .turn-round {
   margin-left: auto;
   font-size: 11px;
@@ -2386,6 +2393,52 @@ input[type='range'] {
 }
 .pg-row.bad .pg-line {
   color: var(--bad);
+}
+/* A team's glance: both faces in the head, then a block per teammate (the one pointed at has a
+   faint highlight), each with its own effects. */
+.pc-glance.team {
+  width: 250px;
+}
+.pg-faces {
+  display: flex;
+  gap: 4px;
+}
+.pg-mate {
+  margin-top: 8px;
+  padding: 6px 8px 7px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+}
+.pg-mate.on {
+  background: color-mix(in srgb, var(--pc) 18%, transparent);
+}
+.pg-mate-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.pg-mate-head b {
+  font-family: var(--head);
+  font-weight: 400;
+  font-size: 14px;
+}
+.pg-mate-head .pg-who {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pg-mini {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--pc) 40%, transparent);
+  image-rendering: pixelated;
+}
+.pg-mate .pg-rows,
+.pg-mate .pg-none {
+  margin-top: 5px;
 }
 .pg-none {
   margin-top: 8px;
@@ -16223,6 +16276,29 @@ button.team-chip:active {
     border-color 0.15s,
     box-shadow 0.15s;
 }
+.team-die {
+  animation: team-die-in 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--i, 0) * 90ms) backwards;
+}
+/* The picked dice pop out of the bar (they pop back in over the teammates' heads). */
+.team-die.leave {
+  animation: team-die-out 0.26s ease-in forwards;
+  pointer-events: none;
+}
+@keyframes team-die-in {
+  from {
+    opacity: 0;
+    scale: 0;
+  }
+}
+@keyframes team-die-out {
+  30% {
+    scale: 1.12;
+  }
+  to {
+    opacity: 0;
+    scale: 0;
+  }
+}
 .team-die:hover {
   background: rgba(255, 255, 255, 0.1);
 }
@@ -16252,6 +16328,7 @@ button.team-chip:active {
   .team-die.on {
     transition: none;
     transform: none;
+    animation: none;
   }
 }
 

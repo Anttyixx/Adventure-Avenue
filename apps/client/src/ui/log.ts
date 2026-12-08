@@ -5,6 +5,7 @@
 import { CARDS, PLAYER_COLORS, type GameState, type LogKind, type LogLine } from '@aa/engine';
 import { bodyURL, portraitURL } from '../sprites';
 import { h } from './dom';
+import { teamColorName } from '../names';
 
 /** Log kinds plus `wait`: three dots for a player making up their mind. */
 export type IconKind = LogKind | 'wait';
@@ -62,6 +63,25 @@ export function namesInColor(G: GameState | undefined, text: string): (string | 
     });
 }
 
+/**
+ * The key of the log card turn `turn` of round `round` goes in ("round:turn"). In Teams,
+ * teammates take their turns back to back and share one card: the second teammate's turn goes in
+ * the first one's card (with a line where the turn passes between them).
+ */
+export function turnKey(G: GameState, round: number, turn: number): string {
+  if (G.mode === 'teams' && turn > 0) {
+    const a = G.players[G.order[turn - 1]];
+    const b = G.players[G.order[turn]];
+    if (a && b && a.team != null && a.team === b.team) return `${round}:${turn - 1}`;
+  }
+  return `${round}:${turn}`;
+}
+
+/** The card of the turn being played (see `turnKey`). */
+export function liveTurnKey(G: GameState): string {
+  return turnKey(G, G.round, G.turn);
+}
+
 interface TurnGroup {
   key: string;
   round?: number;
@@ -73,10 +93,12 @@ interface TurnGroup {
 export function groupLog(G: GameState): TurnGroup[] {
   const groups: TurnGroup[] = [];
   for (const line of G.log) {
-    const key = line.round != null && line.turn != null ? `${line.round}:${line.turn}` : 'earlier';
+    const key = line.round != null && line.turn != null ? turnKey(G, line.round, line.turn) : 'earlier';
     let g = groups[groups.length - 1];
     if (!g || g.key !== key) {
-      const pid = line.turn != null ? (G.order[line.turn] ?? -1) : -1;
+      // A team's card is headed by the teammate who started it.
+      const first = key === 'earlier' ? undefined : Number(key.split(':')[1]);
+      const pid = first != null ? (G.order[first] ?? -1) : -1;
       g = { key, round: line.round, pid, lines: [] };
       groups.push(g);
     }
@@ -139,7 +161,12 @@ export function logView(
   const groups = groupLog(G);
   // The turn in progress always gets a card, even before anything has happened in it.
   if (!G.over && groups[0]?.key !== currentKey) {
-    groups.unshift({ key: currentKey, round: G.round, pid: G.order[G.turn], lines: [] });
+    groups.unshift({
+      key: currentKey,
+      round: G.round,
+      pid: G.order[Number(currentKey.split(':')[1] ?? G.turn)] ?? G.order[G.turn],
+      lines: [],
+    });
   }
   groups.reverse();
   const list = h('div', { class: 'log-list' });
@@ -161,18 +188,33 @@ export function logView(
     const fresh = live ? (opts.fresh ?? 0) : 0;
     // The player's whole character (no frame) on the left, their name in their color, the round
     // on the right. The live turn is marked by its box glowing and floating, not a tag.
+    // A team's card: both teammates' characters and the team's name.
+    const first = Number(g.key.split(':')[1]);
+    const mate = p && g.round != null ? G.players[G.order[first + 1]] : undefined;
+    const team = !!mate && turnKey(G, g.round!, first + 1) === g.key ? mate : undefined;
     const head = h(
       'div',
-      { class: 'turn-head' },
+      { class: `turn-head ${team ? 'team' : ''}` },
       p ? h('img', { class: 'turn-char', src: bodyURL(p.ch), alt: '' }) : null,
-      h('b', { style: `color:color-mix(in srgb, ${color} 55%, #fff)` }, p ? p.name : 'Earlier'),
+      team ? h('img', { class: 'turn-char mate', src: bodyURL(team.ch), alt: '' }) : null,
+      h(
+        'b',
+        { style: `color:color-mix(in srgb, ${color} 55%, #fff)` },
+        p ? (team ? teamColorName(p.color) : p.name) : 'Earlier',
+      ),
       g.round != null
         ? h(
             'span',
             { class: 'turn-round' },
             // The turn's number in the whole game: every earlier round's turns, then this one's
-            // place in its round (the key is "round:turn", counted from 0).
-            `Turn ${(g.round - 1) * G.order.length + Number(g.key.split(':')[1] ?? 0) + 1}`,
+            // place in its round (the key is "round:turn", counted from 0). A team's two turns
+            // are one card, so they count once.
+            `Turn ${(() => {
+              const cards = G.order
+                .map((_, t) => t)
+                .filter((t) => turnKey(G, g.round!, t) === `${g.round}:${t}`);
+              return (g.round - 1) * cards.length + cards.filter((t) => t < first).length + 1;
+            })()}`,
           )
         : null,
     );
@@ -231,6 +273,22 @@ export function logView(
     // that landing (and the landing is the turn's latest main entry), else on the main line.
     const roots = nestLog(g.lines);
     const last = roots[roots.length - 1];
+    // Teams: where the turn passes to the second teammate, a line says so (at the end while
+    // their turn has only just started).
+    const passAt = team ? roots.findIndex((n) => n.line.turn === first + 1) : -1;
+    const passing = team && (passAt >= 0 || (live && G.round === g.round && G.turn === first + 1));
+    const passLine = passing
+      ? h(
+          'li',
+          { class: 'log-line log-pass', 'data-line': `${g.key}#pass` },
+          h(
+            'div',
+            { class: 'log-entry' },
+            kindIcon('move'),
+            h('span', { class: 'log-text' }, ...namesInColor(G, `The turn passes to ${team!.name}.`)),
+          ),
+        )
+      : null;
     const nest = !!waiting?.sub && last?.line.action === 'land';
     const waitLine = waiting
       ? h(
@@ -262,7 +320,11 @@ export function logView(
             { class: 'log-line hint' },
             h('div', { class: 'log-entry' }, h('span'), 'Getting ready...'),
           ),
-      ...roots.map((node) => renderLine(node, nest && node === last ? waitLine : null)),
+      ...roots.flatMap((node, i) => [
+        i === passAt ? passLine : null,
+        renderLine(node, nest && node === last ? waitLine : null),
+      ]),
+      passing && passAt < 0 ? passLine : null,
       nest ? null : waitLine,
     );
     // An earlier turn's header is a button that folds or opens it, with how much happened and

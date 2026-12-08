@@ -141,7 +141,9 @@ Requests refer to parts of the game by these names:
     containment and stretch to the front card’s row; their extra status content must not size the
     stack. `Hud.glide` uses a generation guard and intended depth transforms so interrupted
     animations settle correctly; never remove that guard.
-- **Game log:** `LogLine.id/parent/sq/action` and `GameState.logSeq` are optional for old saves. `Game.logArrival` makes landing roots; later actions nest until the next roll/arrival. Preserve real tile IDs for clickable history. `BoardView.focusLogTile` only changes the temporary view.
+- **Game log:** in Teams, teammates' back-to-back turns share one card: always key cards with
+  `ui/log.ts` `turnKey` / `liveTurnKey` (never a plain `${round}:${turn}`); `logView` adds the
+  "The turn passes to ..." line. `LogLine.id/parent/sq/action` and `GameState.logSeq` are optional for old saves. `Game.logArrival` makes landing roots; later actions nest until the next roll/arrival. Preserve real tile IDs for clickable history. `BoardView.focusLogTile` only changes the temporary view.
 - **Teams mode:** `G.mode = 'teams'` (optional, old saves: normal), up to 3 teams of 1 or 2
   (`Player.team` 0-2; up to six players, `maxSeats(mode)`); teammates share `Player.color`, and a team is chosen in setup by its color
   (`SeatConfig.team`, settled by `setup.ts` `teamColors`; the seat's team chip uses

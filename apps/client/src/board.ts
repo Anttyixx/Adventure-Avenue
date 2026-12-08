@@ -330,13 +330,14 @@ export class BoardView {
   } | null = null;
   /**
    * Teams mode: the dice rolled at the start of a team's turn, by the teammate holding each one
-   * (pid). They tumble over the roller's head ('rolling'), show the number ('shown'), then sit
-   * beside the head of whoever holds them ('held'); `from` is the teammate a die is arcing over
-   * from after the picker chose, starting at `t0`.
+   * (pid). They tumble over the roller's head ('rolling') and show the number ('shown'); once both
+   * have rolled they pop away ('gone', starting at `t0`) while the picker chooses in the action
+   * bar, then pop back in beside the head of whoever holds them ('held'; `pop`: popping in from
+   * `t0`).
    */
   teamDice = new Map<
     number,
-    { value: number; t0: number; phase: 'rolling' | 'shown' | 'held'; from?: number }
+    { value: number; t0: number; phase: 'rolling' | 'shown' | 'gone' | 'held'; pop?: boolean }
   >();
   /**
    * A fresh match's roll for turn order: a row of dice over the players in turn order, tumbling
@@ -1606,20 +1607,29 @@ export class BoardView {
   onOrderRoll?: () => void;
 
   /**
-   * Teams mode, once the picker chooses: each teammate now holds a die. A die that changes hands
-   * arcs over from the teammate who rolled it.
+   * Teams mode, once both teammates have rolled: the dice over their heads pop away (the picker
+   * chooses from copies in the action bar). Nothing to do if they are already gone.
    */
-  async holdTeamDice(held: { pid: number; value: number }[]) {
-    const before = new Map([...this.teamDice].map(([pid, d]) => [pid, d.value]));
+  async popTeamDice() {
     const now = performance.now();
-    let swapped = false;
-    for (const { pid, value } of held) {
-      const from =
-        before.get(pid) === value ? undefined : [...before].find(([q, v]) => q !== pid && v === value)?.[0];
-      if (from != null) swapped = true;
-      this.teamDice.set(pid, { value, t0: now, phase: 'held', from });
-    }
-    if (swapped) await this.wait(reducedMotion() ? 200 : T.teamDieSwap);
+    let any = false;
+    for (const d of this.teamDice.values())
+      if (d.phase !== 'gone') {
+        Object.assign(d, { phase: 'gone', t0: now });
+        any = true;
+      }
+    if (!any) return;
+    await this.wait(reducedMotion() ? 0 : T.teamDiePop);
+    for (const [pid, d] of this.teamDice) if (d.phase === 'gone') this.teamDice.delete(pid);
+    this.dirty = true;
+  }
+
+  /** Teams mode, once the picker chooses: each teammate's die pops in beside their head. */
+  async holdTeamDice(held: { pid: number; value: number }[]) {
+    const now = performance.now();
+    for (const { pid, value } of held) this.teamDice.set(pid, { value, t0: now, phase: 'held', pop: true });
+    this.dirty = true;
+    await this.wait(reducedMotion() ? 0 : T.teamDiePop);
   }
 
   /**
@@ -2996,19 +3006,21 @@ export class BoardView {
         ctx.translate(head.x, head.y - 14 * (1 - ease(Math.min(1, (now - d.t0) / 900))));
         ctx.scale(1 + Math.sin(k * Math.PI) * 0.25, 1 - Math.sin(k * Math.PI) * 0.2);
         this.paintDie(ctx, d.value, 44 - 10 * ease(Math.min(1, (now - d.t0) / 900)));
-      } else {
-        const k = d.from != null ? Math.min(1, (now - d.t0) / (reducedMotion() ? 200 : T.teamDieSwap)) : 1;
-        const a = d.from != null ? heads.get(d.from) : undefined;
-        if (k < 1 && a) {
-          // Changing hands: an arc from the teammate who rolled it, turning over as it goes.
-          const e = ease(k);
-          ctx.translate(a.x + (head.x - a.x) * e, a.y + (head.y - a.y) * e - Math.sin(k * Math.PI) * 70);
-          ctx.rotate(e * Math.PI * 2);
-          this.paintDie(ctx, d.value, 34 * (1 + Math.sin(k * Math.PI) * 0.3));
-        } else {
+      } else if (d.phase === 'gone') {
+        // Popping away: a quick swell, then shrinking to nothing.
+        const k = reducedMotion() ? 1 : Math.min(1, (now - d.t0) / T.teamDiePop);
+        const size = k < 0.3 ? 1 + (k / 0.3) * 0.2 : 1.2 * (1 - ease((k - 0.3) / 0.7));
+        if (size > 0.01) {
           ctx.translate(head.x, head.y);
-          this.paintDie(ctx, d.value, 34);
+          ctx.globalAlpha = 1 - Math.max(0, k - 0.6) / 0.4;
+          this.paintDie(ctx, d.value, 34 * size);
         }
+      } else {
+        // Held, after popping in (from nothing, a little past full size, then settled).
+        const k = d.pop && !reducedMotion() ? Math.min(1, (now - d.t0) / T.teamDiePop) : 1;
+        const size = k < 0.65 ? ease(k / 0.65) * 1.18 : 1.18 - ((k - 0.65) / 0.35) * 0.18;
+        ctx.translate(head.x, head.y);
+        if (size > 0.01) this.paintDie(ctx, d.value, 34 * size);
       }
       ctx.restore();
     }

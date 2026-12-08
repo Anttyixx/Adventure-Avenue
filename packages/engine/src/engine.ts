@@ -407,15 +407,17 @@ export class Game {
    */
   async teamRoll(p: Player, mate: Player): Promise<number> {
     const G = this.G;
+    // A person teamed with a CPU always picks; otherwise the pair take turns, round by round.
+    const picker = p.cpu !== mate.cpu ? (p.cpu ? mate : p) : G.round % 2 === 1 ? p : mate;
+    const other = picker === p ? mate : p;
+    // The picker is the one in charge while the dice are rolled and chosen.
+    await this.emit({ type: 'teamActive', pid: picker.id });
     const a = rollDie(G);
     await this.emit({ type: 'teamRoll', pid: p.id, value: a });
     await this.log(`${p.name} rolled a ${a}.`, p.id, 'move');
     const b = rollDie(G);
     await this.emit({ type: 'teamRoll', pid: mate.id, value: b });
     await this.log(`${mate.name} rolled a ${b}.`, mate.id, 'move');
-    // A person teamed with a CPU always picks; otherwise the pair take turns, round by round.
-    const picker = p.cpu !== mate.cpu ? (p.cpu ? mate : p) : G.round % 2 === 1 ? p : mate;
-    const other = picker === p ? mate : p;
     const dice = [
       { pid: p.id, value: a },
       { pid: mate.id, value: b },

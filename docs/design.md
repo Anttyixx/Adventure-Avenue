@@ -305,7 +305,7 @@ list of cards; disappears when the list is full.
   character, never in a row of the card. A commission is a soft radial glow behind the character
   plus seven 3-4px sparkles rising 30px and fading (green `#5ee68a` Boon dots, gold `#ffc23d`
   Boom diamonds; reduced motion: still dots, no glow pulse). Saved motel spaces are a mini copy of the board's die (`miniDie` from `ui/teamdice.ts`: an SVG die, so its pips stay perfectly round at any zoom; navy pips, a larger red 1), 18px at the character's bottom right; it pops in. Use `miniDie` for any die smaller than about 30px; the HTML `dieFace` rounds its pips to whole pixels and stretches them when small.
-- **Player glance** (`.pc-glance.glass`, `Hud.showGlance`): a 230px glass pop-up beside a player card, vertically centered on it on the left (above it when there is no room), with a 5px top border in the player's color. Head: a 34px face on a tinted rounded square, the name in Lilita 17px, "Lv 3 · Player" muted 12px. Rows: a 20px icon (board symbols for Boon/Boom, the mini die, 24px line icons otherwise) and 13px text, colored `--good`/`--bad` by whether the effect helps. Footer: a thin divider and "Click to view more info" in gold Lilita 13px, centered. It is `pointer-events: none`, fades and slides 6px in (160ms; no motion when reduced). The character it belongs to brightens on hover with a drop-shadow in `--pc` and has a pointer cursor; only the character opens the player page.
+- **Player glance** (`.pc-glance.glass`, `Hud.showGlance`): a 230px glass pop-up beside a player card, vertically centered on it on the left (above it when there is no room), with a 5px top border in the player's color. Head: a 34px face on a tinted rounded square, the name in Lilita 17px, "Lv 3 · Player" muted 12px. Rows: a 20px icon (board symbols for Boon/Boom, the mini die, 24px line icons otherwise) and 13px text, colored `--good`/`--bad` by whether the effect helps. Team cards (`.pc-glance.team`, 250px): two 30px faces side by side (4px apart, never overlapping) in the head with the team name and "Rosa & Milo", then a box per teammate (`.pg-mate`: 10px radius, 4% white; the one pointed at `--pc` 18%) with a 20px face, the name in Lilita 14px, the muted level line (one line, ellipsis) and that teammate's rows. Footer: a thin divider and "Click to view more info" (team: "Click a character to view more info") in gold Lilita 13px, centered. It is `pointer-events: none`, fades and slides 6px in (160ms; no motion when reduced). The character it belongs to brightens on hover with a drop-shadow in `--pc` and has a pointer cursor; only the character opens the player page.
 - **Raised-fee mark:** on the board a green (`#1fa856`) up arrow with a white outline after the
   fee; in the tooltip a `.tt-up` pill ("▲ Increased", `--good` on a green tint) between the fee
   label and amount.
@@ -890,11 +890,17 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
   name in their color and "Yours" / "Milo's" in muted 11px. The selected die is gold (accent
   border, 12% gold fill, soft gold glow) and lifts 3px; reduced motion drops the lift. The gold
   **Go** button sits beside the tray.
-- **Board while choosing**: the picker's squares glow with pins in their color (`setChoices`), the
-  teammate's glow with rings but no pins in theirs (`BoardView.secondGlow`).
+- **Board while choosing**: the picker's squares glow gold (`TEAM_PICK_GLOW`, `#ffd166`) with pins
+  (`setChoices`), the teammate's glow the classic white (`TEAM_MATE_GLOW`) with rings but no pins
+  (`BoardView.secondGlow`).
+- **Dice hand-off**: once both teammates rolled, the dice over their heads pop away
+  (`BoardView.popTeamDice`: swell to 1.2x in the first 30%, then shrink to nothing and fade,
+  `T.teamDiePop` 360ms) and the tray's dice pop in (scale 0 to 1, a springy overshoot, 420ms, the
+  second 90ms later). On Go the tray's dice pop out (`.team-die.leave`: 1.12x, then to nothing,
+  260ms) and each teammate's die pops in beside their head (`holdTeamDice`: 0 to 1.18x, settling
+  to 1). Reduced motion: no pops.
 - **Dice over heads** (`BoardView.teamDice`): a 44px die tumbles 14px above the spot right of the
-  roller's head (as the normal roll), settles and shrinks to 34px there; a die changing hands arcs
-  70px high over to the other teammate, turning once (`T.teamDieSwap`). Two dice closer than 48px
+  roller's head (as the normal roll), settles and shrinks to 34px there; it pops away and back in as above. Two dice closer than 48px
   spread 24px apart; a held die next to the player now moving goes left of its holder's head.
 
 ### 5.17c Game setup
@@ -1146,6 +1152,10 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
   the first line. Names in the log are bold Lilita at 14px with `line-height: 1`, so they never
   stretch that line. Follow-ups hang off a 2px line that runs straight down from the centre of the
   main icon. The turn header's portrait sits in the same 22px column.
+- **Team turn cards** (Teams): a team's two turns are one `.turn-card` (`turnKey`): the header
+  (`.turn-head.team`) shows the first teammate's character, the second's beside it at 20x23 and
+  6px tucked in, and the team's name; a normal entry (`.log-pass`, move icon) "The turn passes to
+  Ada." starts the second teammate's part.
 - **Turn cards** (`.turn-card`): each turn is a box with the player cards' look: the player's
   color fading in behind a dark glass gradient and a 2px ring in their color. The header
   (`.turn-head`, at least 10px inside the ring on every side, character included) shows their full-body character (24x28), "Turn N" at the right (its number in the whole game), their name in a light tint of their

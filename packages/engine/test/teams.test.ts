@@ -111,9 +111,11 @@ describe('teams mode', () => {
     );
     // The first of the pair says they are ready, then their teammate gets ready and rolls.
     expect(order).toEqual([`ready:${first.id}:false`, `ready:${mate.id}:true`]);
-    // The turn passes to the teammate to get ready, both dice roll, then back to the first.
+    // The turn passes to the teammate to get ready, then to the picker (the first of the pair
+    // in round 1) for the roll and the choice of dice, then to the first to move.
     expect(seen).toEqual([
       `teamActive:${mate.id}`,
+      `teamActive:${first.id}`,
       `teamRoll:${first.id}`,
       `teamRoll:${mate.id}`,
       `teamActive:${first.id}`,
