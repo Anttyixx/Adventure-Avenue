@@ -685,6 +685,12 @@ if (!(await ask(`Delete ${d.name}?`, 'Its 4 properties will be removed from the 
     rank bumps, the cash flashes green or red as it counts. Money changes pop out
     beside the card ("+120G" green / "-50G" red). Can win: net worth and portrait pulse gold.
     Clicking opens that player's page in the info pop-up.
+- **One design at every size:** the card is built once, at its computer size (300px wide, shown
+  10% bigger there with `zoom: 1.1`). Phones and short screens (`max-height: 500px`,
+  `max-width: 760px`) show the very same card scaled down as a whole (`--card-zoom` 0.72 on
+  `.cards-wrap`; `.cards-bar` undoes it so the chips keep their size), never their own font sizes,
+  rows or icon sizes, so the coin always matches the cash and the layout never changes. Too
+  little room still shrinks the cards further (`fitCards`).
 - **Chips under the cards** (`.cards-bar` of `.cards-chip.glass`): one row, right-aligned, 5px
   apart: Stocks (hidden on Easy rules), Properties, then the layout chip (`.cards-mode-chip`). Glass
   pills with a 2px border (one step thicker than the glass default), Nunito 700 12px, padding 2px 9px; hover gives a gold border; `.on` (its pop-up is open) is
@@ -1518,8 +1524,7 @@ moment), then the pop-up closes.
 ### Fitting small screens
 
 Phones in landscape can be 320px tall. Rules, in order: (1) pack first: short labels
-(`.tb-long` / `.tb-short` in the toolbar), compact rows (two-row player cards under
-`max-height: 500px`), hide decoration (the info chip's game name); (2) then shrink: a board or
+(`.tb-long` / `.tb-short` in the toolbar), compact rows (the player cards scale down as a whole, 5.14), hide decoration (the info chip's game name); (2) then shrink: a board or
 pop-up whose contents don't fit its layer gets `fitInLayer(box)` (CSS zoom, down to 55%) rather
 than scrolling or clipping; the player cards shrink with `fitCards` so they never reach the
 toolbar; (3) layers above the action bar pad their bottom with `--ask-free` (the bar's real height),

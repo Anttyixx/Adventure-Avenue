@@ -1368,7 +1368,7 @@ A team card shows both teammates' characters side by side: the teammate taking t
 size and the other is smaller and a little faded; after the team's turn, the one who went last
 stays big until their teammate's turn. When the turn passes from one teammate to the other, one
 character grows as the other shrinks (a short springy motion). The card is named after the team's
-color ("Red Team"; on phones and short screens just "Red"), with both teammates' names in small
+color ("Red Team"), with both teammates' names in small
 text under it ("Rosa & Milo"), the big teammate's name brighter and bold. The rest of the card is
 about the big teammate: their level, Boon or Boom, suits, tags and cash. The goal bar, the net worth and its place (1st, 2nd...)
 are the **team's** (both teammates added up; teams rank against each other). Tapping the card
@@ -1761,9 +1761,8 @@ active player changes, tokens ease to their new sizes (the active one larger, th
 
 **Phones (small screens).** On short screens (500px tall or less) and narrow ones the game
 screen packs everything so nothing overlaps: the toolbar stays on one row with short labels
-(**Log**, **☰**), the info chip drops the game's name when space is tight, and the player cards are
-narrower (176px) and two rows each; names of 8 to 12 letters are a size smaller there so the suits stay beside them, and one that still doesn't fit slides back and forth (level, name and suits; cash, place and net worth) with the goal bar as a thin line
-along the card's bottom edge. If five cards still would reach the toolbar, they shrink to fit
+(**Log**, **☰**), the info chip drops the game's name when space is tight, and the player cards are the same cards as on a computer (same rows, sizes and spacing),
+scaled down as a whole to 72%; a name that doesn't fit slides back and forth. If five cards still would reach the toolbar, they shrink to fit
 (`hud.ts` `fitCards`). Arcade games and the live auction shrink as a whole to fit the room
 between the toolbar and the action bar instead of cutting off or scrolling (`modals.ts`
 `fitInLayer`), and game boards always leave room for the action bar however tall it is. In game

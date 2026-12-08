@@ -116,7 +116,12 @@ const rnd = (n: number) => Math.floor(Math.random() * n);
  * Controls for UI elements that were just added or changed: they shake once and glow so they
  * are easy to find. Update this list with each change.
  */
-const RECENT = new Set(['Toggle Boon', 'Toggle Boom', 'Toggle raised fees', 'Motel saved movement']);
+const RECENT = new Set([
+  'Cards: list',
+  'Cards: stack',
+  'Team cards (teams mode)',
+  'Longest name (10 letters)',
+]);
 
 /**
  * Which board the lab plays on: Town with portal links (square, the default) or Twin Lakes (hex),

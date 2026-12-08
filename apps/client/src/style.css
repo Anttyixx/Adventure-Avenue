@@ -1560,17 +1560,6 @@ input[type='range'] {
 .pc-mates .amp {
   opacity: 0.7;
 }
-.pname.team-name.short-name {
-  display: none;
-}
-@media (max-height: 500px), (max-width: 760px) {
-  .pname.team-name.long-name {
-    display: none;
-  }
-  .pname.team-name.short-name {
-    display: inline-block;
-  }
-}
 .tag {
   font-size: 10px;
   padding: 1px 6px;
@@ -5778,58 +5767,16 @@ input[type='range'] {
     padding: 4px 7px;
     font-size: 11px;
   }
+  /* The same card as on computers, scaled down as a whole (CARD_ZOOM), so every part keeps its
+     size next to the others; the chips under the cards keep their own size. */
   .cards-wrap {
-    width: 215px;
-    zoom: 1;
+    --card-zoom: 0.72;
+    zoom: var(--card-zoom);
+    right: 14px;
+    bottom: calc(14px + var(--badge-h, 0px));
   }
-  .cards {
-    gap: 4px;
-  }
-  .pcard {
-    padding: 4px 6px;
-    gap: 5px;
-  }
-  .pcard .portrait {
-    width: 38px;
-    height: 38px;
-    margin: -5px -2px;
-  }
-  .pcard {
-    --bw: 24px;
-    --bh: 38px;
-  }
-  .pcard .portrait.body {
-    margin: -3px 1px;
-  }
-  .suits img {
-    width: 16px;
-    height: 16px;
-    margin: -2px -1.5px;
-  }
-  .tag {
-    font-size: 9px;
-    padding: 0 4px;
-  }
-  .pname {
-    font-size: 12px;
-  }
-  .lvl {
-    font-size: 10px;
-    padding: 0 4px;
-  }
-  .pc-top {
-    gap: 4px;
-  }
-  .pc-top .suits {
-    gap: 1px;
-  }
-  .money {
-    gap: 4px;
-  }
-  .money .nw,
-  .money .cash {
-    font-size: 12.6px;
-    margin-right: 2px;
+  .cards-bar {
+    zoom: calc(1 / var(--card-zoom));
   }
   .prompt-text {
     font-size: 13px;
@@ -5889,61 +5836,6 @@ input[type='range'] {
 @media (max-height: 500px) and (max-width: 720px), (max-width: 600px) {
   .info-chip .gc-title {
     display: none;
-  }
-}
-
-/* Short phone screens: two-row player cards (name and suits; cash and net worth) with the goal
-   bar as a thin line along the bottom edge, so five players fit beside the board. hud.ts
-   fitCards scales them down further if they would still reach the toolbar. */
-@media (max-height: 500px) {
-  .cards-wrap {
-    width: 176px;
-  }
-  .pcard {
-    padding: 3px 6px 5px;
-    border-radius: 10px;
-  }
-  .pc-main {
-    gap: 1px;
-  }
-  .pcard .bar-track {
-    position: absolute;
-    left: 6px;
-    right: 6px;
-    bottom: 2px;
-    height: 2px;
-    margin: 0;
-  }
-  .pcard {
-    --bw: 22px;
-    --bh: 32px;
-  }
-  .money .nw,
-  .money .cash {
-    font-size: 12px;
-  }
-  .pcard .rank {
-    min-width: 22px;
-    font-size: 9px;
-    padding: 0 3px;
-    border-width: 1px;
-  }
-  .pcard .pc-row .tag {
-    font-size: 8px;
-    line-height: 12px;
-  }
-  /* Long names (8-10 characters) a size smaller, so the suits stay on the name's row; a very
-     wide name with a wild card badge ends in "..." rather than pushing the suits off. */
-  .pc-top {
-    flex-wrap: nowrap;
-    gap: 3px;
-  }
-  .pc-top .pname {
-    flex: 0 1 auto;
-    min-width: 0;
-  }
-  .pc-top .pname.long {
-    font-size: 10px;
   }
 }
 

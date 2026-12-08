@@ -53,6 +53,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     extras: [
       'Saved motel spaces show as a mini copy of the dice on the player card',
       'Fees +30% and Motel tags removed from the cards',
+      'Player cards look the same on phones as on computers, just smaller',
     ],
   },
   {
