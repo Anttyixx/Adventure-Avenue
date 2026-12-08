@@ -33,10 +33,9 @@ When the spec and the code disagree, ask the owner which is right; then fix the 
   deploys to `/ui-refresh/` (https://anttyixx.github.io/Adventure-Avenue/ui-refresh/). It is merged
   into `dev` only when the owner says so. `teams` is the test branch for Teams mode (made from
   `dev`); pushing it deploys to `/teams/` (https://anttyixx.github.io/Adventure-Avenue/teams/),
-  and it is merged into `dev` only when the owner says so. `team-money` is the test branch for
-  teams sharing money, property and stock and getting ready together (deploys to `/team-money/`,
-  https://anttyixx.github.io/Adventure-Avenue/team-money/). `ui-refresh`, `teams` and `setup-bar`
-  are already merged into `dev`. A new test branch is made from `dev` and added to the branch list
+  and it is merged into `dev` only when the owner says so. `team-money` was the test branch for
+  teams sharing money, property and stock and getting ready together (deploys to `/team-money/`).
+  `ui-refresh`, `teams`, `setup-bar` and `team-money` are already merged into `dev`. A new test branch is made from `dev` and added to the branch list
   in `.github/workflows/pages.yml` so it deploys to its own folder.
 - **End every reply that changes something with the playable link** for the branch updated, and
   say which build it is (the short commit hash, shown in the game's version chip):
