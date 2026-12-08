@@ -1381,8 +1381,8 @@ character grows as the other shrinks (a short springy motion). The card is named
 color ("Red Team"), with both teammates' names in small
 text under it ("Rosa & Milo"), the big teammate's name brighter and bold. The rest of the card is
 about the big teammate: their level, Boon or Boom, suits, tags and cash. The goal bar, the net worth and its place (1st, 2nd...)
-are the **team's** (both teammates added up; teams rank against each other). Tapping the card
-opens the big teammate's page; in a stack, the active team's card is in front.
+are the **team's** (both teammates added up; teams rank against each other). Tapping either
+character opens that teammate's page; in a stack, the active team's card is in front.
 
 **Goal.** The goal picked in setup ("Goal per Player") is each player's share: the **team goal**
 is `K.teamGoal` (1.8) times it, rounded to 100G (10,000G picked: an 18,000G team goal), and setup
@@ -1971,7 +1971,7 @@ player's character on the board, or at their player card, picks them out: their 
 arrows (not while they are walking or riding). Pointing at a character shows no tile pop-up
 unless that tile is a choice to pick. On touch screens (no pointer), **tapping a character** picks
 them out the same way for 3 seconds (`TIMING.playerLook`); tapping a glowing choice square still
-picks it, and tapping a card still opens the player's page. A token that stops part-way through a walk (a pop-up or a
+picks it, and tapping a card's character still opens the player's page (first tap shows its glance). A token that stops part-way through a walk (a pop-up or a
 choice on the way) stands still until it walks on. After a roll with only one way to go, the die
 first shrinks to sit beside the player, then they start walking (with a choice of where to go, the
 choice comes up straight away). Whenever a district's stock price moves, for any reason
@@ -2057,6 +2057,16 @@ API where available.
   with a coin in front of it and net worth on the right with the player's place (1st, 2nd...) in
   front of it; no "Cash"/"Net" labels.
   Cards are 10% larger on computer screens.
+- **Player glance:** pointing at the character on a player card (either one on a team card) opens a
+  small pop-up beside the card (above it if there is no room on the left): the player's face, name
+  and "Lv 3 · Player" (bots: "Hard bot · Investor"), then a line per effect they have right now
+  (Bankrupt; Boon or Boom with its commission until their next turn; fees raised; shops closed;
+  motel spaces saved for the next roll, with the mini die; all four suits; Auto play), or "No
+  effects right now", and "Click to view more info" at the bottom. **Clicking the character opens
+  the player's page**; clicking elsewhere on the card does nothing (in a stack, clicking the stack
+  still opens it). On touch screens the first tap on a character shows the glance ("Tap again to
+  view more info") and a second tap opens the page; tapping anywhere else hides it. The glance hides
+  while a pop-up is up or the cards are stacked.
 - **Action bar:** the current prompt and its buttons. Enter or Space presses the main button.
 - **Pop-ups with the action bar:** buy stock and sell stock (the market in the middle, the
   summary card and share counter in the bar), the venture grid and the arcade games.

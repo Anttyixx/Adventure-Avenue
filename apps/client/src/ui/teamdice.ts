@@ -32,6 +32,79 @@ export function dieFace(value: number): HTMLElement {
   );
 }
 
+/** Pip spots on the board's die (-1, 0 or 1 across and down), for faces 1 to 6. */
+const DIE_SPOTS: Record<number, [number, number][]> = {
+  1: [[0, 0]],
+  2: [
+    [-1, -1],
+    [1, 1],
+  ],
+  3: [
+    [-1, -1],
+    [0, 0],
+    [1, 1],
+  ],
+  4: [
+    [-1, -1],
+    [1, -1],
+    [-1, 1],
+    [1, 1],
+  ],
+  5: [
+    [-1, -1],
+    [1, -1],
+    [0, 0],
+    [-1, 1],
+    [1, 1],
+  ],
+  6: [
+    [-1, -1],
+    [1, -1],
+    [-1, 0],
+    [1, 0],
+    [-1, 1],
+    [1, 1],
+  ],
+};
+
+/**
+ * A small copy of the board's die as a vector image (white, navy outline, navy pips, a red 1):
+ * the pips stay perfectly round at any size or zoom, unlike CSS boxes of a few pixels.
+ */
+export function miniDie(value: number, cls = ''): HTMLElement {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 20 20');
+  svg.setAttribute('class', `mini-die ${cls}`.trim());
+  const box = document.createElementNS(NS, 'rect');
+  for (const [k, v] of Object.entries({ x: 1, y: 1, width: 18, height: 18, rx: 4.5 }))
+    box.setAttribute(k, String(v));
+  box.setAttribute('fill', '#fff');
+  box.setAttribute('stroke', '#101a33');
+  box.setAttribute('stroke-width', '1.6');
+  svg.append(box);
+  const spots = DIE_SPOTS[value];
+  if (spots)
+    for (const [dx, dy] of spots) {
+      const pip = document.createElementNS(NS, 'circle');
+      pip.setAttribute('cx', String(10 + dx * 4.6));
+      pip.setAttribute('cy', String(10 + dy * 4.6));
+      pip.setAttribute('r', value === 1 ? '2.7' : '1.85');
+      pip.setAttribute('fill', value === 1 ? '#e5484d' : '#101a33');
+      svg.append(pip);
+    }
+  else {
+    const t = document.createElementNS(NS, 'text');
+    for (const [k, v] of Object.entries({ x: 10, y: 14.5, 'text-anchor': 'middle', 'font-size': 12 }))
+      t.setAttribute(k, String(v));
+    t.setAttribute('fill', '#101a33');
+    t.textContent = String(value);
+    svg.append(t);
+  }
+  // A wrapper element, so it takes a title and classes like any other card part.
+  return h('span', { class: 'mini-die-wrap' }, svg as unknown as HTMLElement);
+}
+
 type TeamDiceReq = Extract<DecisionRequest, { kind: 'teamDice' }>;
 
 /**

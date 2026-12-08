@@ -116,17 +116,7 @@ const rnd = (n: number) => Math.floor(Math.random() * n);
  * Controls for UI elements that were just added or changed: they shake once and glow so they
  * are easy to find. Update this list with each change.
  */
-const RECENT = new Set([
-  'Cards: list',
-  'Cards: stack',
-  'Team cards (teams mode)',
-  'Longest name (10 letters)',
-  'Buy stock',
-  'Info: stocks page',
-  'Build',
-  'Action bar: too many choices',
-  'Venture grid (play)',
-]);
+const RECENT = new Set(['Card glance', 'Motel saved movement', 'Toggle Boon', 'Toggle Boom', 'Cards: list']);
 
 /**
  * Which board the lab plays on: Town with portal links (square, the default) or Twin Lakes (hex),
@@ -764,6 +754,14 @@ export async function openLab(app: HTMLElement, section?: string) {
       btn('Toggle raised fees', () => {
         cur().boost = cur().boost > 1 ? 1 : K.boostRate;
         refresh();
+      }),
+      // The glance pop-up a player card shows while pointing at its character.
+      btn('Card glance', () => {
+        hud.setCardsMode('list');
+        refresh();
+        setOpen(false);
+        const card = document.querySelector<HTMLElement>(`.pcard:has(.portrait[data-pid="${cur().id}"])`);
+        if (card) hud.showGlance(cur().id, card);
       }),
     );
     row(

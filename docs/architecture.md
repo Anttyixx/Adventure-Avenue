@@ -287,7 +287,7 @@ the info chip and Info button (top left; `toggleInfo` opens the info pop-ups fro
 action bar (`.prompt-center`: `prompt()` shows a question with buttons and returns a promise of
 the choice; `status()` shows what is happening; `updateInsets()` moves it bottom left with
 `.ab-left` when the window is too narrow to center it), the Game log button (in the toolbar) and the log panel it opens, the player cards
-(bottom right; clicking one opens that player's info page, drawn by `ui/overview.ts`) with the
+(bottom right; pointing at a card's character shows a small glance pop-up, `Hud.showGlance`, and clicking the character opens that player's info page, drawn by `ui/overview.ts`) with the
 Stocks, Properties and layout chips under them, tooltips, banners,
 and modals (`modal()` for any centered dialog). It re-renders from the state on `render(G)`.
 

@@ -40,6 +40,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: 'Cleaner player cards',
     features: [
       {
+        tag: 'new',
+        title: 'Player glance',
+        text: 'Point at a character on a player card to see their effects at a glance: Boon or Boom, raised fees, closed shops, saved motel spaces and more. Click the character to open their full page.',
+      },
+      {
         tag: 'better',
         title: 'Boon and Boom sparkle',
         text: 'A Boon or Boom now shows as a soft glow and rising sparkles around the character on their player card, green or gold, instead of an icon squeezed in by the name.',
@@ -51,7 +56,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       },
     ],
     extras: [
-      'Saved motel spaces show as a mini copy of the dice on the player card',
+      'Saved motel spaces show as a mini die with round dots on the player card',
       'Fees +30% and Motel tags removed from the cards',
       'Player cards look the same on phones as on computers, just smaller',
     ],

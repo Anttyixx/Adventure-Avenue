@@ -11,6 +11,8 @@ import {
   K,
   SUITS,
   canPromote,
+  cpuLevelName,
+  cpuStyleName,
   dominated,
   isClosed,
   maxValue,
@@ -37,7 +39,7 @@ import {
   teamChip,
   teamColorName,
 } from '../names';
-import { suitIconURL, wildIconURL } from '../icons';
+import { boonIconURL, suitIconURL, wildIconURL } from '../icons';
 import { bodyURL, portraitURL } from '../sprites';
 import { nameText } from './marquee';
 import { goalText } from './overview';
@@ -47,7 +49,7 @@ import { POP_OUT } from './motion';
 import { TIMING as T } from '../timing';
 import { kindIcon, logView, namesInColor, turnKeys, type IconKind } from './log';
 import { InfoPopup, type InfoPage } from './info';
-import { dieFace } from './teamdice';
+import { miniDie } from './teamdice';
 
 export interface PromptButton<T> {
   label: string;
@@ -90,6 +92,13 @@ const ZOOM_TITLES = {
   auto: 'Auto zoom: the game is showing part of the board. You can still zoom; tap to reset.',
   locked: 'Locked zoom: the game is showing something. Your zoom comes back in a moment.',
 };
+
+/** A small 24 x 24 line icon (design.md: line paths, never emoji) for the glance pop-up. */
+function lineIcon(d: string): HTMLElement {
+  const el = h('span', { class: 'pg-line', 'aria-hidden': 'true' });
+  el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+  return el;
+}
 
 /** A status line's text with names in their colors; a trailing "..." becomes three bouncing dots. */
 function statusText(G: GameState | undefined, text: string): (string | HTMLElement)[] {
@@ -471,6 +480,12 @@ export class Hud {
   private chipGoal = h('span', { class: 'gc-tag' });
   roomBtn = h('button', { class: 'btn small ghost gc-room', hidden: true }, 'Room');
   tooltip = h('div', { class: 'tooltip glass' });
+  /** The glance pop-up beside a player card, while pointing at (or after tapping) a character. */
+  glance = h('div', { class: 'pc-glance glass', role: 'tooltip' });
+  /** The player the glance pop-up is about (-1: hidden), and whether the last press was a touch. */
+  glancePid = -1;
+  private glanceCard: HTMLElement | null = null;
+  private glanceTouch = false;
   modalLayer = h('div', { class: 'modal-layer' });
   bannerLayer = h('div', { class: 'banner-layer' });
   G!: GameState;
@@ -603,10 +618,19 @@ export class Hud {
       this.cardsWrap,
       this.logPanel,
       this.tooltip,
+      this.glance,
       this.modalLayer,
       this.bannerLayer,
     );
     parent.append(this.root);
+    // A press anywhere but on a character puts the glance pop-up away (touch has no hover).
+    parent.addEventListener(
+      'pointerdown',
+      (e) => {
+        if (!(e.target instanceof Element && e.target.closest('.pc-side'))) this.hideGlance();
+      },
+      true,
+    );
     this.info = new InfoPopup(this);
     this.infoBtn.onclick = () => this.toggleInfo(this.infoPage === 'game' ? null : 'game');
     // While a pop-up is up, only the action bar and the toolbar's View board, Game log, sound and
@@ -1020,10 +1044,28 @@ export class Hud {
         el.addEventListener('pointerleave', () => {
           if (this.board.cardHoverPid === pid()) this.board.cardHoverPid = -1;
         });
-        // A folded stack opens into a list first (the click goes on to this.cards); once open,
-        // a card opens that player's info.
-        el.onclick = () => {
-          if (!this.locked && !this.stacked) this.toggleInfo(this.infoPage === pid() ? null : pid());
+        // A folded stack opens into a list first (the click goes on to this.cards). Once open,
+        // only the character opens that player's info: pointing at it shows the glance pop-up
+        // (a tap shows the glance first, a second tap opens the info).
+        const charPid = (t: EventTarget | null) => {
+          const img = t instanceof Element ? t.closest<HTMLElement>('.pc-side .portrait') : null;
+          return img?.dataset.pid != null ? Number(img.dataset.pid) : -1;
+        };
+        el.addEventListener('pointerdown', (e) => (this.glanceTouch = e.pointerType !== 'mouse'));
+        el.addEventListener('pointerover', (e) => {
+          const at = charPid(e.target);
+          if (at >= 0 && e.pointerType === 'mouse') this.showGlance(at, el!);
+        });
+        el.addEventListener('pointerout', (e) => {
+          if (e.pointerType !== 'mouse' || charPid(e.target) < 0) return;
+          if (charPid(e.relatedTarget) < 0) this.hideGlance();
+        });
+        el.onclick = (e) => {
+          const at = charPid(e.target);
+          if (this.locked || this.stacked || at < 0) return;
+          if (this.glanceTouch && this.glancePid !== at) return this.showGlance(at, el!);
+          this.hideGlance();
+          this.toggleInfo(this.infoPage === at ? null : at);
         };
         el.onkeydown = (e) => {
           if (this.locked) return;
@@ -1118,6 +1160,7 @@ export class Hud {
    * the old front card drops out and slides in at the back while the rest move up one.
    */
   private stackCards(cycle = true) {
+    if (this.stacked) this.hideGlance();
     const ids = this.cardIds(this.G.order);
     const n = ids.length;
     const activeKey = this.cardKey(this.activePid);
@@ -1419,7 +1462,11 @@ export class Hud {
     const pct = Math.max(0, Math.min(100, (goal / G.target) * 100));
     el.append(
       keep ??
-        h('div', { class: 'pc-side' }, h('img', { class: 'portrait body', src: bodyURL(p.ch), alt: '' })),
+        h(
+          'div',
+          { class: 'pc-side' },
+          h('img', { class: 'portrait body', src: bodyURL(p.ch), alt: '', 'data-pid': String(p.id) }),
+        ),
       h(
         'div',
         { class: 'pc-main' },
@@ -1481,6 +1528,8 @@ export class Hud {
     );
     const side = el.querySelector<HTMLElement>('.pc-side');
     if (side) this.cardEffects(side, members);
+    // A glance open on this card follows what changed.
+    if (members.includes(this.glancePid)) this.showGlance(this.glancePid, el);
     const delta = p.cash - prev.cash;
     const known = this.shown.has(key);
     // What changed since the card was last drawn, for its little motions: the goal bar glides
@@ -1572,9 +1621,8 @@ export class Hud {
             { class: 'pc-motel', 'data-look': look },
             // A mini copy of the die rolled on the board (pips, a red 1).
             ...saved.map((s) => {
-              const die = dieFace(s.n);
+              const die = miniDie(s.n);
               die.classList.add('pc-die');
-              die.removeAttribute('aria-hidden');
               die.setAttribute('role', 'img');
               die.title = `${s.name}: ${s.n} motel space${s.n > 1 ? 's' : ''} added to the next roll`;
               die.setAttribute('aria-label', die.title);
@@ -1583,6 +1631,104 @@ export class Hud {
           ),
         );
     }
+  }
+
+  /**
+   * The glance pop-up: a player's name, level (and a bot's difficulty and style) and the effects
+   * on them right now (Boon or Boom, raised fees, closed shops, saved motel spaces, a full set of
+   * suits...), with "Click to view more info". It sits beside their card, on the board side.
+   */
+  showGlance(pid: number, card: HTMLElement) {
+    const G = this.G;
+    const p = G?.players[pid];
+    if (!p || this.locked || this.stacked) return;
+    this.glancePid = pid;
+    this.glanceCard = card;
+    const row = (icon: HTMLElement | string, text: string, kind = '') =>
+      h('div', { class: `pg-row ${kind}` }, h('span', { class: 'pg-ico' }, icon), h('span', null, text));
+    const rows: HTMLElement[] = [];
+    const until = 'until their next turn';
+    if (p.bankrupt) rows.push(row(lineIcon('M6 6l12 12M18 6 6 18'), 'Bankrupt', 'bad'));
+    else {
+      if (p.boon > 0) {
+        const boom = p.boon >= K.boom;
+        rows.push(
+          row(
+            h('img', { src: boonIconURL(boom ? 'boom' : 'boon'), alt: '' }),
+            `${boom ? 'Boom' : 'Boon'}: earns ${Math.round(p.boon * 100)}% of every fee paid, ${until}`,
+            'good',
+          ),
+        );
+      }
+      if (p.boost > 1)
+        rows.push(
+          row(
+            lineIcon('M12 19V5M6 11l6-6 6 6'),
+            `Fees ${Math.round((p.boost - 1) * 100)}% higher ${until}`,
+            'good',
+          ),
+        );
+      if (isClosed(p))
+        rows.push(row(lineIcon('M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3'), `Shops closed ${until}`, 'bad'));
+      const saved = p.motelMoves ?? 0;
+      if (saved > 0)
+        rows.push(row(miniDie(saved), `${saved} saved space${saved > 1 ? 's' : ''} added to the next roll`));
+      if (canPromote(p))
+        rows.push(row(h('img', { src: suitIconURL(0, true), alt: '' }), 'All four suits: back to the bank!'));
+      if (this.autoPids.has(p.id)) rows.push(row(lineIcon('M8 5v14l11-7z'), 'Auto play is on'));
+    }
+    const who = p.cpu ? `${cpuLevelName(p.cpuLevel)} bot · ${cpuStyleName(p.style)}` : 'Player';
+    this.glance.style.setProperty('--pc', PLAYER_COLORS[p.color]);
+    this.glance.replaceChildren(
+      h(
+        'div',
+        { class: 'pg-head' },
+        h('img', { class: 'pg-face', src: portraitURL(p.ch), alt: '' }),
+        h(
+          'div',
+          null,
+          h('div', { class: 'pg-name' }, p.name),
+          h('div', { class: 'pg-who' }, `Lv ${p.level} · ${who}`),
+        ),
+      ),
+      rows.length
+        ? h('div', { class: 'pg-rows' }, ...rows)
+        : h('div', { class: 'pg-none' }, 'No effects right now'),
+      h(
+        'div',
+        { class: 'pg-more' },
+        this.glanceTouch ? 'Tap again to view more info' : 'Click to view more info',
+      ),
+    );
+    coinify(this.glance);
+    this.placeGlance();
+    this.glance.classList.add('show');
+  }
+
+  /** Beside the card, on the board side (above it when the cards run along the bottom). */
+  private placeGlance() {
+    const card = this.glanceCard;
+    if (!card || this.glancePid < 0) return;
+    const c = card.getBoundingClientRect();
+    const host = this.root.getBoundingClientRect();
+    const g = this.glance.getBoundingClientRect();
+    const H = host.height;
+    let x = c.left - host.left - g.width - 10;
+    let y = c.top - host.top + c.height / 2 - g.height / 2;
+    if (x < 8) {
+      x = Math.min(host.width - g.width - 8, Math.max(8, c.left - host.left));
+      y = c.top - host.top - g.height - 10;
+    }
+    y = Math.max(8, Math.min(H - g.height - 8, y));
+    this.glance.style.left = `${Math.round(x)}px`;
+    this.glance.style.top = `${Math.round(y)}px`;
+  }
+
+  hideGlance() {
+    if (this.glancePid < 0) return;
+    this.glancePid = -1;
+    this.glanceCard = null;
+    this.glance.classList.remove('show');
   }
 
   private teamSide(el: HTMLElement, key: number, members: number[], pid: number) {
@@ -1611,7 +1757,7 @@ export class Hud {
       const src = bodyURL(q.ch);
       if (img.getAttribute('src') !== src) img.src = src;
       img.classList.toggle('small', id !== pid);
-      img.title = q.name;
+      img.dataset.pid = String(id);
     }
   }
 
@@ -1670,6 +1816,7 @@ export class Hud {
       if (this.opened === 'tap') this.closeStack();
       this.board.cardHoverPid = -1;
       this.tooltip.classList.remove('show');
+      this.hideGlance();
     }
   }
 

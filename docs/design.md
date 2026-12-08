@@ -304,7 +304,8 @@ list of cards; disappears when the list is full.
 - **Card effects** (`.pc-fx`, `.pc-motel`, on `.pc-side`): short-lived effects sit on the
   character, never in a row of the card. A commission is a soft radial glow behind the character
   plus seven 3-4px sparkles rising 30px and fading (green `#5ee68a` Boon dots, gold `#ffc23d`
-  Boom diamonds; reduced motion: still dots, no glow pulse). Saved motel spaces are a mini copy of the board's die (`dieFace` from `ui/teamdice.ts`: pips, a red 1), 18px with a 1.5px navy border, at the character's bottom right; it pops in.
+  Boom diamonds; reduced motion: still dots, no glow pulse). Saved motel spaces are a mini copy of the board's die (`miniDie` from `ui/teamdice.ts`: an SVG die, so its pips stay perfectly round at any zoom; navy pips, a larger red 1), 18px at the character's bottom right; it pops in. Use `miniDie` for any die smaller than about 30px; the HTML `dieFace` rounds its pips to whole pixels and stretches them when small.
+- **Player glance** (`.pc-glance.glass`, `Hud.showGlance`): a 230px glass pop-up beside a player card, vertically centered on it on the left (above it when there is no room), with a 5px top border in the player's color. Head: a 34px face on a tinted rounded square, the name in Lilita 17px, "Lv 3 · Player" muted 12px. Rows: a 20px icon (board symbols for Boon/Boom, the mini die, 24px line icons otherwise) and 13px text, colored `--good`/`--bad` by whether the effect helps. Footer: a thin divider and "Click to view more info" in gold Lilita 13px, centered. It is `pointer-events: none`, fades and slides 6px in (160ms; no motion when reduced). The character it belongs to brightens on hover with a drop-shadow in `--pc` and has a pointer cursor; only the character opens the player page.
 - **Raised-fee mark:** on the board a green (`#1fa856`) up arrow with a white outline after the
   fee; in the tooltip a `.tt-up` pill ("▲ Increased", `--good` on a green tint) between the fee
   label and amount.
@@ -684,7 +685,7 @@ if (!(await ask(`Delete ${d.name}?`, 'Its 4 properties will be removed from the 
     glides to its new length with a light sweep (700ms), a newly collected suit pops, a changed
     rank bumps, the cash flashes green or red as it counts. Money changes pop out
     beside the card ("+120G" green / "-50G" red). Can win: net worth and portrait pulse gold.
-    Clicking opens that player's page in the info pop-up.
+    Pointing at the character shows the player glance; clicking the character opens that player's page in the info pop-up.
 - **One design at every size:** the card is built once, at its computer size (300px wide, shown
   10% bigger there with `zoom: 1.1`). Phones and short screens (`max-height: 500px`,
   `max-width: 760px`) show the very same card scaled down as a whole (`--card-zoom` 0.72 on

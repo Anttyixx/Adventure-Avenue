@@ -1075,22 +1075,17 @@ input[type='range'] {
   gap: 2px;
   pointer-events: auto;
 }
-.die-face.pc-die {
+.pc-die {
+  display: block;
   width: 18px;
   height: 18px;
-  padding: 2.5px;
-  border-width: 1.5px;
-  border-radius: 4px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.45));
   animation: pc-die-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-.die-face.pc-die i {
-  width: 3.2px;
-  height: 3.2px;
-}
-.die-face.pc-die.one i.pip {
-  width: 4.5px;
-  height: 4.5px;
+.mini-die {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 @keyframes pc-die-in {
   from {
@@ -2304,6 +2299,112 @@ input[type='range'] {
 }
 .tooltip.show {
   opacity: 1;
+}
+/* The character on a player card opens the player's info; pointing at it lifts it a little. */
+.pc-side .portrait {
+  cursor: pointer;
+  transition: filter 0.15s;
+}
+.pc-side .portrait:hover {
+  filter: brightness(1.12) drop-shadow(0 0 3px var(--pc));
+}
+/* The glance pop-up beside a player card (hover a character): who they are and the effects on
+   them right now, then "Click to view more info". Built like the tile tooltip, with the player's
+   color along its top. */
+.pc-glance {
+  position: absolute;
+  z-index: 8;
+  width: 230px;
+  padding: 10px 12px 8px;
+  border-top: 5px solid var(--pc, var(--glass-line));
+  font-size: 12.5px;
+  pointer-events: none !important;
+  opacity: 0;
+  translate: 6px 0;
+  transition:
+    opacity 0.14s,
+    translate 0.14s;
+}
+.pc-glance.show {
+  opacity: 1;
+  translate: 0 0;
+}
+.pg-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pg-face {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--pc) 40%, transparent);
+  image-rendering: pixelated;
+}
+.pg-name {
+  font-family: var(--head);
+  font-size: 16px;
+  line-height: 1.1;
+}
+.pg-who {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.pg-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 8px;
+}
+.pg-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  line-height: 1.25;
+}
+.pg-ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+}
+.pg-ico img,
+.pg-ico .mini-die-wrap {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+.pg-line,
+.pg-line svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+.pg-row.good .pg-line {
+  color: var(--good);
+}
+.pg-row.bad .pg-line {
+  color: var(--bad);
+}
+.pg-none {
+  margin-top: 8px;
+  color: var(--muted);
+}
+.pg-more {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--glass-line);
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-align: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pc-glance {
+    transition: none;
+    translate: none;
+  }
 }
 .tt-title {
   font-family: var(--head);
