@@ -33,11 +33,16 @@ When the spec and the code disagree, ask the owner which is right; then fix the 
   deploys to `/ui-refresh/` (https://anttyixx.github.io/Adventure-Avenue/ui-refresh/). It is merged
   into `dev` only when the owner says so. `teams` is the test branch for Teams mode (made from
   `dev`); pushing it deploys to `/teams/` (https://anttyixx.github.io/Adventure-Avenue/teams/),
-  and it is merged into `dev` only when the owner says so.
+  and it is merged into `dev` only when the owner says so. `team-money` is the test branch for
+  teams sharing money, property and stock and getting ready together (deploys to `/team-money/`,
+  https://anttyixx.github.io/Adventure-Avenue/team-money/). `ui-refresh`, `teams` and `setup-bar`
+  are already merged into `dev`. A new test branch is made from `dev` and added to the branch list
+  in `.github/workflows/pages.yml` so it deploys to its own folder.
 - **End every reply that changes something with the playable link** for the branch updated, and
   say which build it is (the short commit hash, shown in the game's version chip):
   - `dev`: https://anttyixx.github.io/Adventure-Avenue/dev/ (e.g. "dev build `bbca06e`")
   - `main`: https://anttyixx.github.io/Adventure-Avenue/
+  - a test branch: https://anttyixx.github.io/Adventure-Avenue/<branch>/
 - **Versions.** `VERSION` in `apps/client/src/build.ts` is the version released on `main` (now
   0.2). `dev` shows the next version (v0.3) plus its build. When the owner says to push to
   `main`, bump `VERSION` to the version being released.
@@ -106,22 +111,36 @@ When the spec and the code disagree, ask the owner which is right; then fix the 
 Requests refer to parts of the game by these names:
 
 - **Game screen (HUD, `apps/client/src/ui/hud.ts`):**
-  - **info chip:** top left; game name, board, round, goal, and the Room button online.
-  - **Info button:** right of the info chip; it opens the **Game info pop-up** (`ui/info.ts`).
-  - **Stocks chip** and **Properties chip:** below the player cards; they open the **stock market
-    pop-up** and the **properties pop-up** (also `ui/info.ts`). Beside them, the **layout chip**
-    shows the cards' layout (List or Stack) and switches to the other on a tap.
+  - **info chip** (`.info-chip`): top left; game name, goal (and round), and the **Room** button
+    online.
+  - **Info button** (`.info-btn`): at the right end of the info chip; it opens the **Game info
+    pop-up** (`ui/info.ts`).
+  - **Stocks chip** and **Properties chip** (`.cards-chip`): below the player cards; they open the
+    **stock market pop-up** and the **properties pop-up** (also `ui/info.ts`). Beside them, the
+    **layout chip** (`.cards-mode-chip`, an icon) shows the cards' layout (List or Stack) and
+    switches to the other on a tap.
   - **pop-up lock:** while any pop-up is up, only the action bar and the toolbar's View board,
-    Game log, Music and Menu buttons work (`Hud.updateLock`, `.hud.locked`, `board.locked`). The stack may expand on mouse hover for reading only; card/chip clicks remain locked.
-  - **toolbar:** top right; the **zoom chip**, the **Game log** button (opens the **game log**
-    panel in the top right, under the toolbar and above the player cards), the **Music** chip (current track and audio controls, `ui/soundpanel.ts`) and the **Menu** button (a centered
-    pop-up that pauses games on this device; it holds the **Guide**, `ui/guide.ts`, a centered pop-up with tabs).
+    Game log, Music and Menu buttons work (`Hud.updateLock`, `.hud.locked`, `board.locked`). The
+    stack may expand on mouse hover for reading only (pop-up hover uses HUD pointer coordinates
+    through backdrops); card/chip clicks stay locked. Never raise cards above pop-ups.
+  - **toolbar:** top right; the **zoom chip** (`.zoom-chip`, shows the zoom; tap to reset and
+    recenter), the **View board** chip (pops in left of the zoom chip while a pop-up is up and
+    turns into **Back**), the **Game log** button (opens the **game log** panel in the top right,
+    under the toolbar and above the player cards), the **Music** chip (current track and audio
+    controls, `ui/soundpanel.ts`) and the **Menu** button.
+  - **game menu** (the Menu button's centered pop-up; it pauses games on this device): **Guide**
+    (`ui/guide.ts`, a centered pop-up with tabs: rules, squares and cards), **Auto play** (a CPU
+    plays for you; one switch per person on this device), **Fast CPU**, **Full screen** (where the
+    browser allows it), **Quit game** (the game is saved at the start of each turn) and **Resume**.
+    Sound lives only in the Music chip.
   - **action bar** (`.prompt-center`): the current player's options at the bottom, or the
     **status line** when no options are up; it morphs between the two. `ui/status-messages.ts` gives new action phases priority over old results, protects brief in-phase overlays and debounces idle activity; actual choices interrupt stale announcements.
-  - **player cards:** bottom right. Clicking one opens that player's page (drawn by
-    `ui/overview.ts`), with a button per player in the action bar. Hidden stack cards use size containment and stretch to the
-    front card’s row; their extra status content must not size the stack. `Hud.glide` uses a
-    generation guard and intended depth transforms so interrupted animations settle correctly.
+  - **player cards** (`.pcard`): bottom right, shown as a **List** or a **Stack** (the stack also
+    keeps an internal saved `smart` mode). Clicking one opens that player's page (drawn by
+    `ui/overview.ts`), with a button per player in the action bar. Hidden stack cards use size
+    containment and stretch to the front card’s row; their extra status content must not size the
+    stack. `Hud.glide` uses a generation guard and intended depth transforms so interrupted
+    animations settle correctly; never remove that guard.
 - **Game log:** `LogLine.id/parent/sq/action` and `GameState.logSeq` are optional for old saves. `Game.logArrival` makes landing roots; later actions nest until the next roll/arrival. Preserve real tile IDs for clickable history. `BoardView.focusLogTile` only changes the temporary view.
 - **Teams mode:** `G.mode = 'teams'` (optional, old saves: normal), up to 3 teams of 1 or 2
   (`Player.team` 0-2; up to six players, `maxSeats(mode)`); teammates share `Player.color`, and a team is chosen in setup by its color
@@ -160,25 +179,38 @@ Requests refer to parts of the game by these names:
   left icon toolbar (Select, Move, Pan, Draw, Erase, Links), the Tiles pane (with the Blank placeholder
   tile), the **view chip** (Normal / Tile types), Board settings, tile info panel, the portal panel and
   warps/portals. How it works in detail: "Board builder overview" in `docs/architecture.md`.
-- **Seat bar** (game setup's players, `ui/seatbar.ts`): a fixed-size bar along the bottom with a
-  slot per seat (name plate over the character, like on the board; bots show their difficulty and
-  get a random name at start), dashed + slots for free seats (Add bot / Add player on this
-  device) and the device's **Ready** button at the right end. Tapping a name opens the **edit
-  pop-up** (`ui/seatedit.ts`: name or difficulty, color, character, Remove). The
-  `setup-bar` branch is its test branch (deploys to `/setup-bar/`).
+- **Game setup** (`ui/start.ts`): **Back** and the room-code chip (friends join with it; "Offline ·
+  Try again" when online play can't connect) at the top left, Sound at the top right, the
+  **Board** picker (‹ › through the boards) and the **Game Settings** panel (Rule Set: Standard /
+  Easy; Stocks: Dynamic / Classic; Winning Goal digit picker; Vacant Plots), then the seat bar.
+- **Seat bar** (game setup's players, `ui/seatbar.ts`, `.seat-bar`): a fixed-size bar along the
+  bottom with a slot per seat (`.sb-slot`; name plate over the character, like on the board; bots
+  show their difficulty and get a random name at start), dashed + slots for free seats
+  (`.sb-slot.empty`; tapping one opens a small menu, `.sb-menu`: **Add a bot** / **Add a player**
+  on this device) and the device's **Ready** button (`.sb-go`) at the right end, which readies
+  everyone on this device; a ✓ (`.sb-ready`) marks ready players. Tapping a name opens the **edit
+  pop-up** (`ui/seatedit.ts`: name or difficulty, color, character, Remove). In Teams the slots
+  are grouped by team.
 - **Menus and tools:**
-  - **main menu**, **game setup**, **What's new** (`changelog.ts`), **Credits**, **board
-    collection** (`ui/collection.ts`, Menu pop-up: view, add, hide and remove boards), **board
-    viewer** (the board builder opened read-only from the collection, with an Edit button).
-  - **version chip:** bottom right of the main menu only; holding it 1.5 s on test builds opens the
-    **dev menu**.
+  - **main menu** (`ui/menu.ts`): the **Play** card in the middle (`.menu-play-go`; its **Have a
+    code?** box joins a friend's game), which opens the **mode picker** (`.mode-card`: Normal or
+    Teams) and then game setup; at the top right the **player card** button (`.menu-card`: this
+    device's name and character), **Sound** and **Menu** (`.menu-more`). The main menu's Menu
+    pop-up holds **What's new** (`changelog.ts`, `ui/whatsnew.ts`; a "New" badge while unread),
+    **Board collection** and **Credits**. Typing a code turns Play into **Join**; **Continue**
+    (resume the saved game) or **Rejoin** (back into an online game) shows when there is one.
+  - **board collection** (`ui/collection.ts`: view, add, hide and remove boards), **board viewer**
+    (the board builder opened read-only from the collection, with an Edit button).
+  - **version chip:** bottom right of the main menu only (version, build and date); holding it
+    1.5 s on test builds opens the **dev menu** (`ui/devmenu.ts`).
   - **UI Lab** (`#ui-lab`), **Stocks lab** (`#stocks-lab`), **board editor** (`#editor`).
 - **Stocks:** two systems chosen in game setup (`G.stocks`): `dynamic` (default) and `classic`
   (for old saves). See "Stock market" in the spec.
 - **Arcade art:** `arcade-v19/` supplies all five arcade games plus `location-pin`. Only chests and pins use tint masks. `ARCADE_ART_SET` / `PIN_ART_SET` restore the earlier CSS/SVG/canvas art independently. Keep wheel sectors and numbers in code; retain player sprites as Coin Derby racers.
-- **Board art:** property base/tint PNGs live in `apps/client/src/assets/properties-v3/`, other board art in Balloon travel uses `balloon-v18/` base/tint PNGs through `travel-art.ts`; keep the original canvas balloon as a fallback.
-  `assets/tiles-v2/`, mapped in
-  `props.ts` (`ART_SET`, `ART_SOURCES`). The previous property set and original Checkpoint/Circus/Motel pairs remain
+- **Board art:** property base/tint PNGs live in `apps/client/src/assets/properties-v3/`, other
+  board art in `assets/tiles-v2/`, mapped in `props.ts` (`ART_SET`, `ART_SOURCES`). Balloon travel
+  uses `balloon-v18/` base/tint PNGs through `travel-art.ts`; keep the original canvas balloon as a
+  fallback. The previous property set and original Checkpoint/Circus/Motel pairs remain
   unchanged in `assets/tiles-v2/` and `assets/props/`; `PROPERTY_SET` selects the property set. Base-only sprites never auto-recolor blue pixels. New recolorable sprites
   require an aligned grey `-tint.png`. `transport-v13/` preserves the crystal warp and supplies the portal frame / two vortex pairs
   (`TRANSPORT_SET`). `symbols-v22/` supplies the active painted flat four-point floor pad (`warp-v14/` preserves the earlier pad) (`WARP_SET`), with
@@ -188,7 +220,7 @@ Requests refer to parts of the game by these names:
   standalone coin remain preserved. Closed shops use the drawn gate by default; `CLOSED_SET = 'sprite'` restores the preserved painted PNG. Portal frames stay fixed; vortex
   phase must stay continuous and freeze with reduced motion. Keep legacy assets and canvas fallbacks for rollback.
 
-- **Shared symbol art:** `symbols-v22/` overrides suits (blue/red/yellow/green), Random Suit (freestanding shuffle), Suit Yourself (purple/gold star card), Warp (flat equal-sized four-point base/tint), and cleaned Boom (three coins). HUD icons share board mappings via `ART_SOURCES`; Boon reuses v16. `SYMBOL_ART_SET = previous` restores earlier mappings/vectors; preserve old assets. Stack retains internal saved `smart` mode. Pop-up hover uses HUD pointer coordinates through backdrops, with card/chip activation blocked; never raise cards above pop-ups or remove the existing glide generation guard.
+- **Shared symbol art:** `symbols-v22/` overrides suits (blue/red/yellow/green), Random Suit (freestanding shuffle), Suit Yourself (purple/gold star card), Warp (flat equal-sized four-point base/tint), and cleaned Boom (three coins). HUD icons share board mappings via `ART_SOURCES`; Boon reuses v16. `SYMBOL_ART_SET = previous` restores earlier mappings/vectors; preserve old assets.
 
 ## Commands
 
@@ -203,6 +235,7 @@ npm run build        # production build to apps/client/dist
 npm run preview      # serve the build (http://localhost:4173)
 npm run sim -- 500   # CPU-only balance simulation (average match length, etc.)
 npm run tournament -- levels 1000   # CPU difficulties against each other (also: vs, ablate, try)
+npm run tournament:winners -- 500   # what winning CPUs do differently (income, spending, holdings)
 ```
 
 ## Testing
@@ -211,17 +244,22 @@ npm run tournament -- levels 1000   # CPU difficulties against each other (also:
   test board and scripted answers). Add a test for every rule change or rule bug fix.
 - **UI Lab:** `/#ui-lab` (or the dev menu: hold the version chip on the main menu for 1.5 seconds).
   It builds a sample game and has a button for every UI element, in a pop-up that the version chip
-  in the top left opens and closes (Board effects buttons hide it and zoom in on the target player while their effect plays, then bring it back) (scripts can preset `localStorage['aa-lab-open'] = '0'` to
-  start with it closed). `/#stocks-lab` compares the
+  in the top left opens and closes (Board effects buttons hide it and zoom in on the target player
+  while their effect plays, then bring it back). Scripts can preset `localStorage['aa-lab-open']`
+  (`'0'` closed, `'1'` open) and `localStorage['aa-lab-tab']` (e.g. `'new'` for the New tab). `/#stocks-lab` compares the
   stock systems; `/#editor` is the board editor.
 - **Browser automation:** Playwright works against `npm run preview`. Dev builds expose the
   running game as `window.__aaGame` (the `HotSeat`: `.G` state, `.board`, `.hud`, `.game`), so a
   script can set up a situation directly. Game settings (not players) can be preset with
   `localStorage['adventure-avenue-options']` (e.g. `{"target":4000,"rules":"easy"}`) and
   `localStorage['adventure-avenue-fast'] = '1'` speeds up CPU turns. Start a game from the main
-  menu with `.menu-btn.start`; setup starts with only the host, so add bots with `.seat-add` (and
-  local players with `.seat-add-local`), then tap each player's Ready chip
-  (`button.seat-ready`); the game starts when everyone is ready.
+  menu with `.menu-play-go`, then pick the mode (`.mode-card.normal` or `.mode-card.teams`). Setup
+  starts with only the host: tap a free slot (`button.sb-slot.empty`), then **Add a bot** or **Add
+  a player** in `.sb-menu` (e.g. `.sb-menu button:has-text("bot")`), and tap **Ready**
+  (`.sb-go`, one button for everyone on the device); the game starts when everyone is ready. Wait
+  for `window.__aaGame` before reading the game. Use `{ force: true }` on clicks while the screen
+  animates. A leftover `vite preview` can hold port 4173 and serve the wrong folder: stop it
+  first if the page 404s.
 
 ## Project layout (short version; full map in `docs/codemap.md`)
 
