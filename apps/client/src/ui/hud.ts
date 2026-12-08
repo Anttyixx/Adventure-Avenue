@@ -47,6 +47,7 @@ import { POP_OUT } from './motion';
 import { TIMING as T } from '../timing';
 import { kindIcon, logView, namesInColor, turnKeys, type IconKind } from './log';
 import { InfoPopup, type InfoPage } from './info';
+import { dieFace } from './teamdice';
 
 export interface PromptButton<T> {
   label: string;
@@ -1572,16 +1573,16 @@ export class Hud {
           h(
             'span',
             { class: 'pc-motel', 'data-look': look },
-            ...saved.map((s) =>
-              h(
-                'span',
-                {
-                  class: 'pc-die',
-                  title: `${s.name}: ${s.n} motel space${s.n > 1 ? 's' : ''} added to the next roll`,
-                },
-                String(s.n),
-              ),
-            ),
+            // A mini copy of the die rolled on the board (pips, a red 1).
+            ...saved.map((s) => {
+              const die = dieFace(s.n);
+              die.classList.add('pc-die');
+              die.removeAttribute('aria-hidden');
+              die.setAttribute('role', 'img');
+              die.title = `${s.name}: ${s.n} motel space${s.n > 1 ? 's' : ''} added to the next roll`;
+              die.setAttribute('aria-label', die.title);
+              return die;
+            }),
           ),
         );
     }

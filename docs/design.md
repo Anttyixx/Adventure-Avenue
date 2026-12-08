@@ -304,9 +304,7 @@ list of cards; disappears when the list is full.
 - **Card effects** (`.pc-fx`, `.pc-motel`, on `.pc-side`): short-lived effects sit on the
   character, never in a row of the card. A commission is a soft radial glow behind the character
   plus seven 3-4px sparkles rising 30px and fading (green `#5ee68a` Boon dots, gold `#ffc23d`
-  Boom diamonds; reduced motion: still dots, no glow pulse). Saved motel spaces are a 15px white
-  die (4px radius, inset bottom shade) with the number in `--head`, at the character's bottom
-  right; it pops in.
+  Boom diamonds; reduced motion: still dots, no glow pulse). Saved motel spaces are a mini copy of the board's die (`dieFace` from `ui/teamdice.ts`: pips, a red 1), 18px with a 1.5px navy border, at the character's bottom right; it pops in.
 - **Raised-fee mark:** on the board a green (`#1fa856`) up arrow with a white outline after the
   fee; in the tooltip a `.tt-up` pill ("▲ Increased", `--good` on a green tint) between the fee
   label and amount.
