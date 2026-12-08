@@ -385,10 +385,12 @@ export class Hud {
   /** Whether a pop-up is up and the screen behind it is locked. */
   locked = false;
   private askFrame = 0;
-  /** Window width at which the current question overflowed a centered bar (it sits bottom left). */
+  /**
+   * Window width at which something didn't fit a centered bar: the bar then sits bottom left for
+   * as long as the window keeps that width, whatever it shows next (it never hops back to the
+   * center because the next question happens to fit; only a new window size looks again).
+   */
   private abLeftAt = 0;
-  /** The bar's current content (a building picker) needs the bottom-left corner's room. */
-  private askLeft = false;
   /** The current player's options, centered near the bottom of the board. */
   ask = h('div', { class: 'prompt-center glass' });
   cardsWrap = h('div', { class: 'cards-wrap' });
@@ -955,10 +957,9 @@ export class Hud {
     // clear of the cards on both sides and get squeezed, so it sits bottom left instead and
     // uses all the room up to the cards. Decided by the window, never by what the bar shows.
     const centeredRoom = W - 2 * (Math.max(this.leftInset, right) + 14);
+    // A width where a question once didn't fit centered (`abLeftAt`) keeps the bar bottom left.
     const narrow = centeredRoom < AB_CENTER_MIN || this.abLeftAt === W;
-    // (The one exception: a building picker that only fits beside Build / Skip in the corner,
-    // `askLeft`, moves there for as long as it is up; the board stays put.)
-    this.root.classList.toggle('ab-left', !portraitStack && (narrow || this.askLeft));
+    this.root.classList.toggle('ab-left', !portraitStack && narrow);
     // The same smaller screens center the board between the left edge and the player cards.
     this.board.centerLeft = !portraitStack && narrow && right > 0;
   }
@@ -1917,23 +1918,15 @@ export class Hud {
     a.classList.remove('ab-col');
     // The building picker: the question with Build / Skip side by side in the top right, the
     // building cards across the full width below. When a centered bar squeezes the cards so their
-    // names are cut short, the bar uses the bottom-left corner's room while the picker is up.
+    // names are cut short, the bar moves bottom left for this window size (`abLeftAt`), like any
+    // question that doesn't fit centered.
     const bp = a.querySelector<HTMLElement>('.bp');
-    if (bp) {
-      // Too small: the cards are squeezed so their names get cut short.
+    if (bp && !this.root.classList.contains('ab-left') && !this.root.classList.contains('upright')) {
       const names = [...bp.querySelectorAll<HTMLElement>('.bp-name')];
-      const small = () => names.some((n) => n.offsetWidth > 0 && n.scrollWidth > n.clientWidth + 1);
-      if (small() && !this.askLeft && !this.root.classList.contains('ab-left')) {
-        this.askLeft = true;
+      if (names.some((n) => n.offsetWidth > 0 && n.scrollWidth > n.clientWidth + 1)) {
+        this.abLeftAt = document.documentElement.clientWidth || window.innerWidth;
         this.updateInsets();
-        if (small()) {
-          this.askLeft = false;
-          this.updateInsets();
-        }
       }
-    } else if (this.askLeft) {
-      this.askLeft = false;
-      this.updateInsets();
     }
     if (!a.classList.contains('show') || a.classList.contains('status') || a.classList.contains('stacked'))
       return;
@@ -1961,8 +1954,8 @@ export class Hud {
     const a = this.ask;
     this.updateInsets();
     this.chooseAskLayout();
-    // Safety net: if a centered bar still can't fit its options (an odd browser), move it bottom
-    // left for this question instead of letting buttons spill. Measured by layout (`askOverflows`),
+    // If a centered bar can't fit its options, it moves bottom left (for this window size, not
+    // just this question) instead of letting buttons spill. Measured by layout (`askOverflows`),
     // never by the bar's own scroll size: the main button's hop and the old options waving out
     // poke past the bar for a moment, and must not push a bar that fits into the corner.
     if (
@@ -3164,8 +3157,6 @@ export class Hud {
    */
   prompt<T>(text: string | Node, buttons: PromptButton<T>[], color?: number): Promise<T> {
     this.cancelPrompt();
-    // Each question gets a fresh look: one that once overflowed doesn't keep the next in the corner.
-    this.abLeftAt = 0;
     this.messages.decision();
     // The bar morphs from whatever it showed (the status line or other options) to these.
     const from = this.askSize();
@@ -3239,8 +3230,6 @@ export class Hud {
     // The choice is complete. Never restore its old "deciding" message (or an older status) while
     // effects animate: the question waves out and the bar waits, empty, for the next message.
     this.messages.decision();
-    // A question that had to move bottom left doesn't keep the status line there after it.
-    this.abLeftAt = 0;
     this.clearAsk();
     if (this.logOpen) this.renderLog();
   }

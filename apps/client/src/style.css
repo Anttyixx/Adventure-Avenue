@@ -4881,8 +4881,14 @@ input[type='range'] {
   max-height: 100%;
   /* Never scrolls: it shrinks to fit, or (small screens) fills the room and shows fewer rows. */
   overflow: hidden;
-  /* Never wider than the space left of the player cards, with a gap before them (CARD_GAP). */
-  max-width: calc(100vw - var(--free-right, 0px) - 40px) !important;
+  /* Centered like the action bar: no wider than leaves the same gap to the player cards on both
+     sides (a pop-up that needs more zooms down, or spreads over the cards with the screen
+     blurred: modals.ts fitInLayer, blurOverCards). */
+  max-width: calc(100vw - 2 * (max(var(--free-left, 0px), var(--free-right, 0px)) + 14px)) !important;
+}
+/* Bottom left like the action bar: all the room up to the player cards (the layer's padding). */
+.hud.ab-left > .stock-layer:not(.over-wide) > .stock-pop {
+  max-width: 100% !important;
 }
 .stock-pop .market {
   margin-top: 6px;
@@ -14010,7 +14016,14 @@ div.sl-inline label {
   padding: var(--pad-y) var(--pad-x);
   /* One width for every page. The Game and Stocks pages take the height they need; every
      player page shares one fixed height, so flipping between players never makes it jump. */
-  width: min(1000px, calc(100vw - var(--free-right, 0px) - 40px));
+  /* Centered like the action bar, in the room that leaves the same gap to the cards on both
+     sides, but never narrower than 720px: a window too small for that puts it over the cards,
+     with the screen blurred (modals.ts blurOverCards). Bottom left: the room up to the cards. */
+  width: min(
+    1000px,
+    100%,
+    max(720px, calc(100vw - 2 * (max(var(--free-left, 0px), var(--free-right, 0px)) + 14px)))
+  );
   max-width: none;
   max-height: min(100%, 640px);
   transition: box-shadow 0.3s;
@@ -14208,7 +14221,7 @@ div.sl-inline label {
   .info-pop {
     --pad-y: 8px;
     --pad-x: 10px;
-    width: calc(100vw - var(--free-right, 0px) - 20px);
+    width: 100%;
     max-height: 100%;
   }
   .info-pop.player,
@@ -15374,9 +15387,7 @@ button.char-btn:hover img {
    blurred under a light navy wash, so the focus is on what is in front; the toolbar and the action
    bar stay sharp above. */
 .hud.ab-over > .prompt-center {
-  left: 8px;
-  right: 8px;
-  margin: 0 auto;
+  /* It keeps its place (centered, or bottom left) and may now reach over the cards. */
   max-width: calc(100% - 16px);
   max-height: calc(100% - var(--top-free, 50px) - 16px);
   z-index: 6;
@@ -15397,15 +15408,36 @@ button.char-btn:hover img {
   max-width: none;
   overflow: visible;
 }
-.hud.ab-over::after {
+.hud.ab-over.ab-left > .prompt-center {
+  max-width: calc(100% - var(--free-left, 0px) - 22px);
+}
+/* The action bar over the player cards: a soft blur rises from the bottom of the screen to a
+   little above the bar (fading out at its top edge), so the cards under it read as background.
+   It fades in and out with the bar's spreading. */
+.hud::after {
   content: '';
   position: absolute;
-  inset: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--ask-free, 120px) + 56px);
   z-index: 5;
   pointer-events: none;
-  background: rgba(16, 26, 51, 0.25);
+  background: linear-gradient(0deg, rgba(16, 26, 51, 0.4), rgba(16, 26, 51, 0));
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
+  -webkit-mask-image: linear-gradient(0deg, #000 calc(100% - 72px), transparent);
+  mask-image: linear-gradient(0deg, #000 calc(100% - 72px), transparent);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.35s ease,
+    visibility 0s 0.35s;
+}
+.hud.ab-over::after {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.35s ease;
 }
 .hud > .over-wide {
   padding-right: 8px !important;

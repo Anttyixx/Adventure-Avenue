@@ -510,8 +510,8 @@ Each element: **purpose**, **placement**, **anatomy**, **spec**, **behavior**, t
   Layout: the question and hint top left, Build / Skip side by side in the top right, the cards
   across the full width below (cards padded 10px 8px 8px, 7px 5px 6px on phones, so nothing inside
   nears their edge). If a centered bar squeezes the cards so their names are cut short, the bar
-  moves to the bottom-left corner while the picker is up (`askLeft` in `chooseAskLayout`; the board
-  doesn't move).
+  moves to the bottom-left corner for this window size (`abLeftAt` in `chooseAskLayout`), like any
+  question that doesn't fit centered.
   Choosing is two steps (select, then the main button or a second tap on the card) so one stray
   tap never commits money. Phones: cards become picture + price only, buttons sit in a row beside
   the details. The bar lifts its height cap for it (`.prompt-center:has(.bp)`).
@@ -744,7 +744,8 @@ if (!(await ask(`Delete ${d.name}?`, 'Its 4 properties will be removed from the 
   its column, scroll bar hidden) so flipping between players never resizes it; page changes ease the
   height (320ms); pages scroll inside. 5px top
   edge (gold; the player's `--pc` on a player page, fading between). Ghost **Back** button in the
-  top right (`.info-close`). Centered and kept clear of the player cards (`keepClearOfCards`);
+  top right (`.info-close`). Lined up with the action bar (centered, or on the left), and never moved to dodge the cards:
+  covering them blurs the screen behind (`blurOverCards`);
   non-dimming, only the box catches clicks; opening/closing motion as for the stock market. Page
   changes pop: the old page's parts (`popParts`: head, sections, map, shop cards, table) shrink
   to 0.82 and fade (136ms, 16ms apart), the box morphs its height (235ms), then the new parts pop
@@ -1074,17 +1075,24 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
 - **Action bar** (`hud.fitAskOver`, `.hud.ab-over`): checked after every change once the bar has
   stopped morphing. If anything is cut off or has to scroll (a button, the question or one of its
   chips reaching outside the bar, a button row that has to scroll, or the question squeezed; the
-  bar's own scroll size isn't used, since button rows' spare room for shadows pokes past it), the bar spans the screen 8px from each
-  side at `z-index: 6`, as a column: the question (no line clamp) above the choices, which wrap
-  (centered) instead of scrolling; up to the room under the toolbar tall. `.hud::after` puts a
-  full-screen navy 25% wash with a 6px backdrop blur behind it (`z-index: 5`), and the toolbar
-  rises to `z-index: 6`. Button rows otherwise line up with `justify-content: safe flex-end`, so
+  bar's own scroll size isn't used, since button rows' spare room for shadows pokes past it), the bar keeps its place (centered, or
+  from the bottom left) but may reach over the cards (up to the screen less 8px a side), at
+  `z-index: 6`, as a column: the question (no line clamp) above the choices, which wrap
+  (centered) instead of scrolling; up to the room under the toolbar tall. `.hud::after` is a
+  partial blur behind it (`z-index: 5`): from the bottom of the screen to 56px above the bar
+  (`--ask-free`), a navy 40% to clear gradient with a 6px backdrop blur, masked to fade out over
+  its top 72px; it fades in and out (opacity .35s). The toolbar and the pop-up layers rise to
+  `z-index: 6`, so only the bottom strip blurs. Button rows otherwise line up with `justify-content: safe flex-end`, so
   a row that overflows spills to its scrollable side, never out of reach.
 - **Pop-ups** (`modals.ts`): `fitInLayer` lets a pop-up that would shrink below 0.9 spread over the
   cards first (`.over-wide`: the layer's right padding drops to 8px; the stock pop-up's width
-  limit lifts), then zooms if still needed; `keepClearOfCards` doesn't move a spread pop-up and
-  marks a pop-up that can't clear the cards (`.over-cards`). `.over-cards` gives the layer the same
-  wash and blur, and the toolbar and action bar sit above it.
+  limit lifts), then zooms if still needed (its room is the layer's, or the pop-up's own `max-width` when
+  that is less). Pop-ups line up with the action bar and never slide to dodge the cards: centered
+  (screen center, the stock pop-up no wider than `100vw - 2 * (max(--free-left, --free-right) +
+14px)`, the info pop-up `max(720px, that)` up to 1000px) or, with `.ab-left`, from the left in
+  the room up to the cards. `blurOverCards` (stock, info, venture, arcade) marks a layer whose
+  pop-up overlaps the player cards (`.over-cards`): a full-screen navy 25% wash with a 6px
+  backdrop blur, with the toolbar and action bar above it.
 
 ### 5.18 Game log
 
@@ -1459,8 +1467,9 @@ same pattern as the venture board: the stock market (`marketView(..., { split: t
 and the left column (`minmax(min-content, 1fr)`) gives up room first; upright screens
 (`orientation: portrait`) stack the three) sits in a centered glass pop-up that does not
 dim the board (`.stock-layer > .modal.stock-pop`, only the pop-up catches clicks; the layer's room is
-`--top-free` + 8px to `--ask-free` + 8px, `stockPopup` slides it left only as far as needed to clear the
-player cards, and it never scrolls: `overflow: hidden`, `fitInLayer` zooms it down to fit). On
+`--top-free` + 8px to `--ask-free` + 8px, it lines up with the action bar (centered, or on the left
+with `.ab-left`) and never slides to dodge the cards (covering them blurs the screen,
+`blurOverCards`), and it never scrolls: `overflow: hidden`, `fitInLayer` zooms it down to fit). On
 small screens (`FILL_SCREENS`: 500px tall or less, or 760px wide or less) the layer gets `.fill`:
 the pop-up fills the room (2px under the toolbar, 8px from the sides, over the player cards, 4px
 above the action bar) and the layer behind it is a 25% navy wash with a 6px backdrop blur; the

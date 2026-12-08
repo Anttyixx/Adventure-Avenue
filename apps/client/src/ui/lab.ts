@@ -118,10 +118,10 @@ const rnd = (n: number) => Math.floor(Math.random() * n);
  */
 const RECENT = new Set([
   'Buy stock',
-  'Sell stock',
   'Info: stocks page',
-  'Gift shares (venture card)',
-  'Stocks: teams game',
+  'Build',
+  'Action bar: too many choices',
+  'Venture grid (play)',
 ]);
 
 /**

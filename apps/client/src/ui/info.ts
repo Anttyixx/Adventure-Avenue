@@ -25,7 +25,7 @@ import type { Hud } from './hud';
 import { POP_OUT } from './motion';
 import { marketView } from './market';
 import { shortName } from '../names';
-import { keepClearOfCards } from './modals';
+import { blurOverCards } from './modals';
 import { ordinal, playerOverview, propertyCard, section } from './overview';
 
 /** Unowned property art is grey, as on the board. */
@@ -83,7 +83,7 @@ export class InfoPopup {
     this.layer.hidden = false;
     this.drawn = null;
     this.render();
-    this.unplace = keepClearOfCards(hud, this.box);
+    this.unplace = blurOverCards(hud, this.box);
     if (STILL()) return;
     // The pop-up rises into place with a little overshoot, then its parts rise in one after
     // another and the net worth ring draws itself.

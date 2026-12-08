@@ -728,9 +728,11 @@ player, headed by both teammates' faces side by side in the team's color, with t
 selling, or, when just viewing, this device's player online or whoever's turn it is on one device)
 has a soft glow around it in their color (their team's in Teams) that slowly pulses brighter and
 dimmer; it stays in the thin gaps around the column, so it never covers anything, and it holds
-still for players who turn motion down. **It never scrolls.** It sits in the middle of the room between
-the toolbar and the action bar; when centering it would run under the player cards, it slides left
-just far enough to clear them, and when it is still too big for the room it shrinks to fit.
+still for players who turn motion down. **It never scrolls.** It sits between the toolbar and the action bar,
+lined up with the action bar: centered on the screen when the bar is centered, on the left when
+the bar sits bottom left. Centered, it is no wider than leaves the same gap to the player cards on
+both sides; when it is too big for its room it shrinks to fit, and when it would have to shrink a
+lot it spreads over the player cards instead, with the screen blurred behind it.
 **Small screens** (phones, windows 760px wide or less): the pop-up fills the room between the
 toolbar (so **View board** stays in reach) and the action bar, over the player cards, and the board
 behind it is blurred so the focus is on the pop-up (the toolbar and the action bar stay sharp).
@@ -1769,13 +1771,14 @@ on narrow phones the settings are one column), and the seat bar is smaller (stil
 with smaller characters and plates.
 
 **Nothing is ever cut off.** When the action bar's options don't fit beside the player cards
-(even moved to the bottom left), the bar spreads across the screen over the player cards: the
-question goes above the choices, which wrap onto more lines instead of scrolling, and the board
-and the cards behind are blurred under a light navy wash so the focus is on the bar (the toolbar
-stays sharp). A pop-up (the stock market, the auction, the info pop-up, an arcade game) that would
-have to shrink a lot to fit beside the cards, or can't slide far enough left to clear them, does
-the same: it sits over the cards with the blur behind it. As soon as things fit again, the bar or
-pop-up goes back beside the cards and the blur goes away.
+(even moved to the bottom left), the bar spreads over the player cards, keeping its place
+(centered, or from the bottom left corner): the question goes above the choices, which wrap onto
+more lines instead of scrolling, and a soft blur fades in from the bottom of the screen to a
+little above the bar (fading out at its top edge), so the cards under it read as background
+while the rest of the board stays sharp. A pop-up (the stock market, the auction, the venture
+board, an arcade game, the info pop-up) never moves to dodge the cards: when, lined up with the
+action bar, it covers them, the whole screen behind it blurs under a light navy wash (the toolbar
+and the action bar stay sharp). As soon as things fit again, the blur goes away.
 
 **Layout.** Scrolling panels hide their scrollbars (they still scroll). The board fills the whole game screen edge to edge, and everything else floats over it
 as dark glass overlays. Top right: the zoom chip, the Game log button and the Menu button (the menu
@@ -1819,11 +1822,13 @@ show How to play, Arcade games and Venture cards.
   round are on the Game info pop-up instead. Bottom center: the **action bar** (on
   narrow windows such as phones in landscape, where a centered bar would have less than 520px
   between the screen edge and the player cards, it sits in the bottom left corner instead and uses
-  all the width up to the cards; this depends only on the window, not on what the bar shows; as a safety net, a centered bar
-  whose options would not fit moves bottom left too, for that question only; the next one is centered again). When it
-  sits bottom left, the pop-ups over the board (the stock market, auctions, the venture board, arcade
-  games and the info pop-up) line up on the left with it too, between the bar and the toolbar, so they
-  use all the room up to the player cards. On phones the auction pop-up is compact (a smaller lot
+  all the width up to the cards; this depends only on the window, not on what the bar shows; a centered bar whose options (or
+  building picker) would not fit moves bottom left too, and stays there for as long as the window
+  keeps that size: it never hops back to the center because the next question happens to fit, and
+  only a new window size looks again). The pop-ups over the board (the stock market, auctions, the
+  venture board, arcade games and the info pop-up) always line up with the bar: centered on the
+  screen when it is centered, and on the left when it sits bottom left, between the bar and the
+  toolbar, using all the room up to the player cards. On phones the auction pop-up is compact (a smaller lot
   row, the high bid on one line, small bidder chips) so the bidders always fit. While the game waits on
   nobody here, it is the status line: one line saying what is going on now: what the game is waiting
   on a player to do ("Blue is buying stocks...", "Blue is deciding which space to go to...", see

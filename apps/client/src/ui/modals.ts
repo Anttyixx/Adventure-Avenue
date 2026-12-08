@@ -40,31 +40,29 @@ const priceFmt = (v: number) => `${(Math.round(v * 10) / 10).toLocaleString('en-
  * The stock market in a pop-up in the middle of the screen, over the board (pick a district on
  * its map or in its table), while the choice itself sits in the action bar below it.
  */
-/** Space kept between the stock pop-up and the player cards. */
-const CARD_GAP = 28;
-
 /**
- * Keep a centered pop-up clear of the player cards: it stays in the middle of the screen, and
- * when that would run under the cards it slides left just far enough to leave a gap. Rechecked
- * when its size or the window changes. Returns the function that stops it.
+ * Blur the screen behind a pop-up whenever it covers the player cards. Pop-ups never move to
+ * dodge the cards: they line up with the action bar (centered when it is centered, on the left
+ * when it sits bottom left), and when that puts them over the cards, their layer gets
+ * `.over-cards` (the board and the cards blur under a light wash, so the focus is on the
+ * pop-up). Rechecked when its size, the cards or the window change. Returns the function that
+ * stops it.
  */
-export function keepClearOfCards(hud: Hud, box: HTMLElement): () => void {
+export function blurOverCards(hud: Hud, box: HTMLElement): () => void {
   const place = () => {
     if (!box.isConnected || !box.offsetWidth) return;
-    box.style.translate = '';
-    // Spread over the cards on purpose (fitInLayer's .over-wide): it stays centered on them.
-    if (box.parentElement?.classList.contains('over-wide')) return;
     const r = box.getBoundingClientRect();
-    const freeRight = parseFloat(getComputedStyle(hud.root).getPropertyValue('--free-right')) || 0;
-    const limit = window.innerWidth - freeRight - CARD_GAP;
-    const shift = r.right > limit ? Math.max(12 - r.left, limit - r.right) : 0;
-    if (shift) box.style.translate = `${Math.round(shift)}px 0`;
-    // Too wide to clear the cards even against the left edge: it sits over them, so the board and
-    // the cards behind it blur (the layer's `.over-cards`).
-    box.parentElement?.classList.toggle('over-cards', freeRight > 0 && r.right + shift > limit + 1);
+    const c = hud.cardsWrap.getBoundingClientRect();
+    const over =
+      c.width > 0 && r.right > c.left + 1 && r.left < c.right && r.bottom > c.top && r.top < c.bottom;
+    box.parentElement?.classList.toggle(
+      'over-cards',
+      over || !!box.parentElement?.classList.contains('over-wide'),
+    );
   };
   const watch = new ResizeObserver(place);
   watch.observe(box);
+  watch.observe(hud.cardsWrap);
   window.addEventListener('resize', place);
   return () => {
     watch.disconnect();
@@ -156,7 +154,7 @@ export function stockPopup(hud: Hud, title: string, content: Node, cls = 'wide x
   fill();
   small.addEventListener('change', fill);
   hud.root.append(layer);
-  const unplace = keepClearOfCards(hud, box);
+  const unplace = blurOverCards(hud, box);
   let release = () => {};
   let unfit = () => {};
   return {
