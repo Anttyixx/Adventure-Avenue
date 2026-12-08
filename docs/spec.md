@@ -1531,7 +1531,7 @@ then 1.5x) instead of a choppy one. Details: "Loading and speed" in `docs/archit
 and options panel float over it. Grass continues seamlessly past the board edge. Every property
 tile has a solid border in its district's color; an owned tile is filled with its owner's color
 (unowned tiles stay white, with plain grey buildings so they never look like a player's). Tokens stand on a base in the player's color with their name above; the active
-player is drawn larger. Money amounts use a small painted gold coin with a recessed amber G. Board prices, interface icons and flying and spilling currency use the same sprite. A shop whose
+player is drawn larger. Money everywhere ends in a small painted gold coin with a darker G stamped in it instead of "G": money amounts, board prices and the coins that fly between players, shops and the bank all use the same picture. A shop whose
 value changes swells with a green "+" or red "-" label. Property choices (investing, trades,
 auctions, renovations, debt sales, buyout and agency cards, the cannon) are made by tapping the
 board; the rest of the board dims. **Buying a shop from a venture card** (Hostile takeover: a

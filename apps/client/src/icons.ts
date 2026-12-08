@@ -125,12 +125,19 @@ export function wildIconURL(): string {
 
 let coinImage: HTMLImageElement | undefined;
 
-/** Decode the shared sprite before the first canvas draw. The vector below covers a failed load. */
+/**
+ * Decode the shared coin sprite before the first canvas draw. If it fails to load, `drawCoin`
+ * keeps drawing the vector coin, so start-up never stops for it.
+ */
 export async function loadCoinArt() {
   const img = new Image();
   img.src = goldCoin;
-  await img.decode();
-  coinImage = img;
+  try {
+    await img.decode();
+    coinImage = img;
+  } catch {
+    console.warn('Coin art did not load; using the drawn coin.');
+  }
 }
 
 /** The same gold coin used on the board, as an image URL for HTML. */

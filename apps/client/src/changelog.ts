@@ -42,7 +42,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       {
         tag: 'better',
         title: 'Painted gold coin',
-        text: 'The same gold coin with a recessed amber G now appears on money amounts and in coin animations between players, shops and the bank.',
+        text: 'Money now shows a new painted gold coin with a G stamped in it, the same on prices, money amounts and the coins that fly between players, shops and the bank.',
       },
     ],
   },
