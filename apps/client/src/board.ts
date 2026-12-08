@@ -1,5 +1,5 @@
 import { neighborCells, nextSteps, transportColor, type PortalWay, type TravelKind } from '@aa/engine';
-import { motelFee, buildingLandingLabel } from './names';
+import { feeRaised, motelFee, buildingLandingLabel } from './names';
 /**
  * The HD board: a 1300 x 800 logical canvas with 100-unit squares, scaled to the container
  * and devicePixelRatio. The static board is cached offscreen and redrawn only when the state
@@ -3393,7 +3393,7 @@ function squareLook(G: GameState, sq: Square): string {
         : squareFee(G, sq);
   const district = sq.d >= 0 ? G.districts[sq.d]?.color : '';
   const extra = sq.t === 'change' ? G.changeSuit : sq.t === 'broker' ? G.rules : '';
-  return JSON.stringify([sq, owner?.color, owner?.name[0], fee, district, extra]);
+  return JSON.stringify([sq, owner?.color, owner?.name[0], fee, district, extra, feeRaised(G, sq)]);
 }
 
 /**
@@ -4308,6 +4308,27 @@ function label(
   fillMoney(ctx, text, x, y, size);
 }
 
+/** A small green up arrow (with a white outline, readable on any owner color): a raised fee. */
+function raisedArrow(ctx: CanvasRenderingContext2D, x: number, y: number) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(x, y - 7);
+  ctx.lineTo(x + 6, y);
+  ctx.lineTo(x + 2.4, y);
+  ctx.lineTo(x + 2.4, y + 6);
+  ctx.lineTo(x - 2.4, y + 6);
+  ctx.lineTo(x - 2.4, y);
+  ctx.lineTo(x - 6, y);
+  ctx.closePath();
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#ffffff';
+  ctx.stroke();
+  ctx.fillStyle = '#1fa856';
+  ctx.fill();
+  ctx.restore();
+}
+
 /** A house icon. Owned houses are drawn in the owner's color, outlined, with their initial. */
 function house(ctx: CanvasRenderingContext2D, x: number, y: number, color: string, initial?: string) {
   ctx.save();
@@ -4840,7 +4861,11 @@ function drawSquare(ctx: CanvasRenderingContext2D, G: GameState, sq: Square) {
   const artY = iy - 8;
   const textY = ty + 27;
   /** The fee (owned) or price as plain text; dark on an owner's color so it stays readable. */
-  const amount = (text: string) => label(ctx, c.x, textY, text, owner ? '#1b2340' : '#26314f', 15);
+  const amount = (text: string) => {
+    label(ctx, c.x, textY, text, owner ? '#1b2340' : '#26314f', 15);
+    // The owner's fees are raised until their next turn: a green arrow after the fee.
+    if (feeRaised(G, sq)) raisedArrow(ctx, c.x + moneyWidth(ctx, text, 15) / 2 + 7, textY);
+  };
   /**
    * Draw a tile's picture. A hex narrows toward its top point, so its pictures are drawn a little
    * smaller (around the shared base line) to keep them clear of the slanted border.

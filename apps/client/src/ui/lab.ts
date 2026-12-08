@@ -116,7 +116,7 @@ const rnd = (n: number) => Math.floor(Math.random() * n);
  * Controls for UI elements that were just added or changed: they shake once and glow so they
  * are easy to find. Update this list with each change.
  */
-const RECENT = new Set(['Live auction']);
+const RECENT = new Set(['Toggle Boon', 'Toggle Boom', 'Toggle raised fees', 'Motel saved movement']);
 
 /**
  * Which board the lab plays on: Town with portal links (square, the default) or Twin Lakes (hex),
@@ -751,7 +751,7 @@ export async function openLab(app: HTMLElement, section?: string) {
         cur().boon = cur().boon === K.boom ? 0 : K.boom;
         refresh();
       }),
-      btn('Toggle Fees +30%', () => {
+      btn('Toggle raised fees', () => {
         cur().boost = cur().boost > 1 ? 1 : K.boostRate;
         refresh();
       }),

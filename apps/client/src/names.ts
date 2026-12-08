@@ -149,6 +149,17 @@ export function squareInfo(G: GameState, sq: Square): string {
 }
 
 /** The motel's fixed fee, including the owner's fee boost, on tiles and in lists. */
+/**
+ * Whether the owner's raised fees (a Price Up square or the Price hike card, until their next
+ * turn) change what landing on `sq` costs: every fee-charging property except a Tax Office or
+ * Estate Agency.
+ */
+export function feeRaised(G: GameState, sq: Square): boolean {
+  const owner = sq.owner >= 0 ? G.players[sq.owner] : null;
+  if (!owner || owner.boost <= 1) return false;
+  return sq.t === 'shop' || (sq.t === 'plot' && !!sq.b && sq.b !== 'tax' && sq.b !== 'agency');
+}
+
 export function motelFee(G: GameState, sq: Square): string {
   return fmt(squareFee(G, sq));
 }

@@ -987,6 +987,120 @@ input[type='range'] {
   position: relative;
   flex: none;
   align-self: center;
+  isolation: isolate;
+}
+/* Boon / Boom on a player card: a soft glow behind the character and small sparkles rising
+   around it (green Boon, gold Boom) until the player's next turn. Never takes layout room. */
+.pc-fx {
+  --fx: #5ee68a;
+  position: absolute;
+  inset: -4px -6px 0;
+  pointer-events: none;
+}
+.pc-fx.boom {
+  --fx: #ffc23d;
+}
+.pc-fx::before {
+  content: '';
+  position: absolute;
+  inset: 20% 0 -2px;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--fx), transparent);
+  opacity: 0.32;
+  animation: pc-fx-glow 2.4s ease-in-out infinite;
+}
+.pc-fx i {
+  position: absolute;
+  bottom: 12%;
+  left: calc(8% + var(--i) * 13.5%);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--fx);
+  box-shadow: 0 0 5px var(--fx);
+  opacity: 0;
+  animation: pc-fx-rise 2.8s ease-out infinite;
+  animation-delay: calc(var(--i) * -0.83s);
+}
+.pc-fx.boom i {
+  border-radius: 1px;
+  transform: rotate(45deg);
+}
+.pc-fx i:nth-child(even) {
+  width: 3px;
+  height: 3px;
+  bottom: 30%;
+  animation-duration: 3.4s;
+}
+@keyframes pc-fx-rise {
+  0% {
+    translate: 0 0;
+    scale: 0.5;
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.9;
+  }
+  100% {
+    translate: 0 -30px;
+    scale: 1;
+    opacity: 0;
+  }
+}
+@keyframes pc-fx-glow {
+  50% {
+    opacity: 0.5;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pc-fx::before,
+  .pc-fx i {
+    animation: none;
+  }
+  .pc-fx i {
+    opacity: 0.6;
+  }
+  .pc-fx i:nth-child(even) {
+    translate: 0 -14px;
+  }
+}
+/* Motel spaces saved for the next roll: a mini die at the character's bottom right. */
+.pc-motel {
+  position: absolute;
+  right: -5px;
+  bottom: -3px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  pointer-events: auto;
+}
+.pc-die {
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow:
+    inset 0 -2px 0 #c9d1e6,
+    0 1px 3px rgba(0, 0, 0, 0.45);
+  color: #1b2340;
+  font-family: var(--head);
+  font-size: 10px;
+  line-height: 1;
+  animation: pc-die-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes pc-die-in {
+  from {
+    scale: 0.3;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pc-die {
+    animation: none;
+  }
 }
 .pcard .portrait {
   width: 62px;
@@ -1401,17 +1515,6 @@ input[type='range'] {
 }
 /* Boon and Boom match the painted suits' symbol size: each image has its own clear margin, so
    each gets its own box (pulled in so the row keeps its width). */
-.boon-ico {
-  flex: none;
-  width: 17px;
-  height: 17px;
-  margin: -1px 0;
-}
-.boon-ico.boom {
-  width: 20px;
-  height: 20px;
-  margin: -3px -2px;
-}
 .pc-top .suits {
   margin-left: auto;
   display: flex;
@@ -5702,16 +5805,6 @@ input[type='range'] {
     height: 16px;
     margin: -2px -1.5px;
   }
-  .boon-ico {
-    width: 12px;
-    height: 12px;
-    margin: 0;
-  }
-  .boon-ico.boom {
-    width: 14.5px;
-    height: 14.5px;
-    margin: -1px -1px;
-  }
   .tag {
     font-size: 9px;
     padding: 0 4px;
@@ -8586,6 +8679,23 @@ input[type='range'] {
   font-weight: 400;
   font-size: 22px;
   color: var(--accent);
+}
+.tt-hero .tt-up {
+  margin-left: auto;
+  padding: 1px 7px 1px 5px;
+  border-radius: 999px;
+  background: rgba(124, 242, 154, 0.16);
+  color: var(--good);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+  white-space: nowrap;
+  align-self: center;
+}
+.tt-hero .tt-up::before {
+  content: '▲ ';
+  font-size: 8px;
+  vertical-align: 1px;
 }
 .tt-hero.off b {
   color: var(--muted);

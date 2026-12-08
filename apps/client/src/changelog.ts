@@ -35,6 +35,27 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-08-card-effects',
+    date: 'Dec 8, 2026',
+    title: 'Cleaner player cards',
+    features: [
+      {
+        tag: 'better',
+        title: 'Boon and Boom sparkle',
+        text: 'A Boon or Boom now shows as a soft glow and rising sparkles around the character on their player card, green or gold, instead of an icon squeezed in by the name.',
+      },
+      {
+        tag: 'better',
+        title: 'Raised fees on the board',
+        text: 'When a player’s fees go up, each property affected shows a green arrow after its fee, and its info pop-up says Increased.',
+      },
+    ],
+    extras: [
+      'Saved motel spaces show as a mini die on the player card',
+      'Fees +30% and Motel tags removed from the cards',
+    ],
+  },
+  {
     id: '2026-12-08-smarter-bots',
     date: 'Dec 8, 2026',
     title: 'Smarter bots',

@@ -28,6 +28,7 @@ import { closeSoundPopover, soundButton } from './soundpanel';
 import {
   BUILDING_INFO,
   buildingLandingLabel,
+  feeRaised,
   motelFee,
   shortName,
   squareInfo,
@@ -36,7 +37,7 @@ import {
   teamChip,
   teamColorName,
 } from '../names';
-import { boonIconURL, suitIconURL, wildIconURL } from '../icons';
+import { suitIconURL, wildIconURL } from '../icons';
 import { bodyURL, portraitURL } from '../sprites';
 import { nameText } from './marquee';
 import { goalText } from './overview';
@@ -1342,8 +1343,6 @@ export class Hud {
     if (team) this.teamSide(el, key, members, pid);
     el.classList.toggle('bankrupt', p.bankrupt);
     const tags: string[] = [];
-    if (p.boost > 1) tags.push('Fees +30%');
-    if (p.motelMoves) tags.push(`Motel +${p.motelMoves} spaces`);
     if (p.bankrupt) tags.push('Bankrupt');
     if (this.autoPids.has(p.id) && !p.bankrupt) tags.push('Auto play');
     // Teams: progress and "can win" go by the team's net worth (both teammates added up).
@@ -1373,6 +1372,7 @@ export class Hud {
       p.cash,
       members,
       members.map((id) => G.players[id].name),
+      members.map((id) => [G.players[id].boon, G.players[id].motelMoves ?? 0]),
     ]);
     if (this.cardSigs.get(key) === sig) return;
     // Stack: when the cash or net worth of a card behind the front one changes (on someone
@@ -1432,15 +1432,6 @@ export class Hud {
                 nameText(teamColorName(p.color).replace(/ Team$/, ''), 'pname team-name short-name'),
               ]
             : [nameText(p.name, `pname ${p.name.length > 7 ? 'long' : ''}`)]),
-          // An active Boon or Boom shows as its symbol, like on the board.
-          p.boon > 0
-            ? h('img', {
-                class: `boon-ico ${p.boon === K.boom ? 'boom' : ''}`,
-                src: boonIconURL(p.boon === K.boom ? 'boom' : 'boon'),
-                alt: p.boon === K.boom ? 'Boom' : 'Boon',
-                title: `${p.boon === K.boom ? 'Boom' : 'Boon'}: ${Math.round(p.boon * 100)}% commission on every fee paid until their next turn`,
-              })
-            : null,
           // Suits (and wild cards) at the top right; they drop below a very long name.
           h(
             'span',
@@ -1490,6 +1481,8 @@ export class Hud {
         ),
       ),
     );
+    const side = el.querySelector<HTMLElement>('.pc-side');
+    if (side) this.cardEffects(side, members);
     const delta = p.cash - prev.cash;
     const known = this.shown.has(key);
     // What changed since the card was last drawn, for its little motions: the goal bar glides
@@ -1534,6 +1527,66 @@ export class Hud {
    * other small. They stay on the card between redraws, so when the featured teammate changes
    * one grows as the other shrinks (a CSS transition).
    */
+  /**
+   * Effects shown around the character on a player card: sparkles rising around it while a
+   * Boon (green) or Boom (gold) commission lasts, and a mini die with the motel spaces saved for
+   * the next roll at its bottom right. On a team card the sparkles go around both teammates (the
+   * strongest commission between them: the wallet is shared) and each saved roll gets a die.
+   * Left alone when unchanged, so the sparkles don't restart whenever the card redraws.
+   */
+  private cardEffects(side: HTMLElement, members: number[]) {
+    const G = this.G;
+    const boon = Math.max(0, ...members.map((id) => (G.players[id].bankrupt ? 0 : G.players[id].boon)));
+    const kind = boon <= 0 ? '' : boon >= K.boom ? 'boom' : 'boon';
+    let fx = side.querySelector<HTMLElement>(':scope > .pc-fx');
+    if ((fx?.dataset.kind ?? '') !== kind) {
+      fx?.remove();
+      fx = null;
+      if (kind) {
+        const name = kind === 'boom' ? 'Boom' : 'Boon';
+        fx = h(
+          'span',
+          {
+            class: `pc-fx ${kind}`,
+            'data-kind': kind,
+            role: 'img',
+            'aria-label': `${name}: ${Math.round(boon * 100)}% commission until their next turn`,
+          },
+          ...Array.from({ length: 7 }, (_, i) => h('i', { style: `--i:${i}` })),
+        );
+        side.append(fx);
+      }
+    }
+    if (fx)
+      fx.title = `${kind === 'boom' ? 'Boom' : 'Boon'}: ${Math.round(boon * 100)}% commission on every fee paid until their next turn`;
+    const saved = members
+      .map((id) => G.players[id])
+      .filter((q) => (q.motelMoves ?? 0) > 0 && !q.bankrupt)
+      .map((q) => ({ name: q.name, n: q.motelMoves ?? 0 }));
+    const look = saved.map((s) => s.n).join();
+    const dice = side.querySelector<HTMLElement>(':scope > .pc-motel');
+    if ((dice?.dataset.look ?? '') !== look) {
+      dice?.remove();
+      if (saved.length)
+        side.append(
+          h(
+            'span',
+            { class: 'pc-motel', 'data-look': look },
+            ...saved.map((s) =>
+              h(
+                'span',
+                {
+                  class: 'pc-die',
+                  title: `${s.name}: ${s.n} motel space${s.n > 1 ? 's' : ''} added to the next roll`,
+                },
+                String(s.n),
+              ),
+            ),
+          ),
+        );
+    }
+  }
+
   private teamSide(el: HTMLElement, key: number, members: number[], pid: number) {
     let t = this.teamSides.get(key);
     const ids = [...(t?.imgs.keys() ?? [])];
@@ -3026,7 +3079,12 @@ export class Hud {
               ? motelFee(G, sq)
               : fmt(squareFee(G, sq));
         const label = sq.b === 'tax' && activeOwns ? 'Receive' : sq.b === 'agency' ? 'Effect' : 'Fee';
-        hero = this.ttHero(isClosed(owner) ? `${label} · shops closed` : label, fee, isClosed(owner));
+        hero = this.ttHero(
+          isClosed(owner) ? `${label} · shops closed` : label,
+          fee,
+          isClosed(owner),
+          feeRaised(G, sq),
+        );
         if (sq.t === 'shop' || sq.b) lines.push(row('Value', fmt(sq.value)));
         if (shopLike) {
           lines.push(row('Max value', fmt(maxValue(G, sq))));
@@ -3098,8 +3156,15 @@ export class Hud {
   }
 
   /** The tooltip's headline number (a fee or a price), big and gold. */
-  private ttHero(label: string, value: string, off = false) {
-    return h('div', { class: `tt-hero ${off ? 'off' : ''}` }, h('span', null, label), h('b', null, value));
+  private ttHero(label: string, value: string, off = false, raised = false) {
+    return h(
+      'div',
+      { class: `tt-hero ${off ? 'off' : ''}` },
+      h('span', null, label),
+      // The owner's fees are raised until their next turn (Price Up square, Price hike card).
+      raised ? h('em', { class: 'tt-up', title: "Raised until the owner's next turn" }, 'Increased') : null,
+      h('b', null, value),
+    );
   }
 
   /** A small picture of the tile as it looks on the board, for the tooltip's head. */

@@ -300,7 +300,16 @@ list of cards; disappears when the list is full.
 
 ### 4.5 Pills, tags and count chips
 
-- **Tag** (`.tag`): 10px, `1px 6px`, gold on gold tint ("Fees +30%"); red on red tint for bad.
+- **Tag** (`.tag`): 10px, `1px 6px`, gold on gold tint ("Auto play"); red on red tint for bad.
+- **Card effects** (`.pc-fx`, `.pc-motel`, on `.pc-side`): short-lived effects sit on the
+  character, never in a row of the card. A commission is a soft radial glow behind the character
+  plus seven 3-4px sparkles rising 30px and fading (green `#5ee68a` Boon dots, gold `#ffc23d`
+  Boom diamonds; reduced motion: still dots, no glow pulse). Saved motel spaces are a 15px white
+  die (4px radius, inset bottom shade) with the number in `--head`, at the character's bottom
+  right; it pops in.
+- **Raised-fee mark:** on the board a green (`#1fa856`) up arrow with a white outline after the
+  fee; in the tooltip a `.tt-up` pill ("▲ Increased", `--good` on a green tint) between the fee
+  label and amount.
 - **Count chip** (`.ed-count`): Lilita 12px, `1px 7px`, pill. Red tint when incomplete
   ("2/4"), **green tint when complete** ("4/4"). Use for any "n of required" count.
 - **Chips** naming players/properties (log, trades): pill with a color edge or player color.
@@ -1645,7 +1654,7 @@ Rename only the Draw palette category Properties to Buildings; keep the Property
 
 ### Shared painted HUD symbols
 
-Use the board’s painted suit and effect PNGs in player cards and player pages: blue Spade, red Heart, yellow Diamond, green Club, the existing green Boon coin burst and cleaned pink Boom coin burst. Missing suits use `symbols-v22/*-empty.png`: the sprite's own silhouette as a faint white slot with a soft rim. On player cards the suit images are drawn at 22px (16px on phones) with negative margins, since the PNGs keep a transparent margin round the symbol. An active Boon or Boom beside the name is sized so its symbol matches the suits: Boon 17px (12px on phones), Boom 20px (14.5px), each with its own negative margins (`.boon-ico`, `.boon-ico.boom`). Suit Yourself uses the purple/gold star card; Random Suit is a freestanding shuffle with no card. `symbols-v22/` preserves the toy-town style, transparent margins and fixed colors. Warp uses a flat equal-width/height four-point star, cream fixed rim and aligned grey tint. `SYMBOL_ART_SET` restores preserved art. The Stack chip uses three overlapping cards, with no arrow.
+Use the board’s painted suit and effect PNGs in player cards and player pages: blue Spade, red Heart, yellow Diamond, green Club, the existing green Boon coin burst and cleaned pink Boom coin burst. Missing suits use `symbols-v22/*-empty.png`: the sprite's own silhouette as a faint white slot with a soft rim. On player cards the suit images are drawn at 22px (16px on phones) with negative margins, since the PNGs keep a transparent margin round the symbol. An active Boon or Boom is no longer drawn on the card as a symbol (see Card effects); the player page still uses the symbols. Suit Yourself uses the purple/gold star card; Random Suit is a freestanding shuffle with no card. `symbols-v22/` preserves the toy-town style, transparent margins and fixed colors. Warp uses a flat equal-width/height four-point star, cream fixed rim and aligned grey tint. `SYMBOL_ART_SET` restores preserved art. The Stack chip uses three overlapping cards, with no arrow.
 
 Pop-up hover expansion keeps the existing card glide and cancellation guards. Observe mouse position through the backdrop rather than raising cards above the dialog or enabling pointer events. Actual dialog/action-bar controls retain precedence; card/button clicks and keyboard activation stay blocked. Moving off the stack folds it; View board restores ordinary interaction. UI Lab: Updated symbol artwork and Stack: hover during a pop-up.
 
