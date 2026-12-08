@@ -318,7 +318,7 @@ export async function stockModal(
         n = 0;
         draw();
       },
-      { split: true },
+      { split: true, viewer: p.id },
     ),
   );
   pop.offer((on) => {
@@ -446,7 +446,7 @@ export async function districtStockModal(
         d = i;
         draw();
       },
-      { split: true },
+      { split: true, viewer: p.id },
     ),
   );
   pop.offer((on) => {

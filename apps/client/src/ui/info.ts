@@ -426,7 +426,15 @@ export class InfoPopup {
     } else if (page === 'stocks') {
       el.append(
         h('div', { class: 'modal-head' }, h('h2', null, 'Stock market')),
-        h('div', { class: 'info-scroll' }, marketView(G, null, undefined, { split: true })),
+        h(
+          'div',
+          { class: 'info-scroll' },
+          marketView(G, null, undefined, {
+            split: true,
+            // Online: this device's player; on one device: whoever's turn it is.
+            viewer: this.hud.myPid >= 0 ? this.hud.myPid : this.hud.activePid,
+          }),
+        ),
       );
     } else {
       el.append(

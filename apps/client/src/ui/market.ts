@@ -46,7 +46,11 @@ export function marketView(
    * `split`: the buy/sell pop-up's layout: the mini map top left, the shop cards under it and the
    * district table down the right side, with a bigger map.
    */
-  opts: { split?: boolean } = {},
+  opts: {
+    split?: boolean;
+    /** The player looking (buying, selling or just viewing): their column glows in their color. */
+    viewer?: number;
+  } = {},
 ): HTMLElement {
   let sel = Math.min(initial ?? lastSelected, G.districts.length - 1);
   const split = !!opts.split;
@@ -91,7 +95,30 @@ export function marketView(
     }
     const order = Array.from({ length: Math.min(shown, n) }, (_, k) => (first + k) % n);
     clear(grid);
-    grid.append(holdingsGrid(G, sel, select, order));
+    grid.append(holdingsGrid(G, sel, select, order, opts.viewer));
+    placeGlow();
+  };
+  /**
+   * The viewer's column glow: a frame laid over the column (it never catches taps), sized from
+   * the column's heading to its last cell so it follows the table as it redraws or resizes.
+   */
+  const placeGlow = () => {
+    const table = grid.querySelector<HTMLElement>('table');
+    const top = table?.querySelector<HTMLElement>('th.mine');
+    const cells = table?.querySelectorAll<HTMLElement>('td.mine');
+    const last = cells?.[cells.length - 1];
+    grid.querySelector('.m-glow')?.remove();
+    if (!table || !top || !last || !top.offsetWidth) return;
+    const left = table.offsetLeft + top.offsetLeft;
+    const y = table.offsetTop + top.offsetTop;
+    const color = getComputedStyle(top).getPropertyValue('--pc');
+    grid.append(
+      h('div', {
+        class: 'm-glow',
+        'aria-hidden': 'true',
+        style: `--pc:${color};left:${left}px;top:${y}px;width:${top.offsetWidth}px;height:${table.offsetTop + last.offsetTop + last.offsetHeight - y}px`,
+      }),
+    );
   };
   const draw = () => {
     clear(mapWrap);
@@ -107,7 +134,7 @@ export function marketView(
     if (fit !== shown) {
       shown = fit;
       drawTable();
-    }
+    } else placeGlow();
   }).observe(grid);
 
   // Up/down arrow keys move between districts while the screen is open.
@@ -309,8 +336,11 @@ function holdingsGrid(
   sel: number,
   select: (d: number) => void,
   order: number[] = G.districts.map((_, d) => d),
+  viewer?: number,
 ): HTMLElement {
   const players = holderColumns(G);
+  /** Marks the viewer's column (see `placeGlow`). */
+  const mine = (col: Player[]) => (col.some((p) => p.id === viewer) ? 'mine' : '');
   const head = h(
     'tr',
     null,
@@ -324,7 +354,7 @@ function holdingsGrid(
       h(
         'th',
         {
-          class: `m-ph ${col.every((p) => p.bankrupt) ? 'out' : ''} ${col.length > 1 ? 'pair' : ''}`,
+          class: `m-ph ${col.every((p) => p.bankrupt) ? 'out' : ''} ${col.length > 1 ? 'pair' : ''} ${mine(col)}`,
           style: `--pc:${PLAYER_COLORS[col[0].color]}`,
           title: col.map((p) => p.name).join(' & '),
         },
@@ -356,7 +386,7 @@ function holdingsGrid(
         const n = columnShares(G, col, d);
         return h(
           'td',
-          { class: 'm-cell', style: `--pc:${PLAYER_COLORS[col[0].color]}` },
+          { class: `m-cell ${mine(col)}`, style: `--pc:${PLAYER_COLORS[col[0].color]}` },
           n ? String(n) : '–',
         );
       }),

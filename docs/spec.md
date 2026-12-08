@@ -718,7 +718,11 @@ the right side, its rows stretched to the same height. In the table the Price he
 word (no coin), in larger gold text; the price column is kept narrow and each player's shares
 column is at least 46px wide. In **Teams** the table has one column per team instead of one per
 player, headed by both teammates' faces side by side in the team's color, with the team's shares
-(a solo player keeps a column of their own). **It never scrolls.** It sits in the middle of the room between
+(a solo player keeps a column of their own). The column of the player looking (the one buying or
+selling, or, when just viewing, this device's player online or whoever's turn it is on one device)
+has a soft glow around it in their color (their team's in Teams) that slowly pulses brighter and
+dimmer; it stays in the thin gaps around the column, so it never covers anything, and it holds
+still for players who turn motion down. **It never scrolls.** It sits in the middle of the room between
 the toolbar and the action bar; when centering it would run under the player cards, it slides left
 just far enough to clear them, and when it is still too big for the room it shrinks to fit.
 **Small screens** (phones, windows 760px wide or less): the pop-up fills the room between the

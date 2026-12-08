@@ -48,6 +48,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     extras: [
       'Teams games show their saved teams in the seat bar',
       'The stock market shows one column per team in Teams games',
+      'Your column glows softly in the stock market',
     ],
   },
   {
