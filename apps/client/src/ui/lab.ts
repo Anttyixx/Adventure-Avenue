@@ -116,13 +116,7 @@ const rnd = (n: number) => Math.floor(Math.random() * n);
  * Controls for UI elements that were just added or changed: they shake once and glow so they
  * are easy to find. Update this list with each change.
  */
-const RECENT = new Set([
-  'Team cards (teams mode)',
-  "Teammate's turn (team cards)",
-  'Card glance',
-  'Team roll (dice over heads)',
-  'Team dice tray',
-]);
+const RECENT = new Set(['Team turn banner', 'Turn banner']);
 
 /**
  * Which board the lab plays on: Town with portal links (square, the default) or Twin Lakes (hex),
@@ -1154,6 +1148,9 @@ export async function openLab(app: HTMLElement, section?: string) {
         hud.banner(`${cur().name}'s turn`, PLAYER_COLORS[cur().color], 1300, cur().ch),
       ),
       // Banners size to their words: a short name and a long one.
+      btn('Team turn banner', () =>
+        hud.banner(`Red Team's turn`, PLAYER_COLORS[0], 1600, [G.players[0].ch, G.players[1].ch]),
+      ),
       btn('Turn banners: short and long names', () => {
         hud.banner(`Al's turn`, PLAYER_COLORS[1], 2200, G.players[1]?.ch);
         hud.banner(`Bartholomew's turn`, PLAYER_COLORS[2], 2200, G.players[2]?.ch);

@@ -26,7 +26,7 @@ import {
   type GameState,
 } from '@aa/engine';
 import { BoardView, ZOOM_STEP } from './board';
-import { shortName, squareName, teamName } from './names';
+import { shortName, squareName, teamColorName, teamName } from './names';
 import { clearSave, saveGame } from './save';
 import { SUIT_CHARS } from './icons';
 import { FAST_CPU_SPEED, TIMING as T } from './timing';
@@ -1260,7 +1260,18 @@ export class HotSeat implements GameIO {
         );
         this.refresh();
         if (this.localHuman(p.id)) sound.play('turn');
-        hud.banner(`${p.name}'s turn`, PLAYER_COLORS[p.color], T.turnBanner, p.ch);
+        // Teams: the banner is the team's ("Red Team's turn", both characters); the second
+        // teammate's part of the team turn gets none (the log shows the turn passing).
+        const mate = teammate(G, p);
+        const teamTurn = !!mate && !mate.bankrupt && G.mode === 'teams';
+        if (liveTurnKey(G) !== `${G.round}:${G.turn}`) {
+          // Second teammate: still the team's turn.
+        } else if (teamTurn)
+          hud.banner(`${teamColorName(p.color)}'s turn`, PLAYER_COLORS[p.color], T.turnBanner, [
+            p.ch,
+            mate.ch,
+          ]);
+        else hud.banner(`${p.name}'s turn`, PLAYER_COLORS[p.color], T.turnBanner, p.ch);
         this.movementRoll = null;
         await this.wait((p.cpu ? T.turnStartCpu : T.turnStartHuman) + (handoff ? T.turnPanExtra : 0));
         break;
@@ -1285,7 +1296,7 @@ export class HotSeat implements GameIO {
           hud.action(`team-prep:${G.round}:${G.turn}:${e.pid}`, `${p.name} is getting ready...`, 'move');
           this.refresh();
           if (this.localHuman(e.pid)) sound.play('turn');
-          hud.banner(`${p.name}, get ready`, PLAYER_COLORS[p.color], T.turnBanner, p.ch, true);
+          // No banner: the team's turn banner is up, and the log shows who is getting ready.
           await this.wait(p.cpu ? T.turnStartCpu : T.turnStartHuman);
         } else this.refresh();
         break;

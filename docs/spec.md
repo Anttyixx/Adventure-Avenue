@@ -1415,6 +1415,10 @@ banner names the team ("Rosa & Milo have 18,000G! Back to the bank to win!"). Ro
 team with the most net worth wins. A bankrupt player's team loses (the richest of the other teams
 wins).
 
+**Turn banner.** A team's turn starts with a banner naming the team, not a player ("Red Team's
+turn", with both teammates' characters). The second teammate's turn in the same team turn has no
+banner of its own. A solo player's banner keeps their name ("Wren's turn").
+
 **Turn order.** Teammates take their turns together, one team after another (the order of the
 teams and the order within each team are random, and stay the same all game). A solo player
 takes a normal turn and rolls one die (no team roll).
@@ -1422,8 +1426,8 @@ takes a normal turn and rolls one die (no team roll).
 **Getting ready.** Nobody rolls until both teammates are ready. The first teammate to move starts
 the team's turn with the usual options (sell stock, trade, auction, renovate), but the action bar
 asks "Rosa, get ready to roll. Milo gets ready next." and the main button is **Ready** (the log:
-"Rosa is ready to roll."). The turn then passes to their teammate: the camera moves to them, a
-"Milo, get ready" banner takes the turn banner's place, and their team card features them. They
+"Rosa is ready to roll."). The turn then passes to their teammate: the camera moves to them and
+their team card features them (no banner: the log shows who is acting). They
 get the same options, with "Rosa is ready. Milo, your turn to get ready, then roll." and the main
 button **Roll dice**. While a CPU or a friend gets ready the status line says "Milo is getting
 ready to roll...". The teammate does not get ready again on their own turn.

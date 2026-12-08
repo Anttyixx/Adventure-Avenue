@@ -5999,6 +5999,13 @@ input[type='range'] {
   filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.4));
   animation: banner-hop 0.55s ease-out 0.12s backwards;
 }
+/* Teams: a team's turn banner shows both teammates, the second a little smaller and tucked in. */
+.banner-char + .banner-char {
+  width: 40px;
+  height: 47px;
+  margin-left: -16px;
+  animation-delay: 0.2s;
+}
 @keyframes banner-in {
   from {
     opacity: 0;

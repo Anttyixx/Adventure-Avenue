@@ -60,7 +60,10 @@ export const CHANGELOG: ChangelogEntry[] = [
         text: 'Point at a character on a team card to see both teammates’ effects at once.',
       },
     ],
-    extras: ['Team card characters grow and shrink smoothly when the turn passes'],
+    extras: [
+      'Team card characters grow and shrink smoothly when the turn passes',
+      'The turn banner names the team ("Red Team’s turn")',
+    ],
   },
   {
     id: '2026-12-08-card-effects',

@@ -862,9 +862,10 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
   ("Red team"; for the host a button, 2px border, brightens on hover, presses in, that recolors
   the team). On player cards it is the first item of the tags row and says "with Milo" or "Solo".
 - **Getting ready** (teams): the turn prompt's main button reads **Ready** for the first teammate
-  and **Roll dice** for the second (`preRollPrompt` in `ui/activity.ts`); the hand-off banner
-  ("Milo, get ready", `banner(..., replace)`) fades out a turn banner still showing instead of
-  stacking under it.
+  and **Roll dice** for the second (`preRollPrompt` in `ui/activity.ts`). The hand-off has no
+  banner. The team's turn banner says "Red Team's turn" with both characters (the second 40x47,
+  tucked 16px under the first, hopping 0.2s later); the second teammate's part of the team turn
+  gets no banner (the log's "The turn passes to ..." line shows it).
 - **Team cards** (player cards in teams mode, `Hud.cardKey` / `teamSide`, `.pcard.team-card`): one
   per team, built like a player card. The left side (`.pc-side.team`) holds both characters
   bottom-aligned in turn order, 3px overlapping: the featured teammate at the card's character size

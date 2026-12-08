@@ -3759,8 +3759,8 @@ export class Hud {
    * banner: that character stands inside its left end and hops up into place.
    */
   banner(text: string, color?: string, ms = 1400, ch?: unknown, replace = false) {
-    // `replace`: a turn banner still up fades out first (teams: "Juno, get ready" takes the
-    // place of "Ivy's turn" rather than stacking under it).
+    // `replace`: a turn banner still up fades out first, rather than stacking under it. `ch`: a
+    // character, or a team's two.
     if (replace)
       for (const old of this.bannerLayer.querySelectorAll<HTMLElement>('.banner.turn:not(.out)')) {
         old.classList.add('out');
@@ -3769,7 +3769,10 @@ export class Hud {
     const el = h(
       'div',
       { class: `banner ${ch != null ? 'turn' : ''}`, style: color ? `--bc:${color}` : '' },
-      ch != null ? h('img', { class: 'banner-char', src: bodyURL(ch), alt: '' }) : null,
+      // One character, or a team's two side by side.
+      ...(ch == null ? [] : Array.isArray(ch) ? ch : [ch]).map((c) =>
+        h('img', { class: 'banner-char', src: bodyURL(c), alt: '' }),
+      ),
       h('span', null, text),
     );
     this.bannerLayer.append(el);
