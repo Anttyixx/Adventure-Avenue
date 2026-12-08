@@ -1287,7 +1287,7 @@ headings are large.
   setup** in the edit pop-up's name box (Enter, tapping elsewhere or closing keeps it; an empty
   box keeps the old one; once the keyboard closes the screen settles back to its full height). Names are up to **12 characters**. Renaming in setup doesn't change the player card.
   The host cleans every name (the same rules as the player card). **Long names:** when a name is too
-  long for its space (a seat card or a player card), the end of it fades a little and the name
+  long for its space (a seat slot or a player card), the end of it fades a little and the name
   slides slowly to its end and back, pausing at each end, so both parts can be read (it stays still,
   faded, with reduced motion).
 
@@ -2142,15 +2142,15 @@ takes the seat over, before or after the host resumes. Without a connection, suc
 continues on the device.
 
 **Continue game screen.** It looks like game setup: the top bar (Back, "Continue Game", the code
-chip that shares or copies the invite, Sound) and the players column in the bottom right corner
-with a seat card per player. The board and settings can't be changed, so instead of the Board and
-Game Settings panels there is one **Saved Game** panel in the middle of the room: "Saved in
-round N" in its corner, the board's picture and name beside the settings that were chosen (Rule
-Set, Winning Goal, Stocks, Vacant Plots, and a Round Limit for older saves that had one), then a
-line on how friends rejoin (and how many are not back yet). It scales with the window like setup.
-Each seat says who it is ("You · host", "On this device", "Back online", "Not back yet",
-"Bot"); players who haven't rejoined are faded with a red "Away" badge. The host resumes with the
-gold **Resume** chip on their own seat card, where the Ready chip is in game setup.
+chip that shares or copies the invite, Sound), the **Board** and **Game Settings** panels, and the
+seat bar along the bottom. The board and settings can't be changed: the Board panel shows the
+saved board's picture and name (or "No picture of this board" if this device doesn't have it)
+with "Saved in round N" in its corner, and Game Settings shows the chosen settings locked, like a
+friend sees them in setup. The seat bar has a slot per player (empty seats aren't shown; in Teams
+the slots are grouped by team): "You", "Local", "Joined" (with a ✓ once back online) or the bot's
+difficulty; players who haven't rejoined are faded and marked "Away". Beside the slots a line says
+how friends rejoin, or how many are not back yet (a CPU plays for them until they join), and the
+gold **Resume** button sits where Ready is in game setup.
 
 Reopened online games keep guests on Continue Game until the host presses Resume; no Ready, rename or character controls are shown there. The host then sends the same saved turn to all connected guests before play starts. Reopened local games designate the first human as host, so Resume is always available.
 

@@ -14,7 +14,6 @@ const PARTS = [
   '.menu-rejoin',
   '.su-top > :not(.su-top-gap)',
   '.su-main > *',
-  '.su-side > *',
   '.seat-bar',
   '.coll-grid > *',
 ].join(', ');

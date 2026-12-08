@@ -2,22 +2,22 @@
  * Online play helpers: the name a player joins with and the Continue game screen (reopening a saved game so friends can rejoin). Hosting and joining happen
  * in game setup (start.ts): Play opens a room, and players who join see the host's setup.
  */
-import { PLAYER_COLORS, teamTarget } from '@aa/engine';
+import { PLAYER_COLORS } from '@aa/engine';
 import type { HostRoom } from '../net/hostroom';
-import { inviteURL, type LobbySeat } from '../net/protocol';
+import { inviteURL } from '../net/protocol';
 import { BUILT_IN, listBoards } from '../boardstore';
 import {
   boardStage,
-  byArrival,
   lobbyRows,
-  morphSide,
-  playersColumn,
-  PLOT_LABEL,
-  seatCard,
+  missingBoard,
+  rulesPanel,
   setupFrame,
   setupHead,
+  teamBar,
+  teamMemory,
 } from './start';
-import { clear, fmt, h } from './dom';
+import { seatBar, type BarGroup, type BarSeat } from './seatbar';
+import { clear, h } from './dom';
 
 const NAME_KEY = 'adventure-avenue-online-name';
 
@@ -45,10 +45,10 @@ export interface ResumeHandlers {
 
 /**
  * Continuing a saved game. It looks like game setup (start.ts): the top bar with the room code
- * chip, one panel showing the saved game's board and settings with Resume, and the players
- * column in the bottom right corner. The room is open again and friends rejoin with the code
- * (and the same name); the host resumes when ready, and anyone not back yet is played by a CPU.
- * `round` is the round the game was saved in.
+ * chip, the Board and Game Settings panels (locked: a saved game's settings can't change) and the
+ * seat bar along the bottom, with **Resume** where setup has Ready. The room is open again and
+ * friends rejoin with the code (and the same name); the host resumes when ready, and anyone not
+ * back yet is played by a CPU. `round` is the round the game was saved in.
  */
 export function resumeLobby(
   root: HTMLElement,
@@ -59,6 +59,8 @@ export function resumeLobby(
 ) {
   const f = setupFrame();
   root.append(f.el);
+  /** Teams mode: the seat bar's groups and slots, kept between redraws (see `teamBar`). */
+  const teamMem = teamMemory();
   let copied = false;
   const share = async () => {
     const url = inviteURL(room.code);
@@ -75,49 +77,8 @@ export function resumeLobby(
       /* cancelled */
     }
   };
-  /** A player's seat card: their character, name and whether they are back. */
-  const seat = (s: LobbySeat, i: number, key: string) => {
-    const away = s.kind === 'remote' && !s.online;
-    const bot = s.kind === 'cpu' || s.kind === 'open';
-    return seatCard({
-      key,
-      color: PLAYER_COLORS[i],
-      look: s.look ?? null,
-      name: s.name,
-      tag:
-        s.kind === 'host'
-          ? 'You · host'
-          : s.kind === 'local'
-            ? 'On this device'
-            : bot
-              ? 'Bot'
-              : s.online
-                ? 'Back online'
-                : 'Not back yet',
-      kind: bot ? 'bot' : 'joined',
-      away,
-      title: away ? `${s.name} is not back yet: a CPU plays for them until they join.` : null,
-      // The host resumes from their own card, where the Ready chip sits in game setup.
-      ready:
-        s.kind === 'host'
-          ? h(
-              'button',
-              {
-                class: 'seat-ready resume',
-                title: missing()
-                  ? `Resume now: a CPU plays for the ${missing()} not back yet until they join.`
-                  : 'Resume the saved game',
-                onclick: () => handlers.onResume(),
-              },
-              'Resume',
-            )
-          : null,
-    });
-  };
   /** Friends who haven't come back yet. */
   const missing = () => room.lobby().seats.filter((x) => x.kind === 'remote' && !x.online).length;
-  /** Arrival order of the seats for the players column (see `byArrival`). */
-  const seen: string[] = [];
   const draw = () => {
     const lobby = room.lobby();
     const away = missing();
@@ -145,76 +106,81 @@ export function resumeLobby(
           copied ? 'Copied!' : 'ontouchstart' in window ? 'Share' : 'Copy link',
         ),
       ),
+      // The status line is in the seat bar, over Resume.
+      null,
     );
-    // Nothing can change here, so one panel shows what was saved: the board and the settings
-    // chosen. Resume is on the host's seat card.
-    const standard = lobby.rules === 'standard';
-    const fact = (k: string, v: string | Node) => [h('dt', null, k), h('dd', null, v)];
-    f.single(
+    // The saved board and settings, as game setup shows them but locked.
+    f.panels(
       h(
         'section',
-        { class: 'setup-panel glass su-saved' },
+        { class: 'setup-panel glass board-panel' },
         h(
           'div',
           { class: 'panel-head' },
-          h('h3', null, 'Saved Game'),
+          h('h3', null, 'Board'),
           round ? h('span', { class: 'su-round' }, `Saved in round ${round}`) : null,
         ),
-        h(
-          'div',
-          { class: 'su-saved-body' },
-          h(
-            'div',
-            { class: 'su-saved-board' },
-            board ? boardStage(board, false) : h('p', { class: 'hint' }, lobby.boardName),
-          ),
-          h(
-            'dl',
-            { class: 'su-saved-facts' },
-            ...fact('Rule Set', standard ? 'Standard' : 'Easy'),
-            ...(lobby.mode === 'teams'
-              ? [...fact('Mode', 'Teams'), ...fact('Team Goal', fmt(teamTarget(lobby.target)))]
-              : fact('Winning Goal', fmt(lobby.target))),
-            ...(standard
-              ? fact('Stocks', (lobby.stocks ?? 'dynamic') === 'dynamic' ? 'Dynamic' : 'Classic')
-              : []),
-            ...(standard ? fact('Vacant Plots', PLOT_LABEL[lobby.plots ?? 'few']) : []),
-            // Games saved before the round limit option was removed may still have one.
-            ...(lobby.roundCap ? fact('Round Limit', String(lobby.roundCap)) : []),
-          ),
-        ),
-        h(
-          'div',
-          { class: 'su-saved-foot' },
-          h(
-            'div',
-            { class: 'su-saved-notes' },
-            h(
-              'span',
-              { class: 'hint' },
-              !oldCode || room.code === oldCode
-                ? 'Friends rejoin with the code and the same name.'
-                : `The old code ${oldCode} was taken: friends use the new one.`,
-            ),
-            away
-              ? h('span', { class: 'hint' }, `${away} not back yet: a CPU plays for them until they join.`)
-              : null,
-          ),
-        ),
+        board ? boardStage(board, false) : missingBoard(lobby.boardName),
       ),
+      rulesPanel({
+        mode: lobby.mode ?? 'normal',
+        rules: lobby.rules,
+        target: lobby.target,
+        roundCap: lobby.roundCap,
+        plots: lobby.plots ?? 'few',
+        stocks: lobby.stocks ?? 'dynamic',
+      }),
     );
-    morphSide(f.side, () => {
-      clear(f.side);
-      f.side.append(
-        ...playersColumn(
-          // This device's players at the bottom, friends above them as they come back.
-          byArrival(
-            seen,
-            lobbyRows(lobby.seats, (x) => x.kind === 'host' || x.kind === 'local'),
-          ).map(({ x, i, key }) => seat(x, i, key)),
-        ),
-      );
-    });
+    const status = h(
+      'span',
+      { class: 'su-status', role: 'status' },
+      away
+        ? `${away} not back yet: a CPU plays for them until they join.`
+        : !oldCode || room.code === oldCode
+          ? 'Friends rejoin with the code and the same name.'
+          : `The old code ${oldCode} was taken: friends use the new one.`,
+    );
+    clear(f.bar);
+    f.bar.append(resumeBar(lobby, status, away));
+  };
+  /** The seat bar: everyone in the saved game (seats can't change), and Resume. */
+  const resumeBar = (lobby: ReturnType<typeof room.lobby>, status: Node, away: number) => {
+    const teams = lobby.mode === 'teams' ? lobby.seats.map((q, k) => q.team ?? k) : null;
+    const rows = lobbyRows(lobby.seats, (x) => x.kind === 'host' || x.kind === 'local').map(
+      ({ x, i, key }) => {
+        const bot = x.kind === 'cpu' || x.kind === 'open';
+        return {
+          key,
+          seat: i,
+          bar: {
+            key,
+            look: x.look ?? null,
+            name: x.name,
+            level: bot ? (x.level ?? 'normal') : undefined,
+            color: PLAYER_COLORS[(teams ? teams[i] : x.color) ?? i],
+            tag: x.kind === 'host' ? 'You' : x.kind === 'local' ? 'Local' : bot ? '' : 'Joined',
+            ready: x.kind === 'remote' && x.online,
+            away: x.kind === 'remote' && !x.online,
+          } as BarSeat,
+        };
+      },
+    );
+    const groups: BarGroup[] = teams
+      ? // Only the saved game's teams: a continued game can't gain a team.
+        teamBar(rows, teams, teamMem, () => ({ empty: true })).filter((g) => g.filled)
+      : [{ slots: rows.map((r) => r.bar) }];
+    const resume = h(
+      'button',
+      {
+        class: 'btn sb-go main',
+        title: away
+          ? `Resume now: a CPU plays for the ${away} not back yet until they join.`
+          : 'Resume the saved game',
+        onclick: () => handlers.onResume(),
+      },
+      'Resume',
+    );
+    return seatBar(groups, resume, status);
   };
   const off = room.onChange(draw);
   draw();

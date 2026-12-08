@@ -35,6 +35,19 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-08-continue-screen',
+    date: 'Dec 8, 2026',
+    title: 'A matching Continue screen',
+    features: [
+      {
+        tag: 'better',
+        title: 'Continue looks like game setup',
+        text: "Continuing a saved online game now shows the same Board and Game Settings panels and seat bar as starting a new one, with Resume where Ready is. Players who haven't come back yet are marked Away.",
+      },
+    ],
+    extras: ['Teams games show their saved teams in the seat bar'],
+  },
+  {
     id: '2026-12-08-gold-coin',
     date: 'Dec 8, 2026',
     title: 'A new gold coin',

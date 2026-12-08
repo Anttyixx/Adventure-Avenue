@@ -681,11 +681,6 @@ input[type='range'] {
   align-items: center;
 }
 
-.seat-tag {
-  font-size: 11px;
-  color: var(--muted);
-}
-
 /* ------------------------------------------------------------ game */
 
 .game {
@@ -8984,20 +8979,6 @@ input[type='range'] {
   margin-left: 0;
 }
 
-.seat-kick {
-  position: absolute;
-  top: -6px;
-  right: -6px;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: var(--bad);
-  color: #fff;
-  font: 700 14px/22px var(--body);
-  cursor: pointer;
-}
 .seg.ro .seg-btn:disabled {
   cursor: default;
 }
@@ -14591,48 +14572,7 @@ div.sl-inline label {
   width: 34px;
   height: 20px;
 }
-/* Ready up (game setup has no Start button): each person taps Ready on their own seat card; the
-   status line beside "Players" says who we are waiting for, then counts down and the game starts.
-   Grey outlined pill when not ready, green with a tick when ready; joined players' state shows as
-   the same pill without a button. */
-.seat-ready {
-  align-self: stretch;
-  padding: 3px 8px;
-  border: 2px solid var(--glass-line);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--text);
-  font: 700 12px var(--body);
-  text-align: center;
-  white-space: nowrap;
-}
-button.seat-ready {
-  cursor: pointer;
-  border-color: var(--accent);
-  color: var(--accent);
-  transition:
-    background 0.15s,
-    transform 0.15s;
-}
-button.seat-ready:hover {
-  background: rgba(255, 209, 102, 0.16);
-}
-button.seat-ready:active {
-  transform: scale(0.95);
-}
-.seat-ready.on,
-button.seat-ready.on {
-  border-color: var(--good);
-  background: var(--good);
-  color: #0d3a1c;
-}
-.seat-ready.badge:not(.on) {
-  color: var(--muted);
-}
 
-.seat-ready.ghost {
-  visibility: hidden;
-}
 /* A bot's difficulty chip, in the Ready chip's place: the same pill, outlined and lettered in the
    level's color (Easy green, Normal blue, Hard orange, Master purple). Tapping it moves to the
    next level. */
@@ -14673,14 +14613,6 @@ button.seat-level:active {
   --lv: #d29bff;
 }
 /* Continue game: the host's Resume chip, in the Ready chip's place, filled gold as the main action. */
-button.seat-ready.resume {
-  border-color: #f5b301;
-  background: linear-gradient(#ffd166, #f5b301);
-  color: #3b2a00;
-}
-button.seat-ready.resume:hover {
-  background: linear-gradient(#ffe08f, #ffc21a);
-}
 
 .su-status {
   font: 700 12px var(--body);
@@ -14694,17 +14626,21 @@ button.seat-ready.resume:hover {
   color: var(--bad);
 }
 @media (max-height: 500px) {
-  .seat-ready {
-    padding: 1px 6px;
-    font-size: 10px;
-    line-height: 14px;
-  }
   .su-status {
     font-size: 11px;
   }
 }
-/* Continue game (online.ts resumeLobby): the round the game was saved in, in the Map panel's
-   top right, and players who haven't rejoined yet faded with an "Away" chip under their feet. */
+/* Continue game (online.ts resumeLobby): the round the game was saved in, in the Board panel's
+   top right. A board no longer on this device shows an empty frame (.su-nothumb) with its name. */
+.su-nothumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed rgba(255, 255, 255, 0.16);
+  border-radius: 14px;
+  color: var(--muted);
+  font: 700 13px var(--body);
+}
 .su-round {
   padding: 4px 10px;
   border-radius: 999px;
@@ -14823,186 +14759,10 @@ span.su-code {
   align-items: flex-end;
 }
 
-/* The players column: seat cards stacked like the player cards in the game (as wide, and 10%
-   bigger on computer screens), with a heading tile on top. Its contents sit against its bottom
-   edge, so it grows upward as players are added (start.ts morphSide eases its height). */
-.su-side {
-  position: relative;
-  flex: none;
-  width: 300px;
-  /* start.ts fit sets the zoom: 1.2 times the screen's scale (1 on phones). */
-  zoom: 1.2;
-  max-height: 100%;
-  box-sizing: border-box;
-  margin: 0 10px 10px 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: 6px;
-  overflow: hidden;
-}
-
-.su-seats {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-/* A seat card: a player card (.pcard) with the character on the left, the name and remove on
-   the top row, and what kind of player with the Ready chip on the bottom row. */
-.su-seat {
-  flex: none;
-  align-items: center;
-}
-.su-seat .pc-main {
-  gap: 4px;
-}
-.su-seat .pc-top {
-  flex-wrap: nowrap;
-}
-.su-seat .pname {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-/* Players who may rename themselves: the name is a button (a faint dotted underline on hover);
-   tapping it swaps in a box in the same font, outlined in gold. */
-.su-rename {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  text-align: left;
-  cursor: text;
-}
-.su-rename:hover .name-run,
-.su-rename:focus-visible .name-run {
-  text-decoration: underline dotted rgba(255, 255, 255, 0.55);
-  text-underline-offset: 3px;
-}
-.su-rename:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-.su-name-input {
-  flex: 1 1 auto;
-  min-width: 0;
-  width: 100%;
-  box-sizing: border-box;
-  margin: -2px 0;
-  padding: 0 6px;
-  border: 1.5px solid var(--accent);
-  border-radius: 6px;
-  background: rgba(0, 0, 0, 0.3);
-  color: #fff;
-  font: 400 16px/20px var(--head);
-}
-.su-name-input:focus {
-  outline: none;
-  box-shadow: 0 0 0 3px rgba(255, 209, 102, 0.25);
-}
-.su-seat-foot {
-  flex-wrap: nowrap;
-  justify-content: space-between;
-}
-.su-seat .seat-tag {
-  min-width: 0;
-  overflow: hidden;
-  font-weight: 700;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.su-seat .seat-ready {
-  flex: none;
-  padding: 1px 10px;
-  font-size: 11px;
-  line-height: 16px;
-}
-/* The character, standing, as tall as the card allows (like .pcard .portrait.body). Players on
-   this device tap it to change character: a small gold pencil badge says so. */
-.su-seat .char-btn {
-  width: 34px;
-  height: 52px;
-  margin: -4px 2px;
-  overflow: visible;
-  background: none;
-  border-radius: 6px;
-}
-.su-seat .char-btn img {
-  object-fit: contain;
-  object-position: center bottom;
-}
-.su-seat .char-btn-tag {
-  display: none;
-}
-/* The pencil: just the icon (no badge), in gold with a dark halo and a soft gold glow, so it
-   stands out on any character. */
-.su-seat button.char-btn::after {
-  content: '✎';
-  position: absolute;
-  right: -7px;
-  bottom: -3px;
-  color: var(--accent);
-  font: 700 15px/1 var(--body);
-  text-shadow:
-    0 0 2px rgba(16, 26, 51, 0.95),
-    0 0 4px rgba(16, 26, 51, 0.8),
-    0 0 8px rgba(255, 209, 102, 0.55);
-  pointer-events: none;
-}
 button.char-btn:hover img {
   filter: brightness(1.12);
 }
-/* An open seat (a friend can still join; a CPU plays it otherwise). */
-.su-seat .portrait.empty {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 40px;
-  margin: 0 4px;
-  box-sizing: border-box;
-  border: 2px dashed var(--glass-line);
-  border-radius: 10px;
-  color: var(--muted);
-  font: 400 18px var(--head);
-}
-/* Remove: a small round × at the end of the name row (never on the host). */
-.su-seat .seat-kick {
-  position: static;
-  flex: none;
-  width: 18px;
-  height: 18px;
-  margin-left: auto;
-  background: rgba(255, 255, 255, 0.12);
-  color: var(--text);
-  font: 700 12px/18px var(--body);
-  transition:
-    background 0.15s,
-    transform 0.15s;
-}
-.su-seat .seat-kick:hover {
-  background: var(--bad);
-  color: #fff;
-  transform: scale(1.1);
-}
 
-/* Continue game: players who haven't rejoined yet are faded, with an "Away" chip. */
-.su-seat.away .pc-side,
-.su-seat.away .pname {
-  opacity: 0.5;
-}
-.seat-away {
-  flex: none;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--bad);
-  color: #3a0c0c;
-  font: 700 9px var(--body);
-  line-height: 14px;
-  text-transform: uppercase;
-}
 /* A choice cycled with arrows (vacant plots): the value in a navy pill between two gold round
    arrow buttons; a joined player sees the pill only. */
 .su-cycle {
@@ -15037,67 +14797,6 @@ button.char-btn:hover img {
 .su-cycle-btn:active {
   transform: translateY(2px);
   box-shadow: 0 1px 0 #b07c00;
-}
-/* Game setup (the host): Add local player and Add bot above the top player, against the right
-   edge. They slide up as players are added and pop out when the game is full. */
-.su-add {
-  flex: none;
-  display: flex;
-  justify-content: flex-end;
-  gap: 6px;
-}
-.seat-add,
-.seat-add-local {
-  flex: none;
-  padding: 4px 12px;
-  border: 2.5px solid var(--accent);
-  border-radius: 999px;
-  font: 700 12px/16px var(--body);
-  white-space: nowrap;
-  cursor: pointer;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
-  transition:
-    background 0.15s,
-    transform 0.15s,
-    filter 0.15s;
-}
-.seat-add,
-.seat-add-local {
-  background: rgba(16, 26, 51, 0.88);
-  color: var(--accent);
-}
-.seat-add-local {
-  border-color: #4c9bff;
-  color: #7db8ff;
-}
-.seat-add:hover,
-.seat-add-local:hover {
-  background: rgba(40, 52, 82, 0.95);
-}
-.seat-add:active,
-.seat-add-local:active {
-  transform: scale(0.95);
-}
-
-/* Continue game: Resume (and what is being resumed) in a tile under the seat cards. */
-.su-start {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 6px;
-  padding: 8px 10px;
-  border-radius: 12px;
-  box-shadow: none;
-}
-.su-start .setup-summary {
-  /* Never stretched (an older setup rule gives summaries a 180px flex basis). */
-  flex: none;
-  margin: 0;
-}
-.su-start .btn.big {
-  width: 100%;
-  min-width: 0;
 }
 
 /* The chips that pick the Board or Game Settings panel on smaller screens (hidden on bigger
@@ -15170,59 +14869,6 @@ button.char-btn:hover img {
 .su.layout-stack .su-main {
   grid-template-columns: minmax(0, 1fr);
 }
-/* Phones and small windows: the players column is as compact as the game's player cards there
-   (hud.ts uses the same sizes), at its normal zoom. */
-@media (max-height: 500px), (max-width: 760px) {
-  .su-side {
-    width: 232px;
-    zoom: 1;
-    margin: 0 6px 6px 0;
-    gap: 4px;
-  }
-  .su-seats {
-    gap: 4px;
-  }
-
-  .su-seat .pc-main {
-    gap: 2px;
-  }
-  .su-seat .char-btn {
-    width: 24px;
-    height: 38px;
-    margin: -3px 1px;
-  }
-  .su-seat button.char-btn::after {
-    right: -6px;
-    bottom: -2px;
-    font-size: 12px;
-  }
-  .su-seat .portrait.empty {
-    width: 24px;
-    height: 32px;
-    margin: 0 1px;
-  }
-  .su-seat .seat-ready {
-    padding: 0 7px;
-    font-size: 10px;
-    line-height: 15px;
-  }
-  .su-add {
-    gap: 4px;
-  }
-  .seat-add,
-  .seat-add-local {
-    padding: 2px 9px;
-    font-size: 11px;
-    line-height: 15px;
-  }
-
-  .su-seat .seat-kick {
-    width: 15px;
-    height: 15px;
-    font-size: 10px;
-    line-height: 15px;
-  }
-}
 /* Phones (landscape): a slimmer top bar, so the middle has room, and the narrow player cards of
    the game. */
 @media (max-height: 500px) {
@@ -15256,29 +14902,6 @@ button.char-btn:hover img {
   }
   .su-rules {
     gap: 8px 14px;
-  }
-  .su-side {
-    width: 190px;
-  }
-  .su-seat .char-btn {
-    width: 22px;
-    height: 32px;
-  }
-
-  .su-seat .pc-main {
-    gap: 1px;
-  }
-  .su-start {
-    padding: 5px 6px;
-    gap: 4px;
-  }
-  .su-start .setup-summary small,
-  .su-start .setup-summary span {
-    display: none;
-  }
-  .su-start .btn.big {
-    padding: 8px 10px;
-    font-size: 17px;
   }
 }
 /* Landscape phones: the map and the settings side by side, filling the room between the top bar
@@ -15508,83 +15131,7 @@ button.char-btn:hover img {
     animation: none;
   }
 }
-/* Continue game (online.ts resumeLobby): one panel in the middle with the saved board (picture
-   and name) beside the settings that were chosen, then the rejoin notes and Resume. */
-.su.layout-solo .su-main {
-  grid-template-columns: minmax(0, 1fr);
-}
-.su-saved {
-  gap: 12px;
-}
-.su-saved-body {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 14px 22px;
-}
-.su-saved-board {
-  flex: 1 1 280px;
-  min-width: 0;
-}
-.su-saved-facts {
-  flex: 1 1 190px;
-  margin: 0;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-content: center;
-  gap: 8px 16px;
-}
-.su-saved-facts dt {
-  color: #d4dced;
-  font: 600 13px var(--body);
-}
-.su-saved-facts dd {
-  margin: 0;
-  color: #fff;
-  font: 700 15px var(--body);
-}
-.su-saved-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 16px;
-  padding-top: 12px;
-  border-top: 1px solid var(--glass-line);
-}
-.su-saved-notes {
-  flex: 1 1 220px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.su-saved-notes .hint {
-  margin: 0;
-}
-@media (max-height: 500px) {
-  .su-saved {
-    gap: 8px;
-  }
-  .su-saved-facts {
-    gap: 4px 12px;
-  }
-  .su-saved-facts dt {
-    font-size: 11px;
-  }
-  .su-saved-facts dd {
-    font-size: 13px;
-  }
-  .su-saved-foot {
-    padding-top: 8px;
-  }
-  .su-saved-foot .btn.big {
-    padding: 8px 14px;
-    font-size: 17px;
-  }
-  .su-saved-notes .hint {
-    font-size: 11px;
-  }
-}
+
 /* Nothing in the action bar or a pop-up is ever cut off. When the action bar's options don't fit
    beside the player cards (even bottom left), it spreads over them (hud.ts morphAsk, .ab-over);
    when a pop-up would have to shrink a lot to fit beside them, or can't slide far enough left to
@@ -16266,9 +15813,6 @@ button.team-chip:hover {
 button.team-chip:active {
   transform: scale(0.95);
 }
-.su-seat .team-chip {
-  margin-right: 2px;
-}
 
 /* The dice tray: the picker's question above two dice, each ringed in its roller's color. */
 .team-pick {
@@ -16367,14 +15911,6 @@ button.team-chip:active {
   justify-content: center;
   color: var(--navy);
   font: 22px var(--head);
-}
-
-/* Phones: on a seat card in teams mode the team chip takes the seat tag's place ("Bot", "You ·
-   host"); bots still show their level chip, people their Ready chip. */
-@media (max-height: 500px) and (min-width: 540px) {
-  .su-seat .team-chip + .seat-tag {
-    display: none;
-  }
 }
 
 /*
@@ -16498,9 +16034,6 @@ button.team-chip:active {
  * The Ready button is at the right end with the status line over it. Teams games group the slots
  * in twos, one group per team, tinted and outlined in the team's color.
  */
-.su-side:empty {
-  display: none;
-}
 .su-bar {
   position: relative;
   z-index: 2;

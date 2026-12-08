@@ -841,7 +841,7 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
 ### 5.17t Teams mode: team chip and dice tray
 
 - **Team colors** are player colors: teammates share one (`--pc`), so a team reads as one
-  player color everywhere. Seat cards in game setup take their team's color too.
+  player color everywhere. Team outlines and slots in the seat bar take their team's color too.
 - **Team chip** (`teamChip` in `names.ts`, `.team-chip`, color `--tc`): a pill, 1.5px border in
   `--tc` over a 22% tint, bold 11px white text. On team cards in game setup it is the team's name
   ("Red team"; for the host a button, 2px border, brightens on hover, presses in, that recolors
@@ -884,21 +884,18 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
 
 ### 5.17c Game setup
 
-Reopened online games keep guests on Continue Game until the host presses Resume; no Ready, rename or character controls are shown there. The host then sends the same saved turn to all connected guests before play starts. Reopened local games designate the first human as host, so Resume is always available.
-
 - **Layout** (`.setup.su`): a fixed top bar `.su-top` across the screen, 10px from the edges:
   "‹ Back" (`.btn`, navy 60%) and the title (Lilita 34px) in the top left corner, the join code
   chip `.su-code` (dashed gold pill: "Code", the code in Lilita gold, "Copy link") right of the
   title, then the main menu's Sound button in the top right corner; Back and Sound are both 40px
   tall (32px on phones). The status line is a screen-reader-only live region (`.sr-only`). Under
-  it `.su-body` (a row): `.su-scroll` (stretched to the full height left of the players column;
+  it `.su-body` (a row): `.su-scroll` (stretched to the full height above the seat bar;
   `overflow: visible`, since every layout fits and a clipping box would cut the panels' shadows
   off in a hard line) with the board panel (left) and the settings panel (right) in a 1fr : 1fr
   grid, equal heights (up to 1120px before scaling), the grid centered across and up and down by
   `margin: auto`. **Fitting** (`setupFrame` `fit`, on every redraw, resize and once the fonts
   load): a scale `--s` = min(window / reference) clamped to 1..2 (reference 1366 x 768 sideways,
-  820 x 1180 upright) zooms the top bar, the players column (`CARDS_ZOOM` 1.2 x s; 1 x s on
-  phones) and the panels together. Then one class on the screen: `layout-side` (sideways, when the
+  820 x 1180 upright) zooms the top bar, the seat bar and the panels together. Then one class on the screen: `layout-side` (sideways, when the
   room is at least `SIDE_WIDTH` 950px before scaling and the panels' height fits), `layout-stack`
   (upright, when Board over Game Settings fits: full width, zoom min(s, room / `UPRIGHT_WIDTH`
   540px)), else `layout-tabs` (one panel at a time at that zoom, `.su-main` exactly the room's
@@ -908,18 +905,10 @@ Reopened online games keep guests on Continue Game until the host presses Resume
   panel stretched to the bottom (settings scroll inside if needed, the map picture up to 100dvh -
   300px tall above 500px high), the hidden one without `.shown`). Widths and heights are set in
   pixels and heights measured unzoomed, so the browsers' different zoom handling can't push the
-  panels under the player cards. The tab choice is kept between redraws. Under 520px wide the
+  panels under the seat bar. The tab choice is kept between redraws. Under 520px wide the
   title is 22px, Sound is icon-only and the code chip drops its "Copy link" text. Panel headings are title case, Lilita 28px (21px on phones):
   "Board" and "Game Settings"; screen titles too ("New Game"). The settings' `.seg-btn` pills have
-  2px borders (one step up from 1px). The Board panel has no tool chips. On the right, the players column
-  `.su-side` (`setupFrame().side`) sits against the bottom right corner like the game's
-  `.cards-wrap`: 300px at zoom 1.2 x s (phones 232px, 190px when 500px tall or less, zoom 1), 10px from
-  the edges, `justify-content: flex-end` so it grows upward. Every redraw goes through
-  `morphSide`: the column eases its height (320ms, `cubic-bezier(0.2, 0.8, 0.2, 1)`), seats
-  matched by `data-key` (a lasting seat id, or a joined player's name: never the character, which
-  can change) slide from their old place (measured from the column's
-  bottom edge, divided by its zoom), new seats pop in (fade + scale from 0.85) and removed seats
-  leave a fading ghost copy; an interrupted change starts from what is on screen. Settings are two
+  2px borders (one step up from 1px). The Board panel has no tool chips. Settings are two
   columns (`.su-rules`, 14/16px gaps): rule set and stocks, then goal and vacant plots. Vacant plots is a cycler (`cycler()`, `.su-cycle`): the value
   in a gold-outlined pill (2px, gold 12% fill, min 96px) between two 32px gold round arrow buttons
   (`.su-cycle-btn`, 3px drop shadow, pressed 2px down) that loop through the amounts; read-only
@@ -1001,32 +990,12 @@ Reopened online games keep guests on Continue Game until the host presses Resume
   pills), then the color row (normal games), then the character grid (picking highlights, doesn't
   close); actions right-aligned at the bottom (red Remove). It always fits the
   screen: the grid scrolls without a bar (phones: 78px cards, tighter rows).
-- **Players column** (`playersColumn()`, Continue game only): seat cards stacked bottom-anchored
-  like the player cards in the game (`byArrival` order, `morphSide` easing).
 - **Long names** (`marquee.ts` `nameText`, `.name-fit`): any player name that may not fit (player
-  cards, seat cards) is an inner `.name-run` in a clipping box. When it overflows (rechecked by a
+  cards, seat slots) is an inner `.name-run` in a clipping box. When it overflows (rechecked by a
   `ResizeObserver`), `.name-long` fades its last part to 30% (a mask twice the box's width, so
   the fade can move) and slides it to its end and back (`--name-shift`; pauses at both ends; 5s
   plus 1s per 12px of overflow), the fade moving to the start while the end shows. Reduced motion:
   no slide, the end stays faded. Never an ellipsis (it would hide the sliding text).
-- **Renaming in setup** (`NameEdit`, `.su-rename` / `.su-name-input`): on seats that may rename
-  (players on the host's device, a friend's own seat) the name is a button (dotted underline on
-  hover, gold focus ring); tapping it swaps in a box in the name's font (Lilita 16px, 1.5px gold
-  outline, dark fill, a soft gold ring when focused, `maxlength` 12). The screen keeps the draft,
-  so redraws (someone joining) keep the text and the cursor (`refocusName`).
-- **Seat cards** (`seatCard()`, `.pcard.su-seat`): the game's player card tile (glass, 5px
-  `--pc` left edge, 12px radius, same paddings and phone sizes) so setup and game read as one. Left
-  (`.pc-side`): the character trimmed to its pixels (`charButton(look, 'body', ...)`, 34 x 52 like
-  `.pcard .portrait.body`; phones 24 x 38, short phones 22 x 32); a player who can change it gets a
-  gold ✎ on its bottom right instead of the "Change" strip: just the icon, no badge, 15px (12px on
-  phones) with a dark navy halo and a soft gold glow (`text-shadow`) so it reads on any sprite. Top row: the name
-  (`.pname`, Lilita 16px) and, at the row's end, a round 18px remove button (`.seat-kick`, faint
-  white, red on hover; never on the host). Bottom row (`.su-seat-foot`): a muted bold tag ("You ·
-  host", "On this device", "Joined online", "Bot") and, at the end, the `.seat-ready` chip (2px
-  border; gold outline "Ready", green with a tick when ready; joined players' state as the same chip without a
-  button, `.badge`; bots have none). An open seat shows a dashed "?" box and "Open"; a player not
-  back yet is faded with a red "AWAY" pill (`.seat-away`) beside the tag. Open seats (a CPU
-  plays them unless a friend joins) are not shown.
 - **Player card** (main menu, `.menu-card` + `openPlayerCard`): a `.menu-sound` button in the top
   right beside Sound, the same shape and height as Sound and Menu (37px, 32px on phones; all three
   `.menu-top > .btn`): the whole character (`bodyURL`, 26px tall, 22px on phones, never cropped
@@ -1039,16 +1008,15 @@ Reopened online games keep guests on Continue Game until the host presses Resume
 ### 5.17d Continue game
 
 - `online.ts` `resumeLobby` builds the game setup frame (`setupFrame`, `setupHead`, exported from
-  `start.ts`) so continuing looks like starting: the code chip in the top bar and the players
-  column with seat cards (no remove buttons). One panel (`setupFrame().single()`, `layout-solo`:
-  up to 720px wide before scaling, scaled down to fit) replaces Board and Game Settings:
-  `.su-saved` with the head "Saved Game" and the muted "Saved in round N" pill (`.su-round`), a body
-  with the board (`boardStage()`: `.mapcar.locked`, picture and name) beside a `dl.su-saved-facts`
-  of the chosen settings (muted 13px labels, bold white 15px values; wraps under the board when
-  narrow), and a foot (a hairline above) with the rejoin hints. **Resume** is on the host's seat
-  card, in the Ready chip's place: the same pill filled gold like a main button
-  (`button.seat-ready.resume`). A player not back yet: seat faded to 50% with a red "AWAY" pill
-  (`.seat-away`) beside the tag.
+  `start.ts`) so continuing looks like starting: the code chip in the top bar, the same two panels
+  (`frame.panels`) and the seat bar. The Board panel holds the head "Board" with the muted "Saved
+  in round N" pill (`.su-round`) and `boardStage()` (`lockedStage`: a one-slide `.mapcar.locked`,
+  so phones' `fitThumb` sizes the picture like setup's); with no picture, `missingBoard()` (a
+  dashed `.su-nothumb` box in the picture's place: "No picture of this board" and the name).
+  Game Settings is `rulesPanel` locked. The seat bar (`seatBar`) shows only filled seats (teams:
+  empty teams left out): tags You / Local / Joined, a ✓ for joined players back online, `.away`
+  (faded, "Away") for those not back, the level for bots. Its status line has the rejoin hints;
+  **Resume** (`button.btn.sb-go.main`) takes Ready's place.
 
 ### 5.17f Board collection
 

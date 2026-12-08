@@ -27,9 +27,7 @@ import {
 import { boardThumb } from './thumb';
 import { BUILT_IN, shownBoards, getBoard } from '../boardstore';
 import { freeCharacter } from '../sprites';
-import { NAME_MAX, PLAYER_NAMES, cleanName, loadProfile } from '../profile';
-import { nameText } from './marquee';
-import { charButton } from './charpick';
+import { PLAYER_NAMES, cleanName, loadProfile } from '../profile';
 import { loadSave } from '../save';
 import { titleScene } from './menu';
 import type { GuestRoom } from '../net/guestroom';
@@ -108,141 +106,6 @@ export type GuestSetupRoom = Pick<
 
 /** Seconds between everyone being ready and the game starting (to change their mind). */
 const START_COUNTDOWN = 3;
-
-/** What one seat card in the players column shows. */
-export interface SeatView {
-  /** Matches the card between redraws (its character, which no two seats share). */
-  key: string;
-  color: string;
-  /** The character, or null for an open seat (a dashed "?" box). */
-  look: CharId | null;
-  /** Opens the character picker (players on this device), or null when it can't change. */
-  pick?: (() => void) | null;
-  name: string;
-  /** What kind of player: "You · host", "Bot", "Joined online"... */
-  tag: string;
-  /** 'human', 'joined' or 'bot'. */
-  kind: string;
-  /** The Ready chip (a button for this device's players, a badge for others); none for bots. */
-  ready?: Node | null;
-  remove?: { label: string; act: () => void };
-  /** A player who hasn't come back to a continued game yet: faded, with an "Away" chip. */
-  away?: boolean;
-  title?: string | null;
-  /** Players who may rename themselves here: tapping the name edits it (see `NameEdit`). */
-  rename?: NameEdit;
-  /** Teams mode: the seat's team color (index into PLAYER_COLORS), grouping it into a team card. */
-  team?: number;
-}
-
-/** Renaming a seat in game setup: the screen keeps the draft, so a redraw doesn't lose it. */
-export interface NameEdit {
-  /** The name being typed, or null while not editing. */
-  draft: string | null;
-  start(): void;
-  input(v: string): void;
-  /** Done typing: `save` keeps the new name (an empty one keeps the old). */
-  done(save: boolean): void;
-}
-
-/** The seat's name: plain, a button that starts renaming, or the box while renaming. */
-function seatNameEl(s: SeatView): HTMLElement {
-  const cls = `pname ${s.name.length > 7 ? 'long' : ''}`;
-  const r = s.rename;
-  if (!r) return nameText(s.name, cls);
-  if (r.draft == null)
-    return h(
-      'button',
-      {
-        class: 'su-rename',
-        title: 'Tap to change the name',
-        'aria-label': `Rename ${s.name}`,
-        onclick: r.start,
-      },
-      nameText(s.name, cls),
-    );
-  const box = h('input', {
-    class: 'su-name-input',
-    maxlength: String(NAME_MAX),
-    value: r.draft,
-    'aria-label': 'Name',
-    autocomplete: 'off',
-    spellcheck: 'false',
-  }) as HTMLInputElement;
-  box.oninput = () => r.input(box.value);
-  box.onkeydown = (e) => {
-    if (e.key === 'Enter') r.done(true);
-    else if (e.key === 'Escape') {
-      e.stopPropagation();
-      r.done(false);
-    }
-  };
-  // A redraw replaces the box (removing it blurs it) and focuses the new one, so wait a moment
-  // and only finish for a box that is still there and really lost the cursor.
-  box.onblur = () =>
-    setTimeout(() => {
-      if (box.isConnected && document.activeElement !== box) r.done(true);
-    });
-  return box;
-}
-
-/** After a redraw, put the cursor back in the name box being typed in (if any), at the end. */
-export function refocusName(scope: HTMLElement) {
-  const box = scope.querySelector<HTMLInputElement>('.su-name-input');
-  if (!box || document.activeElement === box) return;
-  box.focus();
-  box.setSelectionRange(box.value.length, box.value.length);
-}
-
-/**
- * One seat card, laid out like the player cards in the game: the character on the left (tap it
- * to change it), the name (and the remove button) on the top row, and what kind of player it is
- * with the Ready chip on the bottom row.
- */
-export function seatCard(s: SeatView): HTMLElement {
-  return h(
-    'div',
-    {
-      class: `pcard su-seat ${s.kind} ${s.away ? 'away' : ''}`,
-      style: `--pc:${s.color}`,
-      'data-key': s.key,
-      title: s.title ?? null,
-    },
-    h(
-      'div',
-      { class: 'pc-side' },
-      s.look ? charButton(s.look, 'body', s.pick ?? null) : h('span', { class: 'portrait empty' }, '?'),
-    ),
-    h(
-      'div',
-      { class: 'pc-main' },
-      h(
-        'div',
-        { class: 'pc-row pc-top' },
-        seatNameEl(s),
-        s.remove
-          ? h(
-              'button',
-              {
-                class: 'seat-kick',
-                title: s.remove.label,
-                'aria-label': s.remove.label,
-                onclick: s.remove.act,
-              },
-              '×',
-            )
-          : null,
-      ),
-      h(
-        'div',
-        { class: 'pc-row su-seat-foot' },
-        h('span', { class: 'seat-tag' }, s.tag),
-        s.away ? h('span', { class: 'seat-away', 'aria-hidden': 'true' }, 'Away') : null,
-        s.ready ?? null,
-      ),
-    ),
-  );
-}
 
 /** Teams mode: what the seat bar remembers between redraws, so groups and slots stay put. */
 export interface TeamMemory {
@@ -344,7 +207,7 @@ export function swapHint(name: string, cancel: () => void): HTMLElement {
 
 /** A player on the host's device or a bot, in game setup. */
 interface Spot {
-  /** Lasting, so the seat keeps its place in the players column as others come and go. */
+  /** Lasting, so the seat keeps its place in the seat bar as others come and go. */
   id: number;
   name: string;
   look: CharId;
@@ -384,21 +247,7 @@ export function nextLevel(level: CpuLevel): CpuLevel {
 }
 
 /**
- * The players column's order on this device: this device's own player at the bottom, and
- * everyone else above them in the order they arrived, the newest on top. So each device lists
- * the players differently. `seen` remembers the arrival order between redraws (oldest first);
- * seats that are already there the first time keep their seat order.
- */
-export function byArrival<T extends { key: string; mine?: boolean }>(seen: string[], seats: T[]): T[] {
-  const keys = new Set(seats.map((x) => x.key));
-  for (let i = seen.length - 1; i >= 0; i--) if (!keys.has(seen[i])) seen.splice(i, 1);
-  for (const x of seats) if (x.mine && !seen.includes(x.key)) seen.unshift(x.key);
-  for (const x of seats) if (!seen.includes(x.key)) seen.push(x.key);
-  return seats.slice().sort((a, b) => seen.indexOf(b.key) - seen.indexOf(a.key));
-}
-
-/**
- * A lobby's seats for the players column, without open seats (a CPU plays them unless a friend
+ * A lobby's seats for the seat bar, without open seats (a CPU plays them unless a friend
  * joins). Each gets a key that stays the same between redraws (its name, unlike the character,
  * doesn't change); `mine` marks this device's own seats.
  */
@@ -413,31 +262,6 @@ export function lobbyRows(seats: LobbySeat[], mine: (x: LobbySeat, i: number) =>
     if (n) key += `#${n}`;
     return [{ x, i, key, mine: mine(x, i) }];
   });
-}
-
-/**
- * The two chips above the top player in game setup (the host only, until the game is full):
- * Add local player (a player on this device) and Add bot, against the right edge.
- */
-export function addChips(addLocal: () => void, addBot: () => void): HTMLElement {
-  return h(
-    'div',
-    { class: 'su-add', 'data-key': 'add' },
-    h(
-      'button',
-      { class: 'seat-add-local', title: 'Add a player who plays on this device', onclick: addLocal },
-      'Add local player',
-    ),
-    h('button', { class: 'seat-add', title: 'Add a computer player', onclick: addBot }, 'Add bot'),
-  );
-}
-
-/**
- * The players column's contents, top to bottom: optional chips (`top`), the seat cards and an
- * optional footer (Resume on the Continue game screen).
- */
-export function playersColumn(cards: Node[], foot: Node | null = null, top: Node | null = null): Node[] {
-  return [...(top ? [top] : []), h('div', { class: 'su-seats' }, ...cards), ...(foot ? [foot] : [])];
 }
 
 /** The rules part of the settings. */
@@ -554,7 +378,8 @@ export function rulesPanel(st: RuleSettings, edit?: (patch: Partial<RuleSettings
             h(
               'p',
               { class: 'su-teams-note' },
-              "Up to 3 teams of 1 or 2: tap + in a team to add to it, or a character to move them. Teammates share their money (3,000G to start), get ready together before rolling and stay free at each other's shops.",
+              // How to arrange teams only for the host setting up; everyone reads how teams play.
+              `${edit ? 'Up to 3 teams of 1 or 2: tap + in a team to add to it, or a character to move them. ' : 'Teams of 1 or 2. '}Teammates share their money (3,000G to start), shops and stock, and get ready together before rolling.`,
             ),
           )
         : null,
@@ -633,9 +458,40 @@ export function rulesPanel(st: RuleSettings, edit?: (patch: Partial<RuleSettings
   );
 }
 
+/**
+ * A board that can't be changed here (a joined or continued game): built like the carousel with
+ * only its middle board, so it takes the same size and shrinks to fit on phones (`fitThumb`).
+ */
+function lockedStage(card: HTMLElement): HTMLElement {
+  return h(
+    'div',
+    { class: 'mapcar-wrap' },
+    h(
+      'div',
+      { class: 'mapcar locked' },
+      h('div', { class: 'mapcar-track' }, h('div', { class: 'mapcar-slide on' }, card)),
+    ),
+  );
+}
+
 /** The chosen board: its picture, name and size. */
 export function boardStage(board: BoardDef, mine: boolean): HTMLElement {
-  return h('div', { class: 'mapcar locked' }, mapSlide(board, mine));
+  return lockedStage(mapSlide(board, mine));
+}
+
+/**
+ * The Board panel's picture when the saved game's board isn't on this device any more (a custom
+ * board since deleted): a blank picture frame with the board's name under it.
+ */
+export function missingBoard(name: string): HTMLElement {
+  return lockedStage(
+    h(
+      'div',
+      { class: 'mapcar-card' },
+      h('div', { class: 'car-thumb su-nothumb' }, 'No picture of this board'),
+      h('div', { class: 'mapcar-name' }, h('b', null, name)),
+    ),
+  );
 }
 
 /** Board pictures already drawn, so the carousel doesn't redraw five boards on every change. */
@@ -763,16 +619,14 @@ function mapCarousel(
 
 /**
  * The screen around the panels: the title scene; a top bar (Back, the title, the join code chip,
- * Sound) that stays put; the players column in the bottom right corner (seat cards stacked like
- * the player cards in the game); and the panels beside it, which scroll on small screens (no
- * scroll bar).
+ * Sound) that stays put; the Board and Game Settings panels in the middle; and the seat bar along
+ * the bottom.
  */
 export function setupFrame() {
   sound.music('setup');
   const scene = titleScene(false);
   const top = h('header', { class: 'su-top' });
   const wrap = h('div', { class: 'su-main' });
-  const side = h('aside', { class: 'su-side', 'aria-label': 'Players' });
   /** Game setup's seat bar along the bottom (`seatBar`); empty on screens without one. */
   const bar = h('div', { class: 'su-bar' });
   const scroll = h('div', { class: 'su-scroll' }, wrap);
@@ -794,18 +648,9 @@ export function setupFrame() {
       board.classList.toggle('shown', tab === 'board');
       rules.classList.toggle('shown', tab === 'rules');
     };
-    solo = false;
     clear(wrap);
     wrap.append(h('div', { class: 'su-tabs', role: 'tablist' }, chips.board, chips.rules), board, rules);
     paint();
-    fit();
-  };
-  /** One panel in the middle instead of two (the Continue game screen: nothing to change). */
-  let solo = false;
-  const single = (panel: HTMLElement) => {
-    solo = true;
-    clear(wrap);
-    wrap.append(panel);
     fit();
   };
   const el = h(
@@ -813,21 +658,21 @@ export function setupFrame() {
     { class: 'setup su' },
     scene.el,
     // The top bar across the top (Back and the title in the left corner, Sound in the right),
-    // the panels under it and the players column beside them.
+    // the panels under it and the seat bar along the bottom.
     top,
-    h('div', { class: 'su-body' }, scroll, side),
+    h('div', { class: 'su-body' }, scroll),
     bar,
   );
   /**
    * Fit the screen to the window. One scale (`--s`, at least 1, at most 2) grows the top bar,
-   * the panels and the player cards together on bigger windows: 1 at 1366 x 768 sideways or
+   * the panels and the seat bar together on bigger windows: 1 at 1366 x 768 sideways or
    * 820 x 1180 upright (phones keep their own compact sizes at 1). Then the panels get one of three
    * layouts (a class on the screen), whichever fits, so nothing ever needs scrolling:
    * - `layout-side`: sideways windows with room for both panels side by side.
    * - `layout-stack`: upright windows where Board fits on top of Game Settings.
    * - `layout-tabs`: otherwise one panel at a time, picked with the chips under the title, filling
    *   the room from the chips to the bottom of the screen.
-   * Upright windows span the panels across the room left of the player cards and scale them down
+   * Upright windows span the panels across the room and scale them down
    * if that room is narrower than they need. Sizes are set in pixels (not percentages), so zoom
    * works the same in every browser.
    */
@@ -837,33 +682,17 @@ export function setupFrame() {
     const H = innerHeight;
     const upright = H > W;
     const sc = Math.min(2, Math.max(1, upright ? Math.min(W / 820, H / 1180) : Math.min(W / 1366, H / 768)));
-    const compact = matchMedia('(max-height: 500px), (max-width: 760px)').matches;
     el.style.setProperty('--s', String(sc));
     top.style.zoom = String(sc);
     bar.style.zoom = String(sc);
-    side.style.zoom = String((compact ? 1 : CARDS_ZOOM) * sc);
-    // The room for the panels (left of the player cards, under the top bar), on screen.
+    // The room for the panels (under the top bar, above the seat bar), on screen.
     wrap.style.zoom = wrap.style.width = wrap.style.height = '';
     el.style.removeProperty('--thumb-h');
     const roomW = scroll.clientWidth;
     const roomH = scroll.clientHeight;
-    const layout = (mode: 'side' | 'stack' | 'tabs' | 'solo') => {
-      for (const m of ['side', 'stack', 'tabs', 'solo']) el.classList.toggle(`layout-${m}`, m === mode);
+    const layout = (mode: 'side' | 'stack' | 'tabs') => {
+      for (const m of ['side', 'stack', 'tabs']) el.classList.toggle(`layout-${m}`, m === mode);
     };
-    if (solo) {
-      // One panel: as wide as it likes (up to SOLO_MAX), scaled down if the room is too small.
-      layout('solo');
-      let z = upright ? Math.min(sc, roomW / SOLO_MIN) : sc;
-      const width = (k: number) => `${Math.min(SOLO_MAX, roomW / k)}px`;
-      wrap.style.width = width(z);
-      const hgt = wrap.offsetHeight;
-      if (hgt * z > roomH) {
-        z = Math.max(0.5, roomH / hgt);
-        wrap.style.width = width(z);
-      }
-      wrap.style.zoom = String(z);
-      return;
-    }
     /** Try a layout at zoom `z` and width `w` (CSS px); true if its height fits the room. */
     const tryLayout = (mode: 'side' | 'stack', z: number, w: number) => {
       layout(mode);
@@ -918,10 +747,8 @@ export function setupFrame() {
     el,
     top,
     wrap,
-    side,
     bar,
     panels,
-    single,
     close: () => {
       resize.disconnect();
       closeSoundPopover();
@@ -933,105 +760,10 @@ export function setupFrame() {
 
 /** How wide (CSS px) the panels need to be in an upright window before they are scaled down. */
 const UPRIGHT_WIDTH = 540;
-/** The widest (and, upright, the narrowest before scaling down) a single panel gets (CSS px). */
-const SOLO_MAX = 720;
-const SOLO_MIN = 460;
 /** The room (CSS px, before scaling) both panels need side by side, with the settings' two columns. */
 const SIDE_WIDTH = 950;
 /** The widest the two panels side by side get (CSS px, before scaling). */
 const SIDE_MAX = 1120;
-/** The player cards' size on bigger screens (times the screen's scale); phones use 1. */
-const CARDS_ZOOM = 1.2;
-
-/** How long the players column takes to grow, shrink and move its seats (ms). */
-const DOCK_MS = 320;
-const DOCK_EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
-
-/**
- * Rebuild the players column (`rebuild` replaces its contents) and animate the change: the
- * column eases from its old height to its new one (growing upward, as it sits in the bottom
- * corner), seats that stayed slide to their new places, new seats pop in, and seats that left
- * fade out where they were. Seats are matched by `data-key` (their character, which no two seats
- * share). Safe to call while an earlier change is still animating: it starts from wherever things
- * are on screen.
- */
-export function morphSide(dock: HTMLElement, rebuild: () => void) {
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const from = dock.getBoundingClientRect();
-  const before = new Map<string, { el: HTMLElement; r: DOMRect }>();
-  for (const el of dock.querySelectorAll<HTMLElement>('[data-key]'))
-    if (!el.classList.contains('dock-ghost'))
-      before.set(el.dataset.key!, { el, r: el.getBoundingClientRect() });
-  // Stop what is still running (measured above, so nothing jumps) and drop old ghosts.
-  for (const a of dock.getAnimations({ subtree: true })) a.cancel();
-  dock.querySelectorAll('.dock-ghost').forEach((g) => g.remove());
-  rebuild();
-  if (reduce || !from.width || !before.size) return;
-  const to = dock.getBoundingClientRect();
-  // The column is zoomed on bigger screens: screen pixels to its own CSS pixels.
-  const z = to.width / (dock.offsetWidth || 1) || 1;
-  const opts = { duration: DOCK_MS, easing: DOCK_EASE };
-  if (Math.abs(to.width - from.width) > 0.5 || Math.abs(to.height - from.height) > 0.5)
-    dock.animate(
-      [
-        { width: `${from.width / z}px`, height: `${from.height / z}px` },
-        { width: `${to.width / z}px`, height: `${to.height / z}px` },
-      ],
-      opts,
-    );
-  const seen = new Set<string>();
-  for (const el of dock.querySelectorAll<HTMLElement>('[data-key]')) {
-    const key = el.dataset.key!;
-    seen.add(key);
-    const old = before.get(key);
-    const r = el.getBoundingClientRect();
-    if (!old) {
-      el.animate(
-        [
-          { opacity: 0, transform: 'scale(0.85)' },
-          { opacity: 1, transform: 'none' },
-        ],
-        { ...opts, delay: 60, fill: 'backwards' },
-      );
-      continue;
-    }
-    // Positions inside the column, from its bottom edge: it stays put while the column resizes
-    // and the seats are stacked against it.
-    const dx = (old.r.left - from.left - (r.left - to.left)) / z;
-    const dy = (old.r.bottom - from.bottom - (r.bottom - to.bottom)) / z;
-    if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5)
-      el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], opts);
-  }
-  // Seats that left: a copy fades and shrinks away where the seat was.
-  for (const [key, { el, r }] of before) {
-    if (seen.has(key)) continue;
-    const ghost = el.cloneNode(true) as HTMLElement;
-    ghost.classList.add('dock-ghost');
-    Object.assign(ghost.style, {
-      position: 'absolute',
-      left: `${(r.left - to.left) / z}px`,
-      bottom: `${(to.bottom - r.bottom) / z}px`,
-      width: `${r.width / z}px`,
-      height: `${r.height / z}px`,
-      margin: '0',
-      boxSizing: 'border-box',
-      pointerEvents: 'none',
-    });
-    dock.append(ghost);
-    ghost
-      .animate(
-        [
-          { opacity: 1, transform: 'none' },
-          { opacity: 0, transform: 'scale(0.85)' },
-        ],
-        { duration: DOCK_MS * 0.7, easing: 'ease-in', fill: 'forwards' },
-      )
-      .finished.then(
-        () => ghost.remove(),
-        () => ghost.remove(),
-      );
-  }
-}
 
 /**
  * The top bar: Back and the title in the top left corner with the join code chip (if any) beside
@@ -1946,7 +1678,11 @@ export function guestSetup(root: HTMLElement, room: GuestSetupRoom, handlers: Gu
               : 'The host picks the board and the rules.',
           ),
         ),
-        board ? boardStage(board, false) : h('p', { class: 'hint' }, lobby ? lobby.boardName : 'Loading...'),
+        board
+          ? boardStage(board, false)
+          : lobby
+            ? missingBoard(lobby.boardName)
+            : h('p', { class: 'hint' }, 'Loading...'),
       ),
       lobby
         ? rulesPanel({
@@ -2011,6 +1747,8 @@ export function guestSetup(root: HTMLElement, room: GuestSetupRoom, handlers: Gu
     let groups: BarGroup[];
     if (teams) {
       groups = teamBar(rows, teams, teamMem, empty);
+      // A continued game can't gain a team: only its own teams show.
+      if (lobby.resuming) groups = groups.filter((g) => g.filled);
     } else {
       const free = Math.max(0, maxSeats(lobby.mode) - rows.length);
       groups = [{ slots: [...rows.map((r) => r.bar), ...Array.from({ length: free }, () => empty())] }];

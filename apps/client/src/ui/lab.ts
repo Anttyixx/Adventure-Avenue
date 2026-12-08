@@ -116,7 +116,7 @@ const rnd = (n: number) => Math.floor(Math.random() * n);
  * Controls for UI elements that were just added or changed: they shake once and glow so they
  * are easy to find. Update this list with each change.
  */
-const RECENT = new Set(['Coins: bank to player', 'Coins: player to rival', 'Coins: lose to the bank']);
+const RECENT = new Set(['Online: continue saved game', 'Online: continue saved teams game']);
 
 /**
  * Which board the lab plays on: Town with portal links (square, the default) or Twin Lakes (hex),
@@ -2793,37 +2793,45 @@ export async function openLab(app: HTMLElement, section?: string) {
       // Teams: the joined player (Milo) changes their own team with the chip on their seat.
       btn('Joined teams game (locked setup)', () => joinedGame(true)),
     );
+    /**
+     * The host's Continue game screen for a saved game: the host, a friend who is back, a friend
+     * not back yet, then bots. `teams`: the same players in two teams of two (and a bot alone).
+     */
+    const continueSaved = (teams: boolean) =>
+      overlay((holder, done) => {
+        const lobby = () => ({
+          boardName: G.boardName ?? 'Town',
+          board: labBoard() === 'portals' ? portalTown() : BUILT_IN_BOARDS.find((b) => b.id === labBoard()),
+          mode: teams ? ('teams' as const) : ('normal' as const),
+          plots: G.plots,
+          stocks: G.stocks,
+          rules: G.rules,
+          target: G.target,
+          roundCap: G.roundCap,
+          seats: G.players.map((p, i) => ({
+            kind: i === 0 ? ('host' as const) : i <= 2 ? ('remote' as const) : ('cpu' as const),
+            name: p.name,
+            look: p.ch,
+            online: i !== 2,
+            color: p.color,
+            ...(teams ? { team: [0, 2, 0, 2, 4][i] } : {}),
+          })),
+        });
+        return resumeLobby(
+          holder,
+          { code: 'KQZD', lobby, onChange: () => () => true },
+          'KQZD',
+          {
+            onResume: () => done('Resume game pressed.'),
+            onBack: () => done('Back pressed.'),
+          },
+          G.round,
+        );
+      });
     row(
       s,
-      btn('Online: continue saved game', () =>
-        overlay((holder, done) => {
-          const lobby = () => ({
-            boardName: G.boardName ?? 'Town',
-            plots: G.plots,
-            stocks: G.stocks,
-            rules: G.rules,
-            target: G.target,
-            roundCap: G.roundCap,
-            seats: G.players.map((p, i) => ({
-              // The host, a friend who is back, a friend not back yet, then bots.
-              kind: i === 0 ? ('host' as const) : i <= 2 ? ('remote' as const) : ('cpu' as const),
-              name: p.name,
-              look: p.ch,
-              online: i !== 2,
-            })),
-          });
-          return resumeLobby(
-            holder,
-            { code: 'KQZD', lobby, onChange: () => () => true },
-            'KQZD',
-            {
-              onResume: () => done('Resume game pressed.'),
-              onBack: () => done('Back pressed.'),
-            },
-            G.round,
-          );
-        }),
-      ),
+      btn('Online: continue saved game', () => continueSaved(false)),
+      btn('Online: continue saved teams game', () => continueSaved(true)),
     );
   }
 
