@@ -393,6 +393,7 @@ export class InfoPopup {
     const G = this.hud.G;
     const p = typeof page === 'number' ? G.players[page] : null;
     this.box.classList.toggle('player', !!p);
+    this.box.classList.toggle('stocks', page === 'stocks');
     this.box.style.setProperty('--pc', p ? PLAYER_COLORS[p.color] : 'var(--accent)');
     this.box.setAttribute(
       'aria-label',

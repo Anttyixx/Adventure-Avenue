@@ -35,6 +35,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-08-stock-layout',
+    date: 'Dec 8, 2026',
+    title: 'A stock screen that fits',
+    features: [
+      {
+        tag: 'better',
+        title: 'Stock screen fits every screen',
+        text: "The stock screen's shops are now a neat list under the mini map, so every shop shows at once and nothing needs scrolling. On phones the map shrinks to fit (or steps aside when there's no room), and upright tablets stack the map, shops and table.",
+      },
+    ],
+  },
+  {
     id: '2026-12-08-continue-screen',
     date: 'Dec 8, 2026',
     title: 'A matching Continue screen',

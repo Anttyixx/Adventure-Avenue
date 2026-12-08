@@ -1453,15 +1453,26 @@ and their content retain their own scrolling behavior.
 ### Stock screen (pop-up + action bar)
 
 Buying and selling stock and the district venture cards (Gift shares, Bull/Bear market) follow the
-same pattern as the venture board: the stock market (`marketView(..., { split: true })`: map top
-left, shop cards bottom left, table on the right filling the height) sits in a centered glass pop-up that does not
+same pattern as the venture board: the stock market (`marketView(..., { split: true })`: a grid
+(`.m-split`, areas `map` / `shops` / `table`) with the map top left, the shop list (`shopList`,
+`.m-shoplist`) under it and the table on the right filling the height; the table keeps its width
+and the left column (`minmax(min-content, 1fr)`) gives up room first; upright screens
+(`orientation: portrait`) stack the three) sits in a centered glass pop-up that does not
 dim the board (`.stock-layer > .modal.stock-pop`, only the pop-up catches clicks; the layer's room is
 `--top-free` + 8px to `--ask-free` + 8px, `stockPopup` slides it left only as far as needed to clear the
 player cards, and it never scrolls: `overflow: hidden`, `fitInLayer` zooms it down to fit). On
 small screens (`FILL_SCREENS`: 500px tall or less, or 760px wide or less) the layer gets `.fill`:
 the pop-up fills the room (2px under the toolbar, 8px from the sides, over the player cards, 4px
 above the action bar) and the layer behind it is a 25% navy wash with a 6px backdrop blur; the
-toolbar and the action bar get `z-index: 5` so they stay sharp above it. The district table then
+toolbar and the action bar get `z-index: 5` so they stay sharp above it. **Fitted market**
+(`.stock-layer.fill` and `.info-pop`, which gives the stocks page a set height: `.info-pop.stocks`,
+600px at most, the whole room on small screens): rows `minmax(0, 1fr) auto`, the map canvas
+`object-fit: contain` up to its natural size (`--map-w`/`--map-h`), and `fitMap` adds `.no-map` when
+less than `MAP_MIN` (70px) is left for it; the shop list is a size container (`container-type:
+inline-size`) that drops the names under 300px and the max. capital under 210px. Shop list rows:
+2px apart, 6% white fill, 8px end radii, numbers right-aligned in Lilita 15px (13px on small
+screens), names in bold body 13px with the building in muted 10px under it, 30 x 26px pictures;
+owned rows 22% the owner's color with a 3px inset strip on the left. The district table then
 shows as many rows as fit (`marketView` measures them, a `ResizeObserver` re-counts) as a looping
 window onto the list (`holdingsGrid(..., order)`): the selection moving past either end shifts it
 by one, wrapping from the last district to the first. Its holder columns come from

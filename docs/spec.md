@@ -713,8 +713,14 @@ was, with its opening animation. While the stock market is hidden the action bar
 four sides (12px; 8px on phones). The venture cards that pick a
 district (Gift shares, Bull and Bear market) work the same, with one button naming the district.
 Picking a district on the map or in the table updates the bar. The pop-up puts the mini map (drawn
-larger) in the top left, the selected district's shop cards under it, and the district table down
-the right side, its rows stretched to the same height. In the table the Price heading is just the
+larger) in the top left, the selected district's **shop list** under it, and the district table down
+the right side, its rows stretched to the same height. The shop list has one row per shop in the
+district: its picture (in the owner's color, with their initial), the owner's name ("For sale" or
+"Vacant plot" otherwise, with the building's name under it), then its value, fee and max. capital
+(how much more can be invested); the owner's rows are tinted in their color with a strip of it on
+the left. When the list is narrow it leaves out the names (the picture still shows who owns each
+shop), then, narrower still, the max. capital. Upright screens (tablets, narrow windows) stack the
+map, the shop list and the table. In the table the Price heading is just the
 word (no coin), in larger gold text; the price column is kept narrow and each player's shares
 column is at least 46px wide. In **Teams** the table has one column per team instead of one per
 player, headed by both teammates' faces side by side in the team's color, with the team's shares
@@ -728,8 +734,10 @@ just far enough to clear them, and when it is still too big for the room it shri
 **Small screens** (phones, windows 760px wide or less): the pop-up fills the room between the
 toolbar (so **View board** stays in reach) and the action bar, over the player cards, and the board
 behind it is blurred so the focus is on the pop-up (the toolbar and the action bar stay sharp).
-On short (phone) screens it keeps only the district table; tall narrow screens also show the
-title, the mini map and the shop cards above it. The table shows as many districts as fit; moving
+It keeps the same layout: the shop list and the district table side by side (both a little
+tighter), and the mini map above the shop list, drawn as big as the room left allows; when less
+than about 70px are left (buying or selling on a phone) the map is left out rather than cut off.
+Upright screens also show the title. The table shows as many districts as fit; moving
 the selection past the last one shown shifts the list by one, and past the end of the list it
 carries on from the first district (and the other way going up), so the list loops. The counter
 is smaller and the "shares you hold" line is left out. The live auction fills small screens the
@@ -1914,8 +1922,10 @@ While View board has the pop-up out of the way, the screen is unlocked.
   large portrait of the owner in the corner, its rent and value, and a bottom edge in the owner's
   color; unowned ones are dimmed, in grey, and say "For sale" with their price (a vacant plot
   shows a dashed VACANT box and "Plot"). Tap any card to find it on the board.
-- **Stocks:** the stock market view (mini map, shop cards, district table), as on the buy/sell
-  screen; picking a district plays the click sound.
+- **Stocks:** the stock market view (mini map, shop list, district table), as on the buy/sell
+  screen, filling a set height (600px at most; the whole room on small screens, where it spreads
+  over the player cards) and never scrolling: the map takes the room the shop list leaves and the
+  table shows the districts that fit. Picking a district plays the click sound.
 - **A player** (`ui/overview.ts`): every property the player does not own is greyed out on the
   board while it is open, and the page has a 5px top edge in their color. Its columns (stacked
   on narrow screens, with more room from the screen edges on phones): (1) the whole sprite, name,

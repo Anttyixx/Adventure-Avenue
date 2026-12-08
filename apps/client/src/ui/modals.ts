@@ -92,7 +92,13 @@ export function fitInLayer(box: HTMLElement, min = 0.55): () => void {
     // Start from the room beside the cards each time (and drop a blur this check put there).
     if (layer.classList.contains('over-wide')) layer.classList.remove('over-wide', 'over-cards');
     const cs = getComputedStyle(layer);
-    const roomW = layer.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    // The room beside the cards: the layer's, or less where the pop-up's own limit keeps it
+    // narrower (the stock pop-up's max-width).
+    const limit = parseFloat(getComputedStyle(box).maxWidth);
+    const roomW = Math.min(
+      layer.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight),
+      Number.isFinite(limit) ? limit : Infinity,
+    );
     const roomH = layer.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
     // Its natural size: everything inside it, even what would have to scroll.
     const w = Math.max(box.scrollWidth, box.offsetWidth);
