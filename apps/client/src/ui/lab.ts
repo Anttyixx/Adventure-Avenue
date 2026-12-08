@@ -121,6 +121,11 @@ const RECENT = new Set([
   'Cards: stack',
   'Team cards (teams mode)',
   'Longest name (10 letters)',
+  'Buy stock',
+  'Info: stocks page',
+  'Build',
+  'Action bar: too many choices',
+  'Venture grid (play)',
 ]);
 
 /**

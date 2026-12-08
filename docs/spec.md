@@ -713,8 +713,14 @@ was, with its opening animation. While the stock market is hidden the action bar
 four sides (12px; 8px on phones). The venture cards that pick a
 district (Gift shares, Bull and Bear market) work the same, with one button naming the district.
 Picking a district on the map or in the table updates the bar. The pop-up puts the mini map (drawn
-larger) in the top left, the selected district's shop cards under it, and the district table down
-the right side, its rows stretched to the same height. In the table the Price heading is just the
+larger) in the top left, the selected district's **shop list** under it, and the district table down
+the right side, its rows stretched to the same height. The shop list has one row per shop in the
+district: its picture (in the owner's color, with their initial), the owner's name ("For sale" or
+"Vacant plot" otherwise, with the building's name under it), then its value, fee and max. capital
+(how much more can be invested); the owner's rows are tinted in their color with a strip of it on
+the left. When the list is narrow it leaves out the names (the picture still shows who owns each
+shop), then, narrower still, the max. capital. Upright screens (tablets, narrow windows) stack the
+map, the shop list and the table. In the table the Price heading is just the
 word (no coin), in larger gold text; the price column is kept narrow and each player's shares
 column is at least 46px wide. In **Teams** the table has one column per team instead of one per
 player, headed by both teammates' faces side by side in the team's color, with the team's shares
@@ -722,14 +728,18 @@ player, headed by both teammates' faces side by side in the team's color, with t
 selling, or, when just viewing, this device's player online or whoever's turn it is on one device)
 has a soft glow around it in their color (their team's in Teams) that slowly pulses brighter and
 dimmer; it stays in the thin gaps around the column, so it never covers anything, and it holds
-still for players who turn motion down. **It never scrolls.** It sits in the middle of the room between
-the toolbar and the action bar; when centering it would run under the player cards, it slides left
-just far enough to clear them, and when it is still too big for the room it shrinks to fit.
+still for players who turn motion down. **It never scrolls.** It sits between the toolbar and the action bar,
+lined up with the action bar: centered on the screen when the bar is centered, on the left when
+the bar sits bottom left. Centered, it is no wider than leaves the same gap to the player cards on
+both sides; when it is too big for its room it shrinks to fit, and when it would have to shrink a
+lot it spreads over the player cards instead, with the screen blurred behind it.
 **Small screens** (phones, windows 760px wide or less): the pop-up fills the room between the
 toolbar (so **View board** stays in reach) and the action bar, over the player cards, and the board
 behind it is blurred so the focus is on the pop-up (the toolbar and the action bar stay sharp).
-On short (phone) screens it keeps only the district table; tall narrow screens also show the
-title, the mini map and the shop cards above it. The table shows as many districts as fit; moving
+It keeps the same layout: the shop list and the district table side by side (both a little
+tighter), and the mini map above the shop list, drawn as big as the room left allows; when less
+than about 70px are left (buying or selling on a phone) the map is left out rather than cut off.
+Upright screens also show the title. The table shows as many districts as fit; moving
 the selection past the last one shown shifts the list by one, and past the end of the list it
 carries on from the first district (and the other way going up), so the list loops. The counter
 is smaller and the "shares you hold" line is left out. The live auction fills small screens the
@@ -1772,13 +1782,14 @@ on narrow phones the settings are one column), and the seat bar is smaller (stil
 with smaller characters and plates.
 
 **Nothing is ever cut off.** When the action bar's options don't fit beside the player cards
-(even moved to the bottom left), the bar spreads across the screen over the player cards: the
-question goes above the choices, which wrap onto more lines instead of scrolling, and the board
-and the cards behind are blurred under a light navy wash so the focus is on the bar (the toolbar
-stays sharp). A pop-up (the stock market, the auction, the info pop-up, an arcade game) that would
-have to shrink a lot to fit beside the cards, or can't slide far enough left to clear them, does
-the same: it sits over the cards with the blur behind it. As soon as things fit again, the bar or
-pop-up goes back beside the cards and the blur goes away.
+(even moved to the bottom left), the bar spreads over the player cards, keeping its place
+(centered, or from the bottom left corner): the question goes above the choices, which wrap onto
+more lines instead of scrolling, and a soft blur fades in from the bottom of the screen to a
+little above the bar (fading out at its top edge), so the cards under it read as background
+while the rest of the board stays sharp. A pop-up (the stock market, the auction, the venture
+board, an arcade game, the info pop-up) never moves to dodge the cards: when, lined up with the
+action bar, it covers them, the whole screen behind it blurs under a light navy wash (the toolbar
+and the action bar stay sharp). As soon as things fit again, the blur goes away.
 
 **Layout.** Scrolling panels hide their scrollbars (they still scroll). The board fills the whole game screen edge to edge, and everything else floats over it
 as dark glass overlays. Top right: the zoom chip, the Game log button and the Menu button (the menu
@@ -1822,11 +1833,13 @@ show How to play, Arcade games and Venture cards.
   round are on the Game info pop-up instead. Bottom center: the **action bar** (on
   narrow windows such as phones in landscape, where a centered bar would have less than 520px
   between the screen edge and the player cards, it sits in the bottom left corner instead and uses
-  all the width up to the cards; this depends only on the window, not on what the bar shows; as a safety net, a centered bar
-  whose options would not fit moves bottom left too, for that question only; the next one is centered again). When it
-  sits bottom left, the pop-ups over the board (the stock market, auctions, the venture board, arcade
-  games and the info pop-up) line up on the left with it too, between the bar and the toolbar, so they
-  use all the room up to the player cards. On phones the auction pop-up is compact (a smaller lot
+  all the width up to the cards; this depends only on the window, not on what the bar shows; a centered bar whose options (or
+  building picker) would not fit moves bottom left too, and stays there for as long as the window
+  keeps that size: it never hops back to the center because the next question happens to fit, and
+  only a new window size looks again). The pop-ups over the board (the stock market, auctions, the
+  venture board, arcade games and the info pop-up) always line up with the bar: centered on the
+  screen when it is centered, and on the left when it sits bottom left, between the bar and the
+  toolbar, using all the room up to the player cards. On phones the auction pop-up is compact (a smaller lot
   row, the high bid on one line, small bidder chips) so the bidders always fit. While the game waits on
   nobody here, it is the status line: one line saying what is going on now: what the game is waiting
   on a player to do ("Blue is buying stocks...", "Blue is deciding which space to go to...", see
@@ -1925,8 +1938,10 @@ While View board has the pop-up out of the way, the screen is unlocked.
   large portrait of the owner in the corner, its rent and value, and a bottom edge in the owner's
   color; unowned ones are dimmed, in grey, and say "For sale" with their price (a vacant plot
   shows a dashed VACANT box and "Plot"). Tap any card to find it on the board.
-- **Stocks:** the stock market view (mini map, shop cards, district table), as on the buy/sell
-  screen; picking a district plays the click sound.
+- **Stocks:** the stock market view (mini map, shop list, district table), as on the buy/sell
+  screen, filling a set height (600px at most; the whole room on small screens, where it spreads
+  over the player cards) and never scrolling: the map takes the room the shop list leaves and the
+  table shows the districts that fit. Picking a district plays the click sound.
 - **A player** (`ui/overview.ts`): every property the player does not own is greyed out on the
   board while it is open, and the page has a 5px top edge in their color. Its columns (stacked
   on narrow screens, with more room from the screen edges on phones): (1) the whole sprite, name,

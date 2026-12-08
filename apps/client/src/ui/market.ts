@@ -35,6 +35,9 @@ import { clear, fmt, h } from './dom';
 const UNOWNED = '#d5dae6';
 const UNOWNED_ICON = '#9aa3b8';
 
+/** The least height (px) worth drawing the mini map in; with less room it is left out. */
+const MAP_MIN = 70;
+
 /** Remember the last district viewed so the drawer keeps it when it refreshes mid-turn. */
 let lastSelected = 0;
 
@@ -58,7 +61,9 @@ export function marketView(
   const mapWrap = h('div', { class: 'm-map' });
   const grid = h('div', { class: 'm-grid-wrap' });
   const shops = h('div', { class: 'm-shops' });
-  if (split) root.append(h('div', { class: 'm-left' }, mapWrap, shops), h('div', { class: 'm-right' }, grid));
+  // Split: a grid of the map, the shop list under it and the district table beside them (style.css
+  // `.m-split` places them for each screen shape).
+  if (split) root.append(mapWrap, shops, grid);
   else root.append(h('div', { class: 'm-top' }, mapWrap, h('div', { class: 'm-right' }, grid)), shops);
   // When the pop-up fills a small screen, the table shows as many districts as fit. The rows are a
   // window onto the list that loops: moving past the last shown district shifts it by one, and
@@ -77,7 +82,7 @@ export function marketView(
   /** How many district rows fit the table's room (all of them unless the pop-up fills a small screen). */
   const rowsThatFit = () => {
     const n = G.districts.length;
-    if (!root.closest('.stock-layer.fill') || !grid.clientHeight) return n;
+    if (!fitted() || !grid.clientHeight) return n;
     const table = grid.querySelector('table');
     const row = table?.querySelector<HTMLElement>('tbody tr:not(.m-arrow-row)');
     if (!table || !row) return n;
@@ -95,6 +100,7 @@ export function marketView(
     }
     const order = Array.from({ length: Math.min(shown, n) }, (_, k) => (first + k) % n);
     clear(grid);
+    grid.classList.toggle('all', shown >= n);
     grid.append(holdingsGrid(G, sel, select, order, opts.viewer));
     placeGlow();
   };
@@ -125,7 +131,27 @@ export function marketView(
     mapWrap.append(miniMap(G, sel, select, split ? 1.6 : 1));
     drawTable();
     clear(shops);
-    shops.append(shopStrip(G, sel));
+    shops.append(split ? shopList(G, sel) : shopStrip(G, sel));
+    fitMap();
+  };
+  /**
+   * Whether the pop-up gives the market a set size to fill (small screens, the info pop-up) rather
+   * than taking its natural size: then the table shows the rows that fit and the map shrinks.
+   */
+  const fitted = () => split && !!root.closest('.stock-layer.fill, .info-pop');
+  /**
+   * When filling a set size, the map takes the room the shop list (and, stacked, the table)
+   * leave; with too little room for a readable map it is left out (`.no-map`) rather than cut off.
+   */
+  const fitMap = () => {
+    if (!split) return;
+    let room = Infinity;
+    if (fitted() && root.clientHeight) {
+      const gap = parseFloat(getComputedStyle(root).rowGap) || 0;
+      const stacked = grid.offsetTop >= shops.offsetTop + shops.offsetHeight - 1;
+      room = root.clientHeight - shops.offsetHeight - gap - (stacked ? grid.offsetHeight + gap : 0);
+    }
+    root.classList.toggle('no-map', room < MAP_MIN);
   };
   // The room can change (the pop-up opening, a phone turning): show as many rows as now fit.
   new ResizeObserver(() => {
@@ -135,7 +161,9 @@ export function marketView(
       shown = fit;
       drawTable();
     } else placeGlow();
+    fitMap();
   }).observe(grid);
+  if (split) new ResizeObserver(() => root.isConnected && fitMap()).observe(root);
 
   // Up/down arrow keys move between districts while the screen is open.
   root.tabIndex = 0;
@@ -173,6 +201,9 @@ function miniMap(G: GameState, d: number, select: (d: number) => void, scale = 1
   cv.height = H * dpr;
   cv.style.width = `${W}px`;
   cv.style.height = `${H}px`;
+  // Its natural size, which a fitted map (style.css) never grows past.
+  cv.style.setProperty('--map-w', `${W}px`);
+  cv.style.setProperty('--map-h', `${H}px`);
   const ctx = cv.getContext('2d')!;
   ctx.scale(dpr, dpr);
   const pos = (sq: { x: number; y: number }) => {
@@ -252,15 +283,12 @@ function miniMap(G: GameState, d: number, select: (d: number) => void, scale = 1
   // Hover shows the square; clicking a district square selects that district.
   const hit = (e: MouseEvent) => {
     const r = cv.getBoundingClientRect();
-    // The map may be drawn smaller than its natural size to fit the screen.
-    const f = W / Math.max(1, r.width);
-    const c = cellAt(
-      G.layout,
-      cols,
-      rows,
-      ((e.clientX - r.left) * f - pad) / k + 50,
-      ((e.clientY - r.top) * f - pad) / k + 50,
-    );
+    // The map may be drawn smaller than its natural size to fit the screen, and centered in a
+    // bigger box (`object-fit: contain`).
+    const f = Math.max(0.01, Math.min(r.width / W, r.height / H));
+    const x = (e.clientX - r.left - (r.width - W * f) / 2) / f;
+    const y = (e.clientY - r.top - (r.height - H * f) / 2) / f;
+    const c = cellAt(G.layout, cols, rows, (x - pad) / k + 50, (y - pad) / k + 50);
     return c ? G.nodes.find((q) => q.x === c.x && q.y === c.y) : undefined;
   };
   const hoverDistrict = (dist: number) => {
@@ -424,7 +452,25 @@ function shopCard(G: GameState, sq: Square): HTMLElement {
   const color = owner ? PLAYER_COLORS[owner.color] : 'rgba(255,255,255,0.25)';
   const vacant = sq.t === 'plot' && !sq.b;
   const building = sq.t === 'plot' && sq.b ? BUILDINGS.find((b) => b.b === sq.b)!.name : null;
-  const shopLike = isShopLike(sq);
+  const { fee, room } = shopNumbers(G, sq);
+  return h(
+    'div',
+    { class: `m-shop ${owner ? 'owned' : ''}`, style: `--pc:${color}` },
+    h(
+      'div',
+      { class: 'm-shop-top' },
+      shopIcon(G, sq),
+      h('small', null, owner ? owner.name : building ? building : vacant ? 'Plot' : 'For sale'),
+    ),
+    h('b', null, vacant ? '–' : fmt(sq.value)),
+    h('b', null, fee),
+    h('b', null, room),
+  );
+}
+
+/** What a square's fee and room to invest read as in the shop cards and list. */
+function shopNumbers(G: GameState, sq: Square) {
+  const owner = sq.owner >= 0 ? G.players[sq.owner] : null;
   const fee = !owner
     ? '–'
     : sq.b === 'tax'
@@ -434,8 +480,58 @@ function shopCard(G: GameState, sq: Square): HTMLElement {
         : sq.b === 'motel'
           ? motelFee(G, sq)
           : fmt(squareFee(G, sq));
-  const room = owner && shopLike ? fmt(investRoom(G, sq)) : '–';
-  // Owned squares show a house in the owner's color with their initial.
+  const room = owner && isShopLike(sq) ? fmt(investRoom(G, sq)) : '–';
+  return { fee, room };
+}
+
+/**
+ * The buy/sell pop-up's shops in the selected district: a compact list, one row per shop (its
+ * picture, owner, value, fee and max. capital), so every shop shows at any screen size. Rows the
+ * player owns are tinted in their color, like their column in the district table.
+ */
+function shopList(G: GameState, d: number): HTMLElement {
+  const squares = G.nodes.filter((s) => s.d === d);
+  const head = h(
+    'tr',
+    null,
+    h('th', { class: 'ms-ico' }, 'Shop'),
+    h('th', { class: 'ms-who' }),
+    h('th', null, 'Value'),
+    h('th', null, 'Fee'),
+    h('th', { title: 'Max. capital: how much more can be invested' }, 'Max. cap.'),
+  );
+  const rows = squares.map((sq) => {
+    const owner = sq.owner >= 0 ? G.players[sq.owner] : null;
+    const vacant = sq.t === 'plot' && !sq.b;
+    const building = sq.t === 'plot' && sq.b ? BUILDINGS.find((b) => b.b === sq.b)!.name : null;
+    const { fee, room } = shopNumbers(G, sq);
+    const who = owner ? owner.name : vacant ? 'Vacant plot' : 'For sale';
+    return h(
+      'tr',
+      {
+        class: owner ? 'owned' : '',
+        style: owner ? `--pc:${PLAYER_COLORS[owner.color]}` : '',
+      },
+      h('td', { class: 'ms-ico' }, shopIcon(G, sq)),
+      h(
+        'td',
+        { class: 'ms-who' },
+        h('span', { class: 'ms-name' }, who),
+        building ? h('small', null, building) : null,
+      ),
+      h('td', null, vacant ? '–' : fmt(sq.value)),
+      h('td', null, fee),
+      h('td', null, room),
+    );
+  });
+  return h('table', { class: 'm-shoplist' }, h('thead', null, head), h('tbody', null, ...rows));
+}
+
+/** A square's picture for the shop cards and list: owned ones in the owner's color, with their initial. */
+function shopIcon(G: GameState, sq: Square): HTMLElement {
+  const owner = sq.owner >= 0 ? G.players[sq.owner] : null;
+  const color = owner ? PLAYER_COLORS[owner.color] : 'rgba(255,255,255,0.25)';
+  const vacant = sq.t === 'plot' && !sq.b;
   const icon = h('div', {
     class: `m-shop-ico ${vacant ? 'vacant' : ''} ${owner ? 'owned' : ''}`,
     style: `--dc:${owner ? color : UNOWNED_ICON}`,
@@ -459,17 +555,5 @@ function shopCard(G: GameState, sq: Square): HTMLElement {
       '<svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg>' +
       (initial ? `<b>${initial}</b>` : '');
   }
-  return h(
-    'div',
-    { class: `m-shop ${owner ? 'owned' : ''}`, style: `--pc:${color}` },
-    h(
-      'div',
-      { class: 'm-shop-top' },
-      icon,
-      h('small', null, owner ? owner.name : building ? building : vacant ? 'Plot' : 'For sale'),
-    ),
-    h('b', null, vacant ? '–' : fmt(sq.value)),
-    h('b', null, fee),
-    h('b', null, room),
-  );
+  return icon;
 }

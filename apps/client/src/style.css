@@ -4681,50 +4681,233 @@ input[type='range'] {
   padding-top: 8px;
   border-top: 1px solid var(--glass-line);
 }
-/* Buy/sell pop-up (`.m-split`): the mini map top left with the shop cards under it, and the
-   district table down the right side, stretched to the left column's height. */
+/* Buy/sell pop-up and the stocks page (`.m-split`): a grid with the mini map top left, the
+   selected district's shop list under it and the district table down the right side. In the
+   big buy/sell pop-up it takes its natural size (the pop-up zooms down to fit, modals.ts
+   fitInLayer); filling a set size (small screens, the info pop-up) it is "fitted" below. */
 .market.m-split {
-  flex-direction: row;
-  align-items: stretch;
-  gap: 14px;
+  display: grid;
+  /* The table keeps its width; the map gives up room first, and when the shop list can't fit
+     either the pop-up zooms down (modals.ts fitInLayer measures the overflow). */
+  grid-template-columns: minmax(min-content, 1fr) auto;
+  grid-template-rows: auto auto;
+  grid-template-areas:
+    'map table'
+    'shops table';
+  gap: 10px 14px;
+  align-items: start;
 }
-.m-split .m-left {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.m-split .m-map {
+.m-split > .m-map {
+  grid-area: map;
   display: flex;
   justify-content: center;
+  align-items: center;
+  min-width: 0;
+  min-height: 0;
 }
-/* On narrower screens the map shrinks (keeping its shape) and the shop cards scroll sideways. */
+.m-split > .m-shops {
+  grid-area: shops;
+}
+.m-split > .m-grid-wrap {
+  grid-area: table;
+  align-self: stretch;
+  display: flex;
+  /* Never scrolls: a table too wide shows as the pop-up's overflow, which zooms it to fit. */
+  overflow: visible;
+}
 .m-split .minimap {
   max-width: 100%;
   height: auto !important;
 }
-.m-split .m-shops {
-  min-width: 0;
-}
-.m-split .m-right {
-  flex: none;
-  display: flex;
-}
-.m-split .m-grid-wrap {
-  flex: 1;
-  display: flex;
-}
 .m-split .m-arrow-row td {
   height: 22px;
-}
-.m-split .m-shop {
-  min-width: 78px;
-  padding: 6px 8px;
 }
 .m-split .m-grid {
   height: 100%;
   font-size: 14px;
+}
+/* Fitted: the map takes the room the shop list leaves, drawn as big as fits (never past its
+   natural size, keeping its shape); with too little room it is left out (`.no-map`, market.ts
+   fitMap). The table shows the rows that fit, stretched when they all do (`.all`). */
+:is(.stock-layer.fill, .info-pop) .market.m-split {
+  flex: 1 1 auto;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto;
+  align-items: stretch;
+}
+:is(.stock-layer.fill, .info-pop) .m-split > .m-shops {
+  align-self: end;
+  min-width: 0;
+  overflow: hidden;
+  /* The list adapts to its own width (below), so it never sets the column's width. */
+  container-type: inline-size;
+}
+:is(.stock-layer.fill, .info-pop) .m-split .minimap {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: var(--map-w);
+  max-height: var(--map-h);
+  object-fit: contain;
+}
+:is(.stock-layer.fill, .info-pop) .m-split > .m-grid-wrap {
+  min-height: 0;
+  overflow: hidden;
+  align-items: flex-start;
+}
+:is(.stock-layer.fill, .info-pop) .m-split .m-grid {
+  width: 100%;
+  height: auto;
+}
+:is(.stock-layer.fill, .info-pop) .m-split > .m-grid-wrap.all .m-grid {
+  height: 100%;
+}
+:is(.stock-layer.fill, .info-pop) .market.m-split.no-map {
+  grid-template-areas: 'shops table';
+  grid-template-rows: minmax(0, 1fr);
+}
+.m-split.no-map > .m-map {
+  display: none;
+}
+:is(.stock-layer.fill, .info-pop) .m-split.no-map > .m-shops {
+  align-self: start;
+}
+/* The selected district's shops, one row each (market.ts shopList): picture, owner, then the
+   numbers right-aligned in Lilita; rows owned by a player are tinted in their color with a strip
+   of it down the left, like their column in the district table. */
+.m-shoplist {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 2px;
+}
+.m-shoplist th {
+  padding: 0 8px 1px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: right;
+  white-space: nowrap;
+}
+.m-shoplist td {
+  padding: 3px 8px;
+  background: rgba(255, 255, 255, 0.06);
+  font-family: var(--head);
+  font-size: 15px;
+  text-align: right;
+  white-space: nowrap;
+}
+.m-shoplist td:first-child {
+  width: 1%;
+  padding: 2px 2px 2px 6px;
+  border-radius: 8px 0 0 8px;
+}
+.m-shoplist td:last-child {
+  border-radius: 0 8px 8px 0;
+}
+.m-shoplist .ms-who {
+  max-width: 0;
+  width: 100%;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+}
+.m-shoplist td.ms-who {
+  font-family: var(--body);
+  font-size: 13px;
+  font-weight: 700;
+}
+.m-shoplist th.ms-ico {
+  padding-left: 6px;
+  text-align: left;
+}
+.ms-who small {
+  display: block;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 10px;
+  text-overflow: ellipsis;
+}
+/* Small screens: tighter cells in both tables so the shop list and the district table fit side
+   by side. */
+@media (max-height: 500px), (max-width: 760px) {
+  .m-split .m-grid .m-ph,
+  .m-split .m-grid .m-cell {
+    min-width: 34px;
+  }
+  .m-split .m-grid th,
+  .m-split .m-grid td {
+    padding: 3px 4px;
+  }
+  .m-split .m-grid .m-price {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+  .m-shoplist th {
+    padding: 0 4px 1px;
+    font-size: 10px;
+  }
+  .m-shoplist td {
+    padding: 2px 5px;
+    font-size: 13px;
+  }
+  .m-shoplist td.ms-who {
+    font-size: 12px;
+  }
+  .m-shoplist .m-shop-ico,
+  .m-shoplist .m-shop-ico.art img {
+    width: 26px;
+    height: 22px;
+  }
+}
+/* A narrow fitted list leaves out the owner's name (the picture already shows their color and
+   initial), then, narrower still, the max. capital. */
+@container (max-width: 300px) {
+  .m-shoplist .ms-who {
+    display: none;
+  }
+}
+@container (max-width: 210px) {
+  .m-shoplist th:last-child,
+  .m-shoplist td:last-child {
+    display: none;
+  }
+  .m-shoplist td:nth-last-child(2) {
+    border-radius: 0 8px 8px 0;
+  }
+}
+.m-shoplist tr:not(.owned) .ms-name {
+  color: var(--muted);
+}
+.m-shoplist tr.owned td {
+  background: color-mix(in srgb, var(--pc) 22%, transparent);
+}
+.m-shoplist tr.owned td:first-child {
+  box-shadow: inset 3px 0 var(--pc);
+}
+.m-shoplist .m-shop-ico {
+  width: 30px;
+  height: 26px;
+  border-radius: 6px;
+}
+.m-shoplist .m-shop-ico.art img {
+  width: 30px;
+  height: 26px;
+}
+.m-shoplist .m-shop-ico svg {
+  width: 18px;
+  height: 18px;
+}
+.m-shoplist .m-shop-ico.owned b {
+  inset: 6px 0 0;
+  font-size: 10px;
+}
+.m-shoplist .m-shop-ico.vacant {
+  box-sizing: border-box;
+  border-width: 1.5px;
+  border-color: #8790aa;
+}
+.m-shoplist .m-shop-ico.vacant span {
+  display: none;
 }
 .m-deal {
   display: flex;
@@ -4791,8 +4974,14 @@ input[type='range'] {
   max-height: 100%;
   /* Never scrolls: it shrinks to fit, or (small screens) fills the room and shows fewer rows. */
   overflow: hidden;
-  /* Never wider than the space left of the player cards, with a gap before them (CARD_GAP). */
-  max-width: calc(100vw - var(--free-right, 0px) - 40px) !important;
+  /* Centered like the action bar: no wider than leaves the same gap to the player cards on both
+     sides (a pop-up that needs more zooms down, or spreads over the cards with the screen
+     blurred: modals.ts fitInLayer, blurOverCards). */
+  max-width: calc(100vw - 2 * (max(var(--free-left, 0px), var(--free-right, 0px)) + 14px)) !important;
+}
+/* Bottom left like the action bar: all the room up to the player cards (the layer's padding). */
+.hud.ab-left > .stock-layer:not(.over-wide) > .stock-pop {
+  max-width: 100% !important;
 }
 .stock-pop .market {
   margin-top: 6px;
@@ -4925,9 +5114,6 @@ input[type='range'] {
     padding: 6px;
   }
   .stock-bar .m-line.held {
-    display: none;
-  }
-  .stock-pop .m-left {
     display: none;
   }
   .stock-pop .modal-head {
@@ -13833,7 +14019,14 @@ div.sl-inline label {
   padding: var(--pad-y) var(--pad-x);
   /* One width for every page. The Game and Stocks pages take the height they need; every
      player page shares one fixed height, so flipping between players never makes it jump. */
-  width: min(1000px, calc(100vw - var(--free-right, 0px) - 40px));
+  /* Centered like the action bar, in the room that leaves the same gap to the cards on both
+     sides, but never narrower than 720px: a window too small for that puts it over the cards,
+     with the screen blurred (modals.ts blurOverCards). Bottom left: the room up to the cards. */
+  width: min(
+    1000px,
+    100%,
+    max(720px, calc(100vw - 2 * (max(var(--free-left, 0px), var(--free-right, 0px)) + 14px)))
+  );
   max-width: none;
   max-height: min(100%, 640px);
   transition: box-shadow 0.3s;
@@ -13861,6 +14054,15 @@ div.sl-inline label {
 }
 .info-pop.player {
   height: min(100%, 400px);
+}
+/* The stocks page fills a set height and never scrolls: the market fits itself into it. */
+.info-pop.stocks {
+  height: min(100%, 600px);
+}
+.info-pop.stocks .info-scroll {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 .info-page {
   flex: 1 1 auto;
@@ -14022,11 +14224,21 @@ div.sl-inline label {
   .info-pop {
     --pad-y: 8px;
     --pad-x: 10px;
-    width: calc(100vw - var(--free-right, 0px) - 20px);
+    width: 100%;
     max-height: 100%;
   }
-  .info-pop.player {
+  .info-pop.player,
+  .info-pop.stocks {
     height: 100%;
+  }
+  /* The stocks page takes the whole width, over the player cards, like the buy/sell pop-up. */
+  .hud > .info-layer:has(> .info-pop.stocks) {
+    padding-left: 8px;
+    padding-right: 8px;
+    justify-items: stretch;
+  }
+  .info-pop.stocks {
+    width: 100%;
   }
   .info-close {
     top: 6px;
@@ -15079,36 +15291,33 @@ button.char-btn:hover img {
   flex: 1 1 auto;
   min-height: 0;
 }
-.stock-layer.fill .m-split .m-right {
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: 0;
-}
-.stock-layer.fill .m-split .m-grid-wrap {
-  min-height: 0;
-  overflow: hidden;
-  align-items: flex-start;
-}
-.stock-layer.fill .m-split .m-grid {
-  width: 100%;
-  height: auto;
-}
 .hud:has(> .stock-layer.fill:not([hidden])) > .toolbar,
 .hud:has(> .stock-layer.fill:not([hidden])) > .prompt-center {
   z-index: 5;
 }
-/* Tall narrow screens (upright tablets and windows): the filled pop-up has room for the title,
-   the mini map and the shop cards again, above the district table. */
-@media (max-width: 760px) and (min-height: 600px) {
+/* Upright screens (tablets, narrow windows): the map, the shop list and the district table
+   stack, the map taking the room left; small ones also get the title back. */
+@media (orientation: portrait) {
   .stock-layer.fill .stock-pop .modal-head {
     display: flex;
   }
-  .stock-layer.fill .market.m-split {
-    flex-direction: column;
+  .market.m-split {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    grid-template-areas:
+      'map'
+      'shops'
+      'table';
   }
-  .stock-layer.fill .stock-pop .m-left {
-    display: flex;
-    flex: none;
+  :is(.stock-layer.fill, .info-pop) .market.m-split {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto auto;
+  }
+  :is(.stock-layer.fill, .info-pop) .market.m-split.no-map {
+    grid-template-rows: auto auto;
+    grid-template-areas:
+      'shops'
+      'table';
   }
 }
 /* A name too long for its space (marquee.ts): the end fades a little, and the name slides to its
@@ -15181,9 +15390,7 @@ button.char-btn:hover img {
    blurred under a light navy wash, so the focus is on what is in front; the toolbar and the action
    bar stay sharp above. */
 .hud.ab-over > .prompt-center {
-  left: 8px;
-  right: 8px;
-  margin: 0 auto;
+  /* It keeps its place (centered, or bottom left) and may now reach over the cards. */
   max-width: calc(100% - 16px);
   max-height: calc(100% - var(--top-free, 50px) - 16px);
   z-index: 6;
@@ -15204,15 +15411,36 @@ button.char-btn:hover img {
   max-width: none;
   overflow: visible;
 }
-.hud.ab-over::after {
+.hud.ab-over.ab-left > .prompt-center {
+  max-width: calc(100% - var(--free-left, 0px) - 22px);
+}
+/* The action bar over the player cards: a soft blur rises from the bottom of the screen to a
+   little above the bar (fading out at its top edge), so the cards under it read as background.
+   It fades in and out with the bar's spreading. */
+.hud::after {
   content: '';
   position: absolute;
-  inset: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--ask-free, 120px) + 56px);
   z-index: 5;
   pointer-events: none;
-  background: rgba(16, 26, 51, 0.25);
+  background: linear-gradient(0deg, rgba(16, 26, 51, 0.4), rgba(16, 26, 51, 0));
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
+  -webkit-mask-image: linear-gradient(0deg, #000 calc(100% - 72px), transparent);
+  mask-image: linear-gradient(0deg, #000 calc(100% - 72px), transparent);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.35s ease,
+    visibility 0s 0.35s;
+}
+.hud.ab-over::after {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.35s ease;
 }
 .hud > .over-wide {
   padding-right: 8px !important;
@@ -15226,6 +15454,11 @@ button.char-btn:hover img {
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
 }
+/* The pop-ups stay sharp above the action bar's blur too (they never overlap the bar). */
+.hud.ab-over > .stock-layer,
+.hud.ab-over > .venture-layer,
+.hud.ab-over > .arcade-layer,
+.hud.ab-over > .info-layer,
 .hud.ab-over > .toolbar,
 .hud:has(> .over-cards:not([hidden])) > .toolbar,
 .hud:has(> .over-cards:not([hidden])) > .prompt-center {

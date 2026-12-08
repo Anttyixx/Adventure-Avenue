@@ -6,6 +6,7 @@ import { CARDS, PLAYER_COLORS, type GameState } from '@aa/engine';
 import { TIMING as T } from '../timing';
 import { fmt, h } from './dom';
 import type { Hud } from './hud';
+import { blurOverCards } from './modals';
 import { sound } from '../audio';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -31,11 +32,14 @@ export class VentureView {
     hud.root.append(layer);
     // The toolbar's View board chip can hide the venture board to look at the game board.
     const release = hud.offerViewBoard(layer);
+    // Over the player cards (centered with a centered action bar): blur the screen behind.
+    const unblur = blurOverCards(hud, box);
     this.m = {
       el: box,
       body: this.grid,
       close: () => {
         release();
+        unblur();
         layer.remove();
       },
     };

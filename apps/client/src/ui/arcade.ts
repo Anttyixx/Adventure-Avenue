@@ -31,7 +31,7 @@ import { TIMING as T } from '../timing';
 import { sound } from '../audio';
 import { clear, fmt, h } from './dom';
 import type { Hud } from './hud';
-import { fitInLayer } from './modals';
+import { blurOverCards, fitInLayer } from './modals';
 
 export type ArcadeGame = 'Lucky Reels' | 'Memory Blocks' | 'Coin Derby' | 'Lucky Wheel' | 'Treasure Split';
 type Round = Extract<GameEvent, { type: 'arcadeRound' }>;
@@ -169,10 +169,13 @@ export class ArcadeStage {
     this.releaseView = hud.offerViewBoard(this.layer);
     // Small screens: the whole game shrinks to fit rather than scrolling.
     this.unfit = fitInLayer(this.box);
+    // Over the player cards (centered with a centered action bar): blur the screen behind.
+    this.unblur = blurOverCards(hud, this.box);
   }
 
   private releaseView: () => void;
   private unfit: () => void;
+  private unblur: () => void;
 
   close() {
     if (this.closed) return;
@@ -180,6 +183,7 @@ export class ArcadeStage {
     this.abort.abort();
     this.releaseView();
     this.unfit();
+    this.unblur();
     this.layer.remove();
   }
 

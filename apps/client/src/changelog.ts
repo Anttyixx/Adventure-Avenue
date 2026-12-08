@@ -87,6 +87,23 @@ export const CHANGELOG: ChangelogEntry[] = [
     ],
   },
   {
+    id: '2026-12-08-stock-layout',
+    date: 'Dec 8, 2026',
+    title: 'A stock screen that fits',
+    features: [
+      {
+        tag: 'better',
+        title: 'Stock screen fits every screen',
+        text: "The stock screen's shops are now a neat list under the mini map, so every shop shows at once and nothing needs scrolling. On phones the map shrinks to fit (or steps aside when there's no room), and upright tablets stack the map, shops and table.",
+      },
+      {
+        tag: 'better',
+        title: 'Steadier action bar and pop-ups',
+        text: 'The action bar stays centered or on the left for your window size instead of hopping between them, and pop-ups always line up with it. A bar that spreads over the player cards gets a soft blur behind it at the bottom; a pop-up over the cards blurs the whole screen.',
+      },
+    ],
+  },
+  {
     id: '2026-12-08-continue-screen',
     date: 'Dec 8, 2026',
     title: 'A matching Continue screen',
