@@ -1531,7 +1531,7 @@ then 1.5x) instead of a choppy one. Details: "Loading and speed" in `docs/archit
 and options panel float over it. Grass continues seamlessly past the board edge. Every property
 tile has a solid border in its district's color; an owned tile is filled with its owner's color
 (unowned tiles stay white, with plain grey buildings so they never look like a player's). Tokens stand on a base in the player's color with their name above; the active
-player is drawn larger. Money everywhere ends in a small gold coin instead of "G". A shop whose
+player is drawn larger. Money amounts use a small painted gold coin with a stamped G. Board prices, interface icons and flying and spilling currency use the same sprite. A shop whose
 value changes swells with a green "+" or red "-" label. Property choices (investing, trades,
 auctions, renovations, debt sales, buyout and agency cards, the cannon) are made by tapping the
 board; the rest of the board dims. **Buying a shop from a venture card** (Hostile takeover: a
@@ -1619,7 +1619,7 @@ with no frame or background and only the bottom fifth fading out (never over a h
 before the name so it never covers the character.
 
 **Motion.** Tokens tween between squares (260 ms, eased, with a hop) and step through walk frames
-every 120 ms (idle frames every 260 ms). The active player has a bobbing pixel arrow; after a roll the die shrinks to sit beside their head and flips to the new number of steps left on each step (each flip along a different axis from the last: sideways, up and over, or a diagonal), popping away when they arrive. Each character has a name plate just above their head. When a human on this device rolls, the camera zooms out to frame them and every square the roll could take them to (and the routes there) in the space the HUD leaves free (the info pop-up may cover it), until they start walking. Pixel coins fly from
+every 120 ms (idle frames every 260 ms). The active player has a bobbing pixel arrow; after a roll the die shrinks to sit beside their head and flips to the new number of steps left on each step (each flip along a different axis from the last: sideways, up and over, or a diagonal), popping away when they arrive. Each character has a name plate just above their head. When a human on this device rolls, the camera zooms out to frame them and every square the roll could take them to (and the routes there) in the space the HUD leaves free (the info pop-up may cover it), until they start walking. Painted coins fly from
 payer to payee; floating text shows money changes. Money spent by choice (buying, investing,
 building, stocks, bids, a Motel check-in) flies straight to where it goes. Money lost against the
 player's will (shop fees, venture cards, arcade losses, Lose and Jackpot tiles, stock tax) bursts

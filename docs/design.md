@@ -376,7 +376,7 @@ card width at a fixed height (86px); list thumbnails are 112 × 64. Empty boards
 
 - Progress: 5px track `rgba(255,255,255,.12)`, fill in the meaning color, number beside it.
 - Pixel art (characters, buildings) always `image-rendering: pixelated`, whole-number scales.
-- Vector icons (suits, coins, boon/boom) stay smooth; generated from canvas, never emoji.
+- Currency amounts and coin animations share the painted gold coin PNG. Its high contrast G stays readable in small labels.
 - Property pictures via `propIconURL` / `propertyIconURL` (owner color applied, grey unowned).
 
 ---
@@ -1255,7 +1255,7 @@ Reopened online games keep guests on Continue Game until the host presses Resume
   and a soft shadow. It shows a number when there's one to give (properties missing), else "!".
   The same badge sits on the button that opens the full list (Board settings) with the count.
 - **Coins** (`BoardView.coins` / `spillCoins`): money spent by choice flies straight from payer
-  to payee as up to 8 pixel coins on an arc. Money lost against the player's will spills: 4-10
+  to payee as up to 8 painted coins on an arc. Money lost against the player's will spills: 4-10
   coins pop out of the player (460ms), land on an ellipse round their feet with small shadows and
   a bounce, rest (380ms), then fly one by one 55ms apart (600ms each) to the payee. Coins spin
   (squash sideways) while in the air. Reduced motion: the straight flight.

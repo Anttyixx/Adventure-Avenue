@@ -3,6 +3,7 @@
  * Only the player characters are pixel art.
  */
 
+import goldCoin from './assets/gold-coin.png';
 import { ART_SOURCES, SYMBOL_ART_SET } from './props';
 import clubEmpty from './assets/symbols-v22/club-empty.png';
 import diamondEmpty from './assets/symbols-v22/diamond-empty.png';
@@ -122,18 +123,19 @@ export function wildIconURL(): string {
   return wildCache;
 }
 
-let coinCache = '';
+let coinImage: HTMLImageElement | undefined;
 
-/** The gold coin (same look as `drawCoin`) as an image URL for HTML. */
+/** Decode the shared sprite before the first canvas draw. The vector below covers a failed load. */
+export async function loadCoinArt() {
+  const img = new Image();
+  img.src = goldCoin;
+  await img.decode();
+  coinImage = img;
+}
+
+/** The same gold coin used on the board, as an image URL for HTML. */
 export function coinIconURL(): string {
-  if (!coinCache) {
-    coinCache = svgURL(
-      '<defs><radialGradient id="c" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff2a8"/><stop offset=".55" stop-color="#ffd23f"/><stop offset="1" stop-color="#d99a0b"/></radialGradient></defs>' +
-        '<circle cx="12" cy="12" r="10" fill="url(#c)" stroke="#b07a06" stroke-width="1.6"/>' +
-        '<text x="12" y="16.4" text-anchor="middle" font-family="Lilita One, sans-serif" font-size="12" fill="#9a6a0a">G</text>',
-    );
-  }
-  return coinCache;
+  return goldCoin;
 }
 
 let starCache = '';
@@ -148,8 +150,13 @@ export function starIconURL(): string {
   return starCache;
 }
 
-/** A smooth gold coin with a rim and a "G", centered on (x, y). */
+/** Draw the shared gold coin centered on (x, y), with radius r. */
 export function drawCoin(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
+  if (coinImage) {
+    ctx.drawImage(coinImage, x - r, y - r, r * 2, r * 2);
+    return;
+  }
+
   ctx.save();
   const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
   g.addColorStop(0, '#fff2a8');

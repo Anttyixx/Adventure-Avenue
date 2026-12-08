@@ -35,6 +35,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-08-gold-coin',
+    date: 'Dec 8, 2026',
+    title: 'A new gold coin',
+    features: [
+      {
+        tag: 'better',
+        title: 'Painted gold coin',
+        text: 'The same gold coin with a stamped G now appears on money amounts and in coin animations between players, shops and the bank.',
+      },
+    ],
+  },
+  {
     id: '2026-12-04-team-money',
     date: 'Dec 4, 2026',
     title: 'Teams share everything',
