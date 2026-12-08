@@ -8,6 +8,7 @@ import {
   isClosed,
   goalWorth,
   teammate,
+  allies,
   netWorth,
   stockPrice,
   stockValue,
@@ -791,6 +792,8 @@ export class HotSeat implements GameIO {
         clearTimeout(autoTimer);
         const pid = mine.find((id) => this.autoPlays(id));
         if (pid == null || l.passed.includes(pid) || l.highBidder === pid || l.leftMs <= 0) return;
+        // Never outbid a teammate: their bid stands for the team.
+        if (l.highBidder >= 0 && allies(this.G, pid, l.highBidder)) return;
         const bid = view.canBid(pid, l) && view.next(l) <= cpuBidLimit(this.G, pid, req.sq);
         autoTimer = window.setTimeout(
           () => !this.dead && link.auctionSend?.(seq, bid ? 'bid' : 'pass'),

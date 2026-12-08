@@ -21,6 +21,7 @@ import {
   allies,
   goalWorth,
   rivalOwned,
+  walletHead,
   buildingAvailable,
   canPromote,
   confidence,
@@ -37,6 +38,7 @@ import {
   ownedSquares,
   salary,
   shopBase,
+  teammate,
   shopFee,
   squareFee,
   stockPrice,
@@ -99,6 +101,17 @@ export interface CpuSkill {
   blocks: boolean;
   /** Plays the arcade games well (bets by style, sprints when it pays, spreads treasure picks). */
   arcadeSense: boolean;
+  /**
+   * Reads the newer squares: counts the suits Change and Random Suit squares hand out on its
+   * way, weighs a motel check-in against the rest of its move, and rides a taxi to a big jackpot.
+   */
+  specials: boolean;
+  /**
+   * Teams: plays for the team (keeps cash for the fees its teammate could still land on this
+   * turn, checks the shared wallet covers both moves when picking a die) and, at Master, hands a
+   * teammate a better spot when swapping places (and a rival a worse one).
+   */
+  teamwork: boolean;
 }
 
 /**
@@ -129,6 +142,8 @@ export const CPU_SKILL: Record<CpuLevel, CpuSkill> = {
     bidShare: 1,
     blocks: false,
     arcadeSense: false,
+    specials: false,
+    teamwork: false,
   },
   normal: {
     mistakes: 0.08,
@@ -153,6 +168,8 @@ export const CPU_SKILL: Record<CpuLevel, CpuSkill> = {
     bidShare: 1.2,
     blocks: false,
     arcadeSense: false,
+    specials: false,
+    teamwork: true,
   },
   hard: {
     mistakes: 0.03,
@@ -177,6 +194,8 @@ export const CPU_SKILL: Record<CpuLevel, CpuSkill> = {
     bidShare: 1,
     blocks: false,
     arcadeSense: true,
+    specials: true,
+    teamwork: true,
   },
   master: {
     mistakes: 0,
@@ -201,6 +220,8 @@ export const CPU_SKILL: Record<CpuLevel, CpuSkill> = {
     bidShare: 1.1,
     blocks: true,
     arcadeSense: true,
+    specials: true,
+    teamwork: true,
   },
 };
 
@@ -381,10 +402,28 @@ function dangerAhead(G: GameState, p: Player): number {
   return worst;
 }
 
+/**
+ * The teammate who shares `p`'s wallet and still has to move this turn (their die is waiting, or
+ * the pair are getting ready to roll): a sharp CPU keeps cash for their fees too.
+ */
+function mateToMove(G: GameState, p: Player, beforeRoll = false): Player | null {
+  if (!G.sharedCash) return null;
+  const mate = teammate(G, p);
+  if (!mate || mate.bankrupt) return null;
+  return beforeRoll || mate.teamDie != null ? mate : null;
+}
+
+/** The biggest fee the CPU's wallet could face on this turn's moves: its own, or its teammate's. */
+function walletDanger(G: GameState, b: Brain, beforeRoll = false): number {
+  const p = b.p;
+  const mate = b.s.teamwork ? mateToMove(G, p, beforeRoll) : null;
+  return Math.max(dangerAhead(G, p), mate ? dangerAhead(G, mate) : 0);
+}
+
 /** The cash a CPU wants to keep after spending. */
 function cushion(G: GameState, b: Brain): number {
   let c = b.s.cushion;
-  if (b.s.dangerCushion) c = Math.max(c * 0.5, dangerAhead(G, b.p) * C.dangerShare);
+  if (b.s.dangerCushion) c = Math.max(c * 0.5, walletDanger(G, b) * C.dangerShare);
   return c * caution(b);
 }
 
@@ -403,9 +442,15 @@ function leaderAhead(G: GameState, p: Player): Player | null {
   let best: Player | null = null;
   for (const q of G.players) {
     if (allies(G, q, p) || q.bankrupt) continue;
-    if (!best || netWorth(G, q) > netWorth(G, best)) best = q;
+    if (!best || goalWorth(G, q) > goalWorth(G, best)) best = q;
   }
-  return best && netWorth(G, best) > netWorth(G, p) ? best : null;
+  return best && goalWorth(G, best) > goalWorth(G, p) ? best : null;
+}
+
+/** Whether `owner` is the leader (or the leader's teammate). */
+function isLeader(G: GameState, p: Player, owner: number): boolean {
+  const lead = leaderAhead(G, p);
+  return !!lead && owner >= 0 && allies(G, lead, owner);
 }
 
 // ------------------------------------------------------------------ what shops are worth
@@ -444,7 +489,7 @@ function ownValue(G: GameState, p: Player, sq: Square, blocks: boolean): number 
   }
   if (blocks) {
     for (const q of G.players) {
-      if (q.id === p.id || q.bankrupt || q.id === sq.owner) continue;
+      if (allies(G, q, p) || q.bankrupt || q.id === sq.owner) continue;
       if (ownedCount(G, q.id, g) === size - 1) v += sq.value * C.blockValue;
     }
   }
@@ -493,7 +538,8 @@ export function stockAppeal(G: GameState, p: Player, d: number): number {
     if (!mine.length) continue;
     const room = mine.reduce((t, s) => t + investRoom(G, s), 0);
     const spareCash = Math.max(0, q.cash - C.investFloor);
-    growth += Math.min(room, spareCash) * (q.id === p.id ? 1 : C.stockRivalInvest);
+    // Its own shops (and its teammate's: they share the team's shares) count fully.
+    growth += Math.min(room, spareCash) * (allies(G, q, p) ? 1 : C.stockRivalInvest);
     // Dividends are paid by the bank on every fee rivals pay there, its own shops' fees included.
     fees += mine.reduce((t, s) => t + shopFee(G, s), 0);
   }
@@ -728,7 +774,7 @@ function tradeIdea(G: GameState, b: Brain): TradeOffer | null {
     const q = G.players[want.owner];
     if (q.bankrupt) continue;
     // A blocker never pays the leader.
-    if (lead && q.id === lead.id) continue;
+    if (lead && allies(G, q, lead)) continue;
     const mineThere = ownedCount(G, p.id, want.g);
     const theirs = ownedCount(G, q.id, want.g);
     if (mineThere < 2 || theirs > 1) continue;
@@ -792,7 +838,7 @@ function buyoutPays(G: GameState, b: Brain, sq: Square, price: number): boolean 
   let gain = ownValue(G, p, sq, b.s.blocks);
   // Taking a shop from the leader also takes its earnings from them.
   const owner = G.players[sq.owner];
-  if (b.s.blocks && owner && leaderAhead(G, p)?.id === owner.id) gain += loseValue(G, owner, sq);
+  if (b.s.blocks && owner && isLeader(G, p, owner.id)) gain += loseValue(G, owner, sq);
   return gain > loss * C.buyoutMargin;
 }
 
@@ -813,7 +859,7 @@ function renovation(G: GameState, b: Brain): { sq: number; b: BuildingKey } | nu
 function auctionIdea(G: GameState, b: Brain): number | null {
   const p = b.p;
   if (p.cash >= cushion(G, b) * 0.4 || stockValue(G, p) > 0) return null;
-  if (dangerAhead(G, p) <= p.cash) return null;
+  if (walletDanger(G, b) <= p.cash) return null;
   const lone = ownedSquares(G, p.id)
     .filter((s) => isShopLike(s) && s.g >= 0 && ownedCount(G, p.id, s.g) === 1)
     .sort((a, c) => a.value - c.value);
@@ -830,7 +876,7 @@ function preRoll(G: GameState, b: Brain, req: Extract<DecisionRequest, { kind: '
   if (!b.s.preRoll) return roll;
   // Raise cash before a roll that could land on a big fee (selling shares beats the bank's 75%).
   if (req.canStock && b.s.liquidStock) {
-    const danger = dangerAhead(G, p);
+    const danger = walletDanger(G, b, !!req.team);
     if (danger > p.cash) {
       const sale = cashSale(G, b, danger - p.cash + 50);
       if (sale) return { act: 'sellStock' as const, ...sale };
@@ -859,19 +905,39 @@ function preRoll(G: GameState, b: Brain, req: Extract<DecisionRequest, { kind: '
  * four, less a little per square still to go to the next one); money counts as itself, weighed by
  * the level's path sense.
  */
-function routeValue(G: GameState, b: Brain, route: { node: number; path: number[] }): number {
+function routeValue(
+  G: GameState,
+  b: Brain,
+  route: { node: number; path: number[] },
+  from = b.p.node,
+): number {
   const p = b.p;
   const sq = G.nodes[route.node];
   const pay = salary(G, p);
   let suits = 0;
   const held = p.suits.slice();
   const worth = goalWorth(G, p);
+  let change = G.changeSuit;
+  // Sharper CPUs also count the suits that the Change and Random Suit squares hand out.
+  const seesSpecial = b.s.specials;
   for (const [index, id] of route.path.entries()) {
     const c = G.nodes[id];
     const at = si(c);
     if (at >= 0 && !held[at]) {
       held[at] = true;
       suits += pay * C.pathSuit;
+    } else if (c.t === 'change') {
+      if (seesSpecial && !held[change]) {
+        held[change] = true;
+        suits += pay * C.pathSuit;
+      }
+      change = (change + 1) % 4;
+    } else if (c.t === 'randomSuit' && seesSpecial) {
+      const missing = held.indexOf(false);
+      if (missing >= 0) {
+        held[missing] = true;
+        suits += pay * C.pathSuit;
+      }
     }
     if (c.t === 'bank') {
       if (worth >= G.target) suits += 100000;
@@ -882,7 +948,7 @@ function routeValue(G: GameState, b: Brain, route: { node: number; path: number[
   }
   // How far the next goal is from here (as the crow flies, or as it must walk).
   if (b.s.plansAhead) {
-    const last = route.path.length >= 2 ? route.path[route.path.length - 2] : p.node;
+    const last = route.path.length >= 2 ? route.path[route.path.length - 2] : from;
     const prev = G.nodes[last]?.t === 'portal' ? -1 : last;
     suits -= walkDistance(G, route.node, prev, goalsWith(G, p, held)) * pay * C.pathGoalStep * b.s.goalPull;
   } else suits -= goalDistance(G, p, route.node) * pay * C.pathGoalStep * b.s.goalPull;
@@ -894,7 +960,7 @@ function routeValue(G: GameState, b: Brain, route: { node: number; path: number[
     // A fee it can't pay forces sales at a loss.
     if (fee > p.cash) money -= (fee - p.cash) * C.pathDebtPain;
     // Paying the leader is worse than paying someone behind.
-    if (b.s.blocks && leaderAhead(G, p)?.id === sq.owner) money -= fee * 0.3;
+    if (b.s.blocks && isLeader(G, p, sq.owner)) money -= fee * 0.3;
   } else if (owns(G, sq.owner, p.id) && isShopLike(sq)) {
     if (spare(G, b) > 100) money += Math.min(spare(G, b), K.investCap) * C.pathInvest;
   } else if ((sq.t === 'shop' || sq.t === 'plot') && sq.owner < 0) {
@@ -912,6 +978,11 @@ function routeValue(G: GameState, b: Brain, route: { node: number; path: number[
   return suits + money * b.s.pathSense;
 }
 
+/** How a CPU scores stopping at the end of `route`, in gold (used by tests and tools). */
+export function cpuRouteValue(G: GameState, pid: number, route: { node: number; path: number[] }): number {
+  return routeValue(G, brain(G, G.players[pid]), route);
+}
+
 function si(sq: Square): number {
   return (SUITS as string[]).indexOf(sq.t);
 }
@@ -922,8 +993,56 @@ function placeValue(G: GameState, b: Brain, node: number): number {
   let v = -goalDistance(G, b.p, node) * salary(G, b.p) * C.pathGoalStep;
   if (sq.t === 'gain') v += K.cashTile;
   if (sq.t === 'loss') v -= K.cashTile;
+  if (sq.t === 'jackpot') v += (sq.pot ?? 0) * b.s.pathSense;
   if (rivalOwned(G, sq, b.p)) v -= squareFee(G, sq, b.p) * b.s.pathSense * 0.2;
   return v;
+}
+
+// ------------------------------------------------------------------ motels
+
+/** Every square reachable in exactly `n` steps from `node` (come from `prev`), with one route each. */
+function reachable(G: GameState, node: number, prev: number, n: number): { node: number; path: number[] }[] {
+  const out = new Map<number, number[]>();
+  const walk = (at: number, from: number, left: number, path: number[]) => {
+    if (out.size > 60) return;
+    if (left === 0) {
+      if (!out.has(at)) out.set(at, path);
+      return;
+    }
+    for (const nx of nextSteps(G.nodes[at], from)) {
+      const sq = G.nodes[nx];
+      const target = sq.t === 'portal' ? (sq.link ?? -1) : -1;
+      if (target >= 0 && target !== nx) walk(target, -1, left - 1, [...path, nx, target]);
+      else walk(nx, at, left - 1, [...path, nx]);
+    }
+  };
+  walk(node, prev, n, []);
+  return [...out].map(([n2, path]) => ({ node: n2, path }));
+}
+
+/**
+ * Passing a motel: check in (end the move here, pay, save the spaces left for the next roll)?
+ * Simple CPUs check in with enough spaces to save and cash to spare. Sharper ones compare where
+ * the rest of the move could take them with stopping here: they check in to dodge a big fee or
+ * when nothing good lies ahead, and roll on toward a suit, a shop or a jackpot.
+ */
+function motelStop(G: GameState, b: Brain, req: { sq: number; fee: number; left: number }): boolean {
+  const p = b.p;
+  if (p.cash < req.fee) return false;
+  if (!b.s.specials || careless(G, b))
+    return req.left >= C.motelMinCarry && p.cash - req.fee >= C.motelCashReserve * caution(b) * 0.8;
+  const ahead = reachable(G, req.sq, p.prev, req.left);
+  if (!ahead.length) return false;
+  const go = Math.max(...ahead.map((r) => routeValue(G, b, r)));
+  // Stopping: how the motel square scores as a stop (a rival's fee is counted there), plus the
+  // check-in fee for its own (or a teammate's) motel; the saved spaces are not lost.
+  const sq = G.nodes[req.sq];
+  let stay = routeValue(G, b, { node: req.sq, path: [req.sq] }, p.prev);
+  if (!rivalOwned(G, sq, p)) stay -= req.fee * b.s.pathSense;
+  stay += req.left * salary(G, p) * C.pathGoalStep * b.s.goalPull;
+  // A careful CPU is a little keener to play it safe, a bold one to roll on.
+  stay += (0.5 - b.st.risk) * C.motelStyle;
+  return stay > go;
 }
 
 // ------------------------------------------------------------------ the decisions
@@ -957,16 +1076,32 @@ function decide(G: GameState, req: DecisionRequest): unknown {
     case 'teamDice': {
       // Take the split that gives the pair the best moves: each teammate's best route, as that
       // teammate would score it.
+      // Each teammate keeps their own level and style here. A sharp picker also checks that the
+      // shared wallet can pay both teammates' fees together.
       if (careless(G, b)) return pick(G, [0, 1]);
       let best = 0;
       let bestScore = -Infinity;
       for (const r of req.reach) {
         let s = rand(G) * (5 + b.s.mistakes * 400);
+        let fees = 0;
         for (const m of r.moves) {
           const q = G.players[m.pid];
           const qb = q.id === p.id ? b : brain(G, q);
-          s += Math.max(...m.dests.map((d) => routeValue(G, qb, d)), -1e9);
+          let top = -1e9;
+          let fee = 0;
+          for (const d of m.dests) {
+            const v = routeValue(G, qb, d);
+            if (v > top) {
+              top = v;
+              const sq = G.nodes[d.node];
+              fee = rivalOwned(G, sq, q) ? squareFee(G, sq, q) : 0;
+            }
+          }
+          s += top;
+          fees += fee;
         }
+        if (G.sharedCash && b.s.teamwork && fees > p.cash)
+          s -= (fees - p.cash) * C.pathDebtPain * b.s.pathSense;
         if (s > bestScore) {
           bestScore = s;
           best = r.pick;
@@ -1115,15 +1250,30 @@ function decide(G: GameState, req: DecisionRequest): unknown {
       return randInt(G, 9);
 
     case 'cannonTarget':
-    case 'swapTarget': {
       if (careless(G, b) || !req.options.length) return pick(G, req.options);
       return req.options
         .slice()
         .sort((a, c) => placeValue(G, b, G.players[c].node) - placeValue(G, b, G.players[a].node))[0];
+
+    case 'swapTarget': {
+      if (careless(G, b) || !req.options.length) return pick(G, req.options);
+      // Swapping also moves the other player to its square: a blocker prefers to hand a
+      // teammate a better spot and a rival a worse one.
+      const score = (pid: number) => {
+        const q = G.players[pid];
+        let v = placeValue(G, b, q.node);
+        if (b.s.blocks && b.s.teamwork) {
+          const shift =
+            (goalDistance(G, q, q.node) - goalDistance(G, q, p.node)) * salary(G, q) * C.pathGoalStep;
+          v += (allies(G, q, p) ? 1 : -1) * shift * C.swapOther;
+        }
+        return v;
+      };
+      return req.options.slice().sort((a, c) => score(c) - score(a))[0];
     }
 
     case 'motelStop':
-      return req.left >= C.motelMinCarry && p.cash - req.fee >= C.motelCashReserve * caution(b) * 0.8;
+      return motelStop(G, b, req);
 
     case 'pickSquare': {
       if (req.purpose === 'balloon' || req.purpose === 'zoom') {
@@ -1136,6 +1286,13 @@ function decide(G: GameState, req: DecisionRequest): unknown {
         // A missing suit first, then a venture card, else anywhere.
         const want = goals(G, p).filter((id) => req.options.includes(id) && G.nodes[id].t !== 'bank');
         if (want.length) return pick(G, want);
+        // A sharp CPU takes a big jackpot next.
+        if (b.s.specials) {
+          const pot = req.options
+            .filter((id) => G.nodes[id].t === 'jackpot' && (G.nodes[id].pot ?? 0) >= C.taxiJackpot)
+            .sort((a, c) => (G.nodes[c].pot ?? 0) - (G.nodes[a].pot ?? 0));
+          if (pot.length) return pot[0];
+        }
         const venture = req.options.filter((id) => G.nodes[id].t === 'venture');
         return pick(G, venture.length ? venture : req.options);
       }
@@ -1166,8 +1323,19 @@ function decide(G: GameState, req: DecisionRequest): unknown {
         // Hurt rivals' holdings the most (the leader's most of all), sparing its own.
         const lead = b.s.blocks ? leaderAhead(G, p) : null;
         const hurt = (d: number) =>
-          G.players.reduce((s, q) => s + (q.id === p.id ? -2 : q.id === lead?.id ? 2 : 1) * q.shares[d], 0) *
-          stockPrice(G, d);
+          G.players.reduce(
+            (s, q) =>
+              s +
+              (allies(G, q, p)
+                ? walletHead(G, q) || !G.sharedCash
+                  ? -2
+                  : 0
+                : lead && allies(G, q, lead)
+                  ? 2
+                  : 1) *
+                q.shares[d],
+            0,
+          ) * stockPrice(G, d);
         return req.options.reduce((a, c) => (hurt(c) > hurt(a) ? c : a));
       }
       if (req.purpose === 'free20') {
@@ -1188,7 +1356,9 @@ function decide(G: GameState, req: DecisionRequest): unknown {
         .filter((x) => x.limit >= req.opening)
         .sort((x, y) => y.limit - x.limit);
       if (!limits.length) return { winner: -1, price: 0 };
-      const [top, next] = limits;
+      // Teammates never bid against each other: the price is set by the best rival bidder.
+      const top = limits[0];
+      const next = limits.find((x) => !allies(G, x.pid, top.pid));
       let price = req.opening;
       if (next) price = req.opening + (Math.floor((next.limit - req.opening) / req.step) + 1) * req.step;
       return { winner: top.pid, price: Math.min(price, top.limit) };

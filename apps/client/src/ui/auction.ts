@@ -9,7 +9,14 @@
  * engine's `auction` decision (the only device in a hot-seat game, the host online); guests send
  * their bids to the host and draw the state it sends back.
  */
-import { PLAYER_COLORS, cpuBidLimit, spendable, type DecisionRequest, type GameState } from '@aa/engine';
+import {
+  PLAYER_COLORS,
+  allies,
+  cpuBidLimit,
+  spendable,
+  type DecisionRequest,
+  type GameState,
+} from '@aa/engine';
 import { SHOP_TIERS, STAR3_TIERS, propertyIconURL, tierFor } from '../art';
 import { squareName } from '../names';
 import { moneySfx, sound } from '../audio';
@@ -434,6 +441,8 @@ export class LiveAuction {
     this.cpuTimers.clear();
     for (const pid of this.req.bidders) {
       if (!this.opts.cpu(pid) || this.live.passed.includes(pid) || this.live.highBidder === pid) continue;
+      // A teammate's bid stands for the team: wait (no raising your own team's price).
+      if (this.live.highBidder >= 0 && allies(this.G, pid, this.live.highBidder)) continue;
       const wants =
         this.view.canBid(pid, this.live) &&
         this.view.next(this.live) <= cpuBidLimit(this.G, pid, this.req.sq);

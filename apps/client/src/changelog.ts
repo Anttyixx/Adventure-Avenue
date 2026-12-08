@@ -35,6 +35,24 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-08-smarter-bots',
+    date: 'Dec 8, 2026',
+    title: 'Smarter bots',
+    features: [
+      {
+        tag: 'better',
+        title: 'Bots play as a team',
+        text: "In Teams, bots keep cash for the fees their teammate might still land on, pick the die that's best for both, and never bid against their own teammate. Each bot keeps its own level and play style.",
+      },
+      {
+        tag: 'better',
+        title: 'Bots know the newer squares',
+        text: 'Hard and Master bots count the suits Change and Random Suit squares give, check in at a motel only when it beats moving on, and take a taxi to a big jackpot.',
+      },
+    ],
+    extras: ['Master bots swapping places help a teammate and hinder rivals'],
+  },
+  {
     id: '2026-12-08-teams-bot-mate',
     date: 'Dec 8, 2026',
     title: 'You lead your bot teammate',

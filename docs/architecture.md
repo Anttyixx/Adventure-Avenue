@@ -114,10 +114,13 @@ answers) and real games (answers from the UI or the network).
   generator of its own). A person a CPU stands in for online (disconnected) is played at
   `STAND_IN_LEVEL` (hard) in a style read from their play (`standInStyle`). Choices go through a
   small `brain` (level + style): cash cushion
-  (`cushion`, sized to `dangerAhead` for hard/master), what a shop is worth to it (`ownValue`,
+  (`cushion`, sized to `walletDanger` for hard/master: its own `dangerAhead`, and in teams its
+  teammate's when they still move this turn, `mateToMove`), what a shop is worth to it (`ownValue`,
   `loseValue`), route values (`routeValue`, `walkDistance` for forward-only planning), stock
   picks (`stockAppeal`, `stockPick`), trades (`tradeIdea`, `answerTrade`), bids (`cpuBidLimit`)
-  and buyouts (`buyoutPays`). `packages/engine/scripts/tournament.ts` (levels, vs, ablate, try),
+  and buyouts (`buyoutPays`), motel check-ins (`motelStop`, comparing `reachable` stops). In teams
+  a teammate is never a rival (`allies`, `isLeader`), and each teammate keeps its own brain.
+  `packages/engine/scripts/tournament.ts` (levels, vs, teams, ablate, try),
   `winners.ts` and `actions.ts` play CPU-only matches to tune it.
 - `rng.ts`: a seeded generator whose state lives in `G.rng`. All randomness must use it.
 

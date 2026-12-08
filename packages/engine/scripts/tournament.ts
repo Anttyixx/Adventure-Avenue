@@ -5,6 +5,7 @@
  *   npm run tournament -- levels [matches]        easy, normal, hard and master in every match
  *   npm run tournament -- vs <a> <b> [matches]    two of level a against two of level b
  *   npm run tournament -- ablate [matches]        master against master with one skill turned off
+ *   npm run tournament -- teams <a> <b> [matches] Teams mode: a team of two level a against two level b
  *
  * Seats rotate every match so no level always goes first. Matches use the Standard rules, the
  * default goal and every built-in board in turn.
@@ -30,7 +31,7 @@ interface Tally {
 const blank = (): Tally => ({ wins: 0, seats: 0, worth: 0, props: 0, stock: 0, invested: 0, buyouts: 0 });
 
 /** Play `n` matches with these seat levels (rotated each match); tally results per label. */
-async function run(n: number, lineup: CpuLevel[], labels: string[] = lineup, target = 10000) {
+async function run(n: number, lineup: CpuLevel[], labels: string[] = lineup, target = 10000, teams = false) {
   const tally = new Map<string, Tally>();
   let rounds = 0;
   for (let i = 0; i < n; i++) {
@@ -42,7 +43,9 @@ async function run(n: number, lineup: CpuLevel[], labels: string[] = lineup, tar
       rules: 'standard',
       target,
       roundCap: 0,
-      seats: cpuSeats(levels.length, levels),
+      // Teams: seats 0 and 2 against 1 and 3 (the rotation keeps each label on one team).
+      seats: cpuSeats(levels.length, levels).map((s, k) => (teams ? { ...s, team: (k + shift) % 2 } : s)),
+      ...(teams ? { mode: 'teams' } : {}),
       seed: 1000 + i,
       board,
       stocks: 'dynamic',
@@ -87,6 +90,12 @@ if (mode === 'levels') {
 } else if (mode === 'vs') {
   const [a, b] = rest as CpuLevel[];
   report(`${a} x2 vs ${b} x2`, await run(n, [a, b, a, b]));
+} else if (mode === 'teams') {
+  const [a, b] = rest as CpuLevel[];
+  report(
+    `Teams: ${a} pair vs ${b} pair`,
+    await run(n, [a, b, a, b], [`${a} (team)`, b, `${a} (team)`, b], 10000, true),
+  );
 } else if (mode === 'ablate') {
   // "hard" stands in for master with one skill turned off, two against two real masters.
   const base: CpuSkill = { ...CPU_SKILL.master };
