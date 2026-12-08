@@ -8,7 +8,9 @@ import {
   BUILDABLE,
   K,
   PLAYER_COLORS,
+  allies,
   isProperty,
+  owns,
   ownedSquares,
   squareFee,
   type BuildingKey,
@@ -309,7 +311,7 @@ export function motelPrompt(
 ): Promise<boolean> {
   const { G, hud, board } = ctx;
   const sq = G.nodes[sqId];
-  const mine = sq.owner === p.id;
+  const mine = owns(G, sq.owner, p.id);
   spotlight(board, sqId, p.color);
   return hud
     .prompt(
@@ -458,7 +460,7 @@ export async function tradeOnBoard(
   fixed = false,
 ): Promise<TradeOffer | null> {
   const { G, hud, board } = ctx;
-  const rivals = G.players.filter((q) => q.id !== p.id && !q.bankrupt);
+  const rivals = G.players.filter((q) => !allies(G, q, p) && !q.bankrupt);
   let partner = start ? G.players[start.to] : null;
   if (!partner) {
     const id = await hud.prompt<number | null>(
@@ -493,7 +495,7 @@ export async function tradeOnBoard(
     });
   };
   const toggle = (id: number) => {
-    const set = G.nodes[id].owner === p.id ? give : get;
+    const set = owns(G, G.nodes[id].owner, p.id) ? give : get;
     if (set.has(id)) set.delete(id);
     else set.add(id);
     lightBoard();

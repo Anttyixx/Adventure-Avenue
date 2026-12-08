@@ -65,9 +65,14 @@ Whenever a player must choose, the engine calls `await this.ask(request)`, which
 
 **Shared team money** (`G.sharedCash`, new teams games): teammates' `cash` is one wallet, kept
 equal on both. `applyPayments` (every money move) changes it through `rules.ts` `wallet`, and
-`netWorth` counts it once with both teammates' property and stock, so both have the team's net
-worth (`teamWorth` / `goalWorth` read it). `settleDebt` moves on to the teammate's assets once the
-debtor has none.
+`netWorth` counts it once with both teammates' property, so both have the team's net worth
+(`teamWorth` / `goalWorth` read it). Teammates also share everything else: `rules.ts` `owns(G,
+owner, pid)` says whether property counts as a player's (their own or, with `sharedCash`, their
+teammate's), and `ownedSquares`, `ownedShops`, `ownedCount`, `dominated`, `expand` and `spendable`
+use it, so districts, investing, auctions and debt sales cover the team's property. Shares are kept
+equal on both teammates like cash (`giveShares`); `walletHead` picks one of them when adding up all
+players' shares (`sharesHeld`, dividends). `validTrade` refuses trades between teammates.
+`settleDebt` asks the player whose turn it is, from all the team's assets.
 
 **Teams mode** (`G.mode === 'teams'`, up to three teams of one or two, `Player.team` 0-2,
 teammates sharing `Player.color`; setup picks teams by color, settled by `setup.ts` `teamColors`)

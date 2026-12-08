@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { K } from '../src/constants';
 import { cpuSeats } from '../src/headless';
-import { allies, bestPlayer, goalWorth, netWorth, teamTarget, teammate } from '../src/rules';
+import {
+  allies,
+  bestPlayer,
+  goalWorth,
+  netWorth,
+  ownedCount,
+  ownedSquares,
+  owns,
+  sharesHeld,
+  teamTarget,
+  teammate,
+} from '../src/rules';
 import { Game } from '../src/engine';
 import { cpuDecide } from '../src/cpu';
 import { MAX_PLAYERS, maxSeats, newGame, nextTeamColor, teamColors } from '../src/setup';
@@ -137,18 +148,60 @@ describe('teams mode', () => {
     expect(goalWorth(G, p)).toBe(netWorth(G, p));
   });
 
-  it('a team in debt sells the teammate’s property once the player has nothing left', async () => {
-    const { G, game } = makeGame('standard', () => 0, 7, teams);
+  it('a team in debt: the player whose turn it is picks from both teammates’ assets', async () => {
+    const asked: DecisionRequest[] = [];
+    const { G, game } = makeGame(
+      'standard',
+      (req) => {
+        asked.push(req);
+        return 0;
+      },
+      7,
+      teams,
+    );
     const [p, , mate] = G.players;
     const shop = G.nodes.find((s) => s.t === 'shop')!;
     shop.owner = mate.id;
     game.applyPayments([[p, null, p.cash + 10]]);
     expect(mate.cash).toBe(-10);
     await game.settleDebt(p);
+    const debt = asked.find((r) => r.kind === 'debt');
+    expect(debt && debt.pid).toBe(p.id);
+    expect(
+      debt && debt.kind === 'debt' && debt.assets.some((a) => a.kind === 'square' && a.id === shop.id),
+    ).toBe(true);
     expect(p.bankrupt).toBe(false);
     expect(shop.owner).not.toBe(mate.id);
     expect(p.cash).toBeGreaterThanOrEqual(0);
     expect(mate.cash).toBe(p.cash);
+  });
+
+  it('teammates share property and stock like one player, and never trade with each other', async () => {
+    const { G, game } = makeGame('standard', () => undefined, 7, teams);
+    const [p, rival, mate] = G.players;
+    // A teammate's shops count as the player's own: districts, investing, auctions.
+    const grp = G.groups.find((g) => g.length >= 2)!;
+    G.nodes[grp[0]].owner = p.id;
+    G.nodes[grp[1]].owner = mate.id;
+    expect(owns(G, mate.id, p.id)).toBe(true);
+    expect(owns(G, rival.id, p.id)).toBe(false);
+    expect(ownedCount(G, p.id, G.nodes[grp[0]].g)).toBe(2);
+    expect(ownedSquares(G, p.id).map((s) => s.id)).toContain(grp[1]);
+    // Shares bought by one teammate belong to both, and are counted once.
+    G.players.forEach((q) => (q.shares[0] = 0));
+    p.shares[0] = mate.shares[0] = 10;
+    expect(sharesHeld(G, 0)).toBe(10);
+    await game.sellStock(mate, 0, 4, 0);
+    expect(p.shares[0]).toBe(6);
+    expect(mate.shares[0]).toBe(6);
+    expect(netWorth(G, p)).toBe(netWorth(G, mate));
+    // No trades between teammates; trades with a rival may include the teammate's property.
+    expect(game.validTrade({ from: p.id, to: mate.id, give: [], get: [], cashGive: 10, cashGet: 0 })).toBe(
+      false,
+    );
+    expect(
+      game.validTrade({ from: p.id, to: rival.id, give: [grp[1]], get: [], cashGive: 0, cashGet: 0 }),
+    ).toBe(true);
   });
 
   it('both teammates roll, the picker chooses a die, and the teammate moves with the other', async () => {
@@ -221,7 +274,7 @@ describe('teams mode', () => {
     expect(asked.find((r) => r.kind === 'teamDice')?.pid).toBe(mate.id);
   });
 
-  it("stays at a teammate's shop are free and can't be bought out", async () => {
+  it("landing on a teammate's shop is like your own: no fee, no buyout, invest instead", async () => {
     const asked: DecisionRequest[] = [];
     const { G, game } = makeGame(
       'standard',
@@ -236,10 +289,16 @@ describe('teams mode', () => {
     const shop = G.nodes.find((s) => s.t === 'shop')!;
     shop.owner = 2;
     const cash = p.cash;
+    const rivalCash = G.players[1].cash;
     await game.landShop(p, shop);
-    expect(p.cash).toBe(cash);
+    expect(G.players[1].cash).toBe(rivalCash);
     expect(asked.some((r) => r.kind === 'buyout')).toBe(false);
+    expect(asked.some((r) => r.kind === 'invest')).toBe(true);
+    // Older team saves (each teammate with their own money) only stay free.
+    G.sharedCash = undefined;
+    await game.landShop(p, shop);
     expect(G.log[0].text).toContain('stayed free');
+    G.sharedCash = true;
     // A rival's shop still charges.
     shop.owner = 1;
     await game.landShop(p, shop);

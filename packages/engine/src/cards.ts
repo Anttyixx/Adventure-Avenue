@@ -12,6 +12,7 @@ import {
   isProperty,
   isShopLike,
   netWorth,
+  giveShares,
   ownedShops,
   ownedSquares,
   salary,
@@ -375,7 +376,7 @@ const list: Card[] = [
       const options = g.G.districts.map((_, d) => d);
       const d = await g.ask({ kind: 'pickDistrict', pid: p.id, purpose: 'free20', options });
       const dd = options.includes(d) ? d : 0;
-      p.shares[dd] += 20;
+      giveShares(g.G, p, dd, 20);
       await g.log(`${p.name} received 20 ${g.G.districts[dd].name} shares.`, p.id, 'stock');
     },
   },

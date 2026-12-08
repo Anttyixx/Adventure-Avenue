@@ -37,12 +37,17 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     id: '2026-12-04-team-money',
     date: 'Dec 4, 2026',
-    title: 'Teams share their money',
+    title: 'Teams share everything',
     features: [
       {
         tag: 'rules',
         title: 'One wallet per team',
         text: 'Teammates now share their money and their net worth. Each team starts with 3,000G, and whatever either teammate earns or spends comes out of the same cash.',
+      },
+      {
+        tag: 'rules',
+        title: 'Shared shops and stock',
+        text: "A teammate's shops and shares are yours too: they count toward your districts, you can invest in them, and landing on them is like landing on your own. Teammates no longer trade with each other, and when the team is in debt, whoever's turn it is picks what to sell.",
       },
       {
         tag: 'rules',

@@ -33,6 +33,7 @@ import {
   netWorth,
   nextSteps,
   ownedCount,
+  owns,
   ownedSquares,
   salary,
   shopBase,
@@ -374,7 +375,7 @@ function dangerAhead(G: GameState, p: Player): number {
   const d = distances(G, p.node);
   let worst = 0;
   for (const sq of G.nodes) {
-    if (sq.owner < 0 || sq.owner === p.id || d[sq.id] < 1 || d[sq.id] > K.dieSides) continue;
+    if (sq.owner < 0 || owns(G, sq.owner, p.id) || d[sq.id] < 1 || d[sq.id] > K.dieSides) continue;
     worst = Math.max(worst, squareFee(G, sq, p));
   }
   return worst;
@@ -429,7 +430,7 @@ function ownValue(G: GameState, p: Player, sq: Square, blocks: boolean): number 
   const g = sq.g;
   if (g < 0) return sq.value * K.feeRate * visitsLeft(G);
   const size = groupSize(G, g);
-  const mine = G.groups[g].map((id) => G.nodes[id]).filter((s) => s.owner === p.id && s.id !== sq.id);
+  const mine = G.groups[g].map((id) => G.nodes[id]).filter((s) => owns(G, s.owner, p.id) && s.id !== sq.id);
   const before = mine.length;
   const after = before + 1;
   const visits = visitsLeft(G);
@@ -460,7 +461,7 @@ function loseValue(G: GameState, p: Player, sq: Square): number {
   let v = isShopLike(sq) ? sq.value * K.feeRate * feeMult(before, size) * visits : 0;
   for (const id of G.groups[g]) {
     const s = G.nodes[id];
-    if (s.owner !== p.id || s.id === sq.id || !isShopLike(s)) continue;
+    if (!owns(G, s.owner, p.id) || s.id === sq.id || !isShopLike(s)) continue;
     v += s.value * K.feeRate * (feeMult(before, size) - feeMult(before - 1, size)) * visits;
   }
   return v;
@@ -723,7 +724,7 @@ function tradeIdea(G: GameState, b: Brain): TradeOffer | null {
   let best: { offer: TradeOffer; gain: number } | null = null;
   const lead = b.s.blocks ? leaderAhead(G, p) : null;
   for (const want of G.nodes) {
-    if (want.owner < 0 || want.owner === p.id || want.g < 0 || !isShopLike(want)) continue;
+    if (want.owner < 0 || allies(G, want.owner, p) || want.g < 0 || !isShopLike(want)) continue;
     const q = G.players[want.owner];
     if (q.bankrupt) continue;
     // A blocker never pays the leader.
@@ -894,7 +895,7 @@ function routeValue(G: GameState, b: Brain, route: { node: number; path: number[
     if (fee > p.cash) money -= (fee - p.cash) * C.pathDebtPain;
     // Paying the leader is worse than paying someone behind.
     if (b.s.blocks && leaderAhead(G, p)?.id === sq.owner) money -= fee * 0.3;
-  } else if (sq.owner === p.id && isShopLike(sq)) {
+  } else if (owns(G, sq.owner, p.id) && isShopLike(sq)) {
     if (spare(G, b) > 100) money += Math.min(spare(G, b), K.investCap) * C.pathInvest;
   } else if ((sq.t === 'shop' || sq.t === 'plot') && sq.owner < 0) {
     const price = sq.value || K.plotCost;

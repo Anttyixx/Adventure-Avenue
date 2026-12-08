@@ -16,15 +16,28 @@ export function isProperty(sq: Square): boolean {
   return sq.t === 'shop' || sq.t === 'plot';
 }
 
+/**
+ * Whether property owned by `owner` counts as `pid`'s: their own, or in teams games with a shared
+ * wallet (`G.sharedCash`) their teammate's too. Teammates then share everything, like one player.
+ */
+export function owns(G: GameState, owner: number, pid: number): boolean {
+  if (owner < 0 || pid < 0) return false;
+  if (owner === pid) return true;
+  if (!G.sharedCash) return false;
+  const a = G.players[owner];
+  const b = G.players[pid];
+  return !!a && !!b && a.team != null && a.team === b.team;
+}
+
 export function ownedCount(G: GameState, pid: number, g: number): number {
   if (g < 0) return 0;
-  return G.groups[g].filter((id) => G.nodes[id].owner === pid).length;
+  return G.groups[g].filter((id) => owns(G, G.nodes[id].owner, pid)).length;
 }
 
 export function dominated(G: GameState, pid: number, g: number): boolean {
   if (g < 0) return false;
   const grp = G.groups[g];
-  return grp.length >= 2 && grp.every((id) => G.nodes[id].owner === pid);
+  return grp.length >= 2 && grp.every((id) => owns(G, G.nodes[id].owner, pid));
 }
 
 /** A player's tracked stat, 0 for games saved before it was tracked. */
@@ -106,9 +119,9 @@ export function market(G: GameState): Market {
   return m;
 }
 
-/** Total shares of a district held by all players. */
+/** Total shares of a district held by all players (a shared team's shares counted once). */
 export function sharesHeld(G: GameState, d: number): number {
-  return G.players.reduce((s, p) => s + (p.shares[d] ?? 0), 0);
+  return G.players.reduce((s, p) => s + (walletHead(G, p) ? (p.shares[d] ?? 0) : 0), 0);
 }
 
 /** True when the game uses dynamic stocks (games saved before the choice are classic). */
@@ -231,15 +244,16 @@ export function shopValue(G: GameState, p: Player): number {
 
 /**
  * A player's net worth: cash, property and stock. Teammates sharing a wallet share one net worth:
- * their cash (counted once) and both teammates' property and stock.
+ * their cash and shares (both held alike by each, so counted once) and both teammates' property.
  */
 export function netWorth(G: GameState, p: Player): number {
-  return p.cash + wallet(G, p).reduce((s, q) => s + propertyValue(G, q) + stockValue(G, q), 0);
+  return p.cash + stockValue(G, p) + wallet(G, p).reduce((s, q) => s + propertyValue(G, q), 0);
 }
 
 /**
- * The players whose cash is the same money as `p`'s: `p` and, in teams games with a shared
- * wallet (`G.sharedCash`), their teammate. Every payment changes all of their `cash` alike.
+ * The players whose cash and shares are the same as `p`'s: `p` and, in teams games with a shared
+ * wallet (`G.sharedCash`), their teammate. Every payment and share change applies to all of them
+ * alike (see `giveShares`).
  */
 export function wallet(G: GameState, p: Player): Player[] {
   if (!G.sharedCash || p.team == null) return [p];
@@ -247,8 +261,22 @@ export function wallet(G: GameState, p: Player): Player[] {
   return mate ? [p, mate] : [p];
 }
 
+/**
+ * Whether `p` is the one player of their wallet counted when adding up all players' cash or
+ * shares (the lowest id), so a shared team's money is counted once.
+ */
+export function walletHead(G: GameState, p: Player): boolean {
+  return wallet(G, p).every((q) => q.id >= p.id);
+}
+
+/** Add (or with a negative `n`, take away) shares for a player and anyone sharing their wallet. */
+export function giveShares(G: GameState, p: Player, d: number, n: number) {
+  for (const q of wallet(G, p)) q.shares[d] = (q.shares[d] ?? 0) + n;
+}
+
 export function salary(G: GameState, p: Player): number {
-  return K.salaryBase + K.salaryLevel * p.level + Math.floor(K.salaryShop * shopValue(G, p));
+  const shops = wallet(G, p).reduce((s, q) => s + shopValue(G, q), 0);
+  return K.salaryBase + K.salaryLevel * p.level + Math.floor(K.salaryShop * shops);
 }
 
 export function suitCount(p: Player): number {
@@ -332,12 +360,13 @@ export function bestPlayer(G: GameState, lost?: number): Player | undefined {
     .sort((a, b) => Number(a.bankrupt) - Number(b.bankrupt) || netWorth(G, b) - netWorth(G, a))[0];
 }
 
+/** The properties a player owns (with a shared team wallet, the team's: see `owns`). */
 export function ownedSquares(G: GameState, pid: number): Square[] {
-  return G.nodes.filter((s) => s.owner === pid);
+  return G.nodes.filter((s) => owns(G, s.owner, pid));
 }
 
 export function ownedShops(G: GameState, pid: number): Square[] {
-  return G.nodes.filter((s) => s.owner === pid && isShopLike(s));
+  return G.nodes.filter((s) => owns(G, s.owner, pid) && isShopLike(s));
 }
 
 /**
@@ -350,7 +379,7 @@ export function expand(G: GameState, pid: number, g: number): number[] {
   const changed: number[] = [];
   for (const id of G.groups[g]) {
     const sq = G.nodes[id];
-    if (sq.owner !== pid || !isShopLike(sq)) continue;
+    if (!owns(G, sq.owner, pid) || !isShopLike(sq)) continue;
     const next = Math.min(maxValue(G, sq), sq.value + Math.round(shopBase(sq) * bonus));
     if (next > sq.value) {
       sq.value = next;
@@ -462,7 +491,10 @@ export function lineBonus(len: number): number {
 
 /** Cash plus what the player's stock and property would raise if sold to cover a debt. */
 export function spendable(G: GameState, p: Player): number {
-  const props = G.nodes.reduce((s, q) => s + (q.owner === p.id ? Math.floor(q.value * K.debtSale) : 0), 0);
+  const props = G.nodes.reduce(
+    (s, q) => s + (owns(G, q.owner, p.id) ? Math.floor(q.value * K.debtSale) : 0),
+    0,
+  );
   return p.cash + stockValue(G, p) + props;
 }
 

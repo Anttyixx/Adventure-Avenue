@@ -22,6 +22,9 @@ import {
   bestPlayer,
   goalWorth,
   wallet,
+  walletHead,
+  giveShares,
+  owns,
   rivalOwned,
   teamMode,
   teammate,
@@ -334,9 +337,9 @@ export class Game {
         kind: 'preRoll',
         pid: p.id,
         canStock,
-        canAuction: !auctioned && mine.length > 0 && G.players.some((q) => q.id !== p.id && !q.bankrupt),
+        canAuction: !auctioned && mine.length > 0 && G.players.some((q) => !allies(G, q, p) && !q.bankrupt),
         canRenovate: mine.some((s) => s.t === 'plot' && s.b),
-        canTrade: !traded && G.players.some((q) => q.id !== p.id && !q.bankrupt),
+        canTrade: !traded && G.players.some((q) => !allies(G, q, p) && !q.bankrupt),
         ...(team ? { team } : {}),
       });
       if (!act || act.act === 'roll') return;
@@ -351,7 +354,7 @@ export class Game {
 
   async renovate(p: Player, sqId: number, b: BuildingKey) {
     const sq = this.G.nodes[sqId];
-    if (!sq || sq.t !== 'plot' || sq.owner !== p.id || !sq.b || sq.b === b) return;
+    if (!sq || sq.t !== 'plot' || !owns(this.G, sq.owner, p.id) || !sq.b || sq.b === b) return;
     if (!BUILDABLE.some((x) => x.b === b)) return;
     if (!buildingAvailable(this.G, b, sq.id)) return;
     const cost = buildingCost(b) + K.renovate;
@@ -515,7 +518,7 @@ export class Game {
         score += sq.t === 'gain' ? K.cashTile : -K.cashTile;
       } else if (sq.t === 'bank') {
         if (held.filter(Boolean).length + p.wild >= 4) score += 500;
-      } else if (sq.t === 'plot' && sq.b === 'checkpoint' && sq.owner >= 0 && sq.owner !== p.id) {
+      } else if (sq.t === 'plot' && sq.b === 'checkpoint' && sq.owner >= 0 && !owns(this.G, sq.owner, p.id)) {
         if (!isClosed(G.players[sq.owner])) score -= sq.toll;
       }
     }
@@ -646,7 +649,7 @@ export class Game {
       { sq: sq.id },
     );
     // A swapped-in player is not the current player and will not reach this turn's debt check.
-    if (!gain && p.cash < 0 && p !== this.current) await this.settleDebt(p);
+    if (!gain && p.cash < 0 && !allies(this.G, p, this.current)) await this.settleDebt(p);
   }
 
   /** The shared pot has no owner, dividends or commissions. A landing never charges a pass fee. */
@@ -859,8 +862,9 @@ export class Game {
       else if (!yes) await this.log(`${p.name} passed on buying a shop for ${sq.value}G.`, p.id, 'property');
       return;
     }
-    // Landing on your own shop lets you invest in any of your shops.
-    if (sq.owner === p.id) return this.investFlow(p, ownedShops(G, p.id));
+    // Landing on your own shop (or a teammate's, when they share everything) lets you invest in
+    // any of your shops.
+    if (owns(G, sq.owner, p.id)) return this.investFlow(p, ownedShops(G, p.id));
     if (allies(G, sq.owner, p)) return this.teammateStay(p, sq);
     return this.rivalShop(p, sq);
   }
@@ -982,7 +986,7 @@ export class Game {
     await this.log(`${payer.name} paid ${owner.name} ${fee}G.`, payer.id, 'money', [owner.id], { sq: sq.id });
     if (G.rules === 'standard' && sq.d >= 0) {
       for (const q of G.players) {
-        if (q.id === payer.id || q.bankrupt || q.shares[sq.d] <= 0) continue;
+        if (owns(G, q.id, payer.id) || !walletHead(G, q) || q.bankrupt || q.shares[sq.d] <= 0) continue;
         const div = Math.floor((fee * q.shares[sq.d]) / K.divDivisor);
         if (div > 0) {
           q.stats.dividends += div;
@@ -992,7 +996,7 @@ export class Game {
       }
     }
     for (const q of G.players) {
-      if (q.id === payer.id || q.bankrupt || q.boon <= 0) continue;
+      if (owns(G, q.id, payer.id) || q.bankrupt || q.boon <= 0) continue;
       const com = Math.floor(fee * q.boon);
       if (com > 0) {
         q.stats.commission += com;
@@ -1034,7 +1038,7 @@ export class Game {
       await this.transfer(sq, p.id);
       return;
     }
-    if (sq.owner === p.id) return this.ownPlot(p, sq);
+    if (owns(G, sq.owner, p.id)) return this.ownPlot(p, sq);
     if (allies(G, sq.owner, p)) return this.teammateStay(p, sq);
     const owner = G.players[sq.owner];
     if (isClosed(owner)) {
@@ -1093,7 +1097,7 @@ export class Game {
       }
       case 'balloon': {
         const options = G.nodes
-          .filter((s) => !(s.t === 'plot' && s.b === 'balloon' && s.owner === p.id))
+          .filter((s) => !(s.t === 'plot' && s.b === 'balloon' && owns(G, s.owner, p.id)))
           .map((s) => s.id);
         const to = await this.ask({
           kind: 'pickSquare',
@@ -1211,7 +1215,7 @@ export class Game {
     while (n > 0 && cost(n) > p.cash) n--;
     if (n <= 0) return;
     const total = cost(n);
-    p.shares[d] += n;
+    giveShares(G, p, d, n);
     if (dynamicStocks(G)) this.repairDistrict(d, n);
     else bumpFactor(G, d, true, n);
     addStat(p, 'stockBought', total);
@@ -1234,7 +1238,7 @@ export class Game {
     n = Math.min(Math.floor(n), p.shares[d]);
     if (n <= 0) return;
     const amount = shareTradeTotal(G, d, n, false, premium);
-    p.shares[d] -= n;
+    giveShares(G, p, d, -n);
     if (dynamicStocks(G)) {
       // A sell-off: K.sellOff+ shares of one district sold in a turn dent it, more the more
       // are sold. The seller was paid above, before the dent.
@@ -1255,7 +1259,8 @@ export class Game {
     const G = this.G;
     const a = G.players[o.from];
     const b = G.players[o.to];
-    if (!a || !b || a === b || a.bankrupt || b.bankrupt) return false;
+    // Teammates are one side: they never trade with each other.
+    if (!a || !b || allies(G, a, b) || a.bankrupt || b.bankrupt) return false;
     if (!Array.isArray(o.give) || !Array.isArray(o.get)) return false;
     if (
       o.cashGive < 0 ||
@@ -1267,7 +1272,8 @@ export class Game {
     if (!o.give.length && !o.get.length && !o.cashGive && !o.cashGet) return false;
     if (new Set(o.give).size !== o.give.length || new Set(o.get).size !== o.get.length) return false;
     return (
-      o.give.every((id) => G.nodes[id]?.owner === a.id) && o.get.every((id) => G.nodes[id]?.owner === b.id)
+      o.give.every((id) => owns(G, G.nodes[id]?.owner ?? -1, a.id)) &&
+      o.get.every((id) => owns(G, G.nodes[id]?.owner ?? -1, b.id))
     );
   }
 
@@ -1337,7 +1343,7 @@ export class Game {
 
   async voluntaryAuction(p: Player, sqId: number) {
     const sq = this.G.nodes[sqId];
-    if (!sq || sq.owner !== p.id || !isProperty(sq)) return;
+    if (!sq || !owns(this.G, sq.owner, p.id) || !isProperty(sq)) return;
     await this.log(`${p.name} put a property up for auction.`, p.id, 'property');
     await this.auction(sq, p, sq.value);
   }
@@ -1358,7 +1364,8 @@ export class Game {
     // the player who just sold this property to the bank (no buying it straight back).
     for (let i = 1; i <= G.order.length; i++) {
       const q = G.players[G.order[(start + i) % G.order.length]];
-      if (q.bankrupt || q.cash < 0 || q === seller || q === formerOwner) continue;
+      if (q.bankrupt || q.cash < 0) continue;
+      if ((seller && allies(G, q, seller)) || (formerOwner && allies(G, q, formerOwner))) continue;
       bidders.push(q.id);
     }
     await this.emit({
@@ -1409,7 +1416,7 @@ export class Game {
     await this.transfer(sq, winner.id);
     await this.emit({ type: 'auctionEnd', sq: sq.id, winner: winner.id, price });
     // The player whose turn it is settles debt at the end of the turn; anyone else sells now.
-    if (winner.cash < 0 && winner !== this.current) await this.settleDebt(winner);
+    if (winner.cash < 0 && !allies(G, winner, this.current)) await this.settleDebt(winner);
   }
 
   // ---------------------------------------------------------------- debt and bankruptcy
@@ -1433,13 +1440,6 @@ export class Game {
     while (p.cash < 0 && !G.over) {
       const assets = this.debtAssets(p);
       if (!assets.length) {
-        // A shared team wallet: once this player has nothing left to sell, their teammate sells
-        // theirs to cover the same debt.
-        const mate = wallet(G, p).find((q) => q !== p && !q.bankrupt);
-        if (mate && this.debtAssets(mate).length) {
-          await this.settleDebt(mate);
-          continue;
-        }
         await this.bankrupt(p);
         return;
       }

@@ -1376,13 +1376,22 @@ gets no help: they must reach the whole team goal alone).
 **Shared money.** Teammates share one wallet: a team starts with `K.teamStartCash` (3,000G, a solo
 player too), and everything either teammate earns or pays (fees, salary, dividends, purchases,
 cards) comes into or out of the same cash. Money passing between teammates changes nothing.
-They also share **one net worth**: the team's cash, counted once, plus both teammates' property
-and stock. Both teammates' player pages show it, and its ring shows the team's cash, property and
-stock. Property, stock, suits and levels stay each player's own. If the team's cash goes below
-zero, the teammate whose payment did it sells their stock and property first (as in a normal
-game); once they have nothing left, their teammate sells theirs. Teams games saved before shared
-money keep each player's own cash (`G.sharedCash` missing), and their team net worth is both
-players' added up. When it reaches the team goal, either teammate wins for the team by getting to the bank
+They also share **one net worth**: the team's cash, counted once, plus the team's property and
+stock. Both teammates' player pages show it, and its ring shows the team's cash, property and
+stock. Suits and levels stay each player's own.
+
+**Shared property and stock.** Teammates own everything together, like one player. A shop or
+plot either teammate buys counts as both of theirs (`owns` in `rules.ts`; the board still shows
+who bought it): district counts, max values, fees and expansion count the whole team's shops in a
+district, so two teammates holding a district between them dominate it. Either teammate may invest
+in, renovate or auction any of the team's properties, and their salary counts all the team's shops.
+Shares are the team's too: both teammates hold the same shares (`giveShares` changes both), either
+may sell them, dividends from the team's own fees are not paid, and shares are counted once
+everywhere (prices, net worth). Teammates never trade with each other (they are not offered as
+trade partners), and they sit out each other's auctions. If the team's cash goes below zero, the
+teammate whose turn it is chooses what to sell from all of the team's stock and property. Teams
+games saved before shared money (`G.sharedCash` missing) keep each player's own cash, property and
+stock, and their team net worth is both players' added up. When it reaches the team goal, either teammate wins for the team by getting to the bank
 (passing or landing). The
 info chip reads "Team goal", the player cards' bars and "Can win!" glow follow the team's net
 worth (team cards show the team's net worth and the featured teammate's cash), and the "back to the bank"
@@ -1422,9 +1431,11 @@ tumble ("Rosa moves 6."), and saved motel spaces are still added to it. Roll-on 
 saved with the game (`Player.teamDie`) and shows again after resuming. The log reads "Rosa
 rolled a 6.", "Milo rolled a 2.", "Rosa took the 6; Milo gets the 2." and "Milo moves with the 2."
 
-**Teammates' properties.** Landing on a teammate's shop or plot costs nothing and does nothing
-("Rosa stayed free at Milo's place."): no fee, no building effect (no Estate Agency break), and no
-buyout offer. Passing a teammate's checkpoint is free and raises its toll, as for the owner.
+**Teammates' properties.** Landing on a teammate's shop or plot works as landing on your own:
+no fee and no buyout offer; a shop (or Checkpoint, 3-Star Shop or Motel) lets you invest in any of
+the team's shops, and other buildings give their owner's effect (Circus upgrade, balloon ride, Tax
+Office rebate...). In teams games saved before shared money it costs nothing and does nothing
+("Rosa stayed free at Milo's place."). Passing a teammate's checkpoint is free and raises its toll, as for the owner.
 Checking in at a teammate's motel costs only the small check-in fee. The Forced buyout card only
 offers rivals' properties, and "Tax the leader" takes from the richest player on the other team.
 
@@ -1432,8 +1443,8 @@ offers rivals' properties, and "Tax the leader" takes from the richest player on
 teammate would score it), count a teammate's properties as free, aim stock dumps and blocking at
 the other team, and head for the bank when their team has reached the goal.
 
-Everything else (suits, promotions, salary, stocks, cards, trades, auctions) works as in a normal
-game, per player (with the money going to the shared wallet). Teams games change the decisions online, so they need the same build on every
+Everything else (suits, promotions, cards, trades with the other teams) works as in a normal
+game, per player, with the money, property and stock shared by the team. Teams games change the decisions online, so they need the same build on every
 device (`NET_VERSION`).
 
 ## CPU players

@@ -134,7 +134,9 @@ Requests refer to parts of the game by these names:
   and the round's picker chooses one (`teamDice`); the teammate's die waits in `Player.teamDie`.
   New teams games share money (`G.sharedCash`: one wallet kept equal on both teammates through
   `rules.ts` `wallet`, one net worth, `K.teamStartCash` 3,000G); every money move goes through
-  `applyPayments`, so never change `cash` directly. Solo players roll normally and need the same goal. Use
+  `applyPayments`, so never change `cash` directly. They share property and stock too: use
+  `owns(G, owner, pid)` (never `owner === p.id`) for "is it mine?", and `giveShares` to change
+  shares (kept equal on both). Teammates never trade with each other. Solo players roll normally and need the same goal. Use
   `rules.ts` `allies` / `rivalOwned` for "is this a rival?" and `goalWorth` for the goal (never
   plain `netWorth >= target`). The mode is picked after Play on the main menu (`menu.ts`
   `pickMode`), then `setupScreen(..., mode)` opens in it, its seat bar grouping slots by team; the host taps a character to pick
