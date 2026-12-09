@@ -16,7 +16,7 @@ import type {
   TradeOffer,
 } from './decisions';
 import type { GameEvent, TravelKind } from './events';
-import { randInt, rollDie } from './rng';
+import { randInt, rollMove } from './rng';
 import {
   allies,
   bestPlayer,
@@ -395,7 +395,7 @@ export class Game {
    */
   async rollAndMove(p: Player, teamDie?: number) {
     const team = teamDie != null;
-    const n = team ? teamDie : rollDie(this.G);
+    const n = team ? teamDie : rollMove(this.G);
     const bonus = Math.max(0, Math.floor(p.motelMoves ?? 0));
     delete p.motelMoves;
     await this.emit({
@@ -430,10 +430,10 @@ export class Game {
     const other = picker === p ? mate : p;
     // The picker is the one in charge while the dice are rolled and chosen.
     await this.emit({ type: 'teamActive', pid: picker.id });
-    const a = rollDie(G);
+    const a = rollMove(G);
     await this.emit({ type: 'teamRoll', pid: p.id, value: a });
     await this.log(`${p.name} rolled a ${a}.`, p.id, 'move');
-    const b = rollDie(G);
+    const b = rollMove(G);
     await this.emit({ type: 'teamRoll', pid: mate.id, value: b });
     await this.log(`${mate.name} rolled a ${b}.`, mate.id, 'move');
     const dice = [

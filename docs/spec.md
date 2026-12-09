@@ -104,7 +104,10 @@ Every turn runs the same loop: act, roll, move, land, settle, hand over.
 1. **Turn starts:** clear break, boon, boost; save game.
 2. **Before rolling:** sell stock, trade, auction, renovate, then roll.
 3. **Roll the die:** 1 to 7 (`K.dieSides`), rolled by the engine. The 7 face is a six with an extra
-   pip in the middle.
+   pip in the middle. With the **Weighted Die** setting (`G.weightedDie`, game setup) the rolls to
+   move (including both teammates' dice in a teams turn) use `K.weightedDie` weights 1, 1, 1, 1,
+   1, 0.8, 0.6: 1-5 about 15.6% each, 6 about 12.5%, 7 about 9.4% (a fair die is 14.3% each).
+   Venture card rolls always use the fair die. Older saves roll fair.
 4. **Step one square:** at a fork pick a path; passing collects suits, visits the bank, pays
    checkpoint tolls. Repeat while steps are left.
 5. **Land on a square:** shop, plot, bank, venture, arcade, special square.
@@ -1300,8 +1303,9 @@ headings are large.
 - **Target net worth:** 5,000G by default; arrows on each digit set any amount in 1,000G steps from
   1,000G to 90,000G (like the share picker); no Min or Max buttons.
 - **Game settings** are a list of cards, one setting per card and one card per row: Teams (teams
-  games only), Rule Set, Winning Goal (Team Goal), Stocks and Vacant Plots (the last two with the
-  Standard rules only). Each card has the setting's name, a short line on what it does followed by
+  games only), Rule Set, Winning Goal (Team Goal), Weighted Die (Off / On, default Off: 6 and 7 a
+  little rarer to roll for movement), Stocks and Vacant Plots (the last two with the Standard rules
+  only). The game info pop-up lists the die (Fair or Weighted). Each card has the setting's name, a short line on what it does followed by
   what the current choice means, and its control (choice pills, the goal's digits or the plots'
   arrows): beside the text where the panel is wide enough, under it otherwise. When the cards
   don't fit, the list scrolls inside the panel beside a slim scroll line like the board

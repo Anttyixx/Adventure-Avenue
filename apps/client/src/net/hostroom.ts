@@ -154,6 +154,7 @@ export class HostRoom implements GameLink {
       roundCap: G.roundCap,
       plots: G.plots,
       stocks: G.stocks ?? 'classic',
+      ...(G.weightedDie ? { weightedDie: true } : {}),
     };
     room.started = true;
     room.resuming = true;

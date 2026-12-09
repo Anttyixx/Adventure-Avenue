@@ -129,6 +129,7 @@ export function resumeLobby(
         roundCap: lobby.roundCap,
         plots: lobby.plots ?? 'few',
         stocks: lobby.stocks ?? 'dynamic',
+        weightedDie: lobby.weightedDie,
       }),
     );
     const status = h(

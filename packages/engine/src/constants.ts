@@ -26,6 +26,12 @@ export const K = {
   teamPromotion: 0.6,
   /** The die has faces 1 to dieSides. */
   dieSides: 7,
+  /**
+   * The weighted die (game setting, movement rolls only): each face's weight, 1 to 7. Faces 1-5
+   * stay even; 6 comes up a little less often and 7 less again (about 15.6% each for 1-5, 12.5%
+   * for 6 and 9.4% for 7, against 14.3% each on a fair die).
+   */
+  weightedDie: [1, 1, 1, 1, 1, 0.8, 0.6],
   /** Random vacant plots per four-property district at game creation (Standard rules). */
   plotsPerDistrict: { none: 0, few: 1, some: 2, lot: 3, all: 4 },
   /** Most copies of each vacant-plot building, unless the plot setting is 'all'. */

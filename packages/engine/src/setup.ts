@@ -138,6 +138,7 @@ export function newGame(opts: MatchOptions): GameState {
     rng: seed | 0,
     plots: opts.rules === 'standard' ? (opts.plots ?? 'few') : 'none',
     stocks: opts.stocks ?? 'dynamic',
+    ...(opts.weightedDie ? { weightedDie: true } : {}),
   };
   if (opts.rules === 'standard') choosePlots(G);
   if (opts.rules === 'standard') {

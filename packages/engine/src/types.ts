@@ -250,6 +250,8 @@ export interface GameState {
   sharedSuits?: boolean;
   /** The vacant plot setting the game started with (older saves: undefined, treated as 'few'). */
   plots?: PlotSetting;
+  /** Movement rolls use the weighted die (`K.weightedDie`: 6 and 7 a little rarer). Older saves: fair. */
+  weightedDie?: boolean;
   target: number;
   roundCap: number;
   round: number;
@@ -312,6 +314,8 @@ export interface MatchOptions {
   board?: BoardDef;
   /** Standard rules: how many properties start as vacant plots (default 'few'). */
   plots?: PlotSetting;
+  /** Movement rolls use the weighted die (6 and 7 a little rarer; default off). */
+  weightedDie?: boolean;
   /** Standard rules: the stock system (default 'dynamic'). */
   stocks?: StockSystem;
   /**

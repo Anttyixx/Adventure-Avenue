@@ -20,7 +20,7 @@ import type {
 } from '@aa/engine';
 
 /** Protocol version: a joiner on a different version is turned away. */
-export const NET_VERSION = 71;
+export const NET_VERSION = 72;
 
 export type SeatKind = 'host' | 'local' | 'remote' | 'open' | 'cpu';
 
@@ -57,6 +57,8 @@ export interface LobbyInfo {
   mode?: GameMode;
   /** Teams: players are dealt into the teams at random as the game starts. */
   randomTeams?: boolean;
+  /** Movement rolls use the weighted die (6 and 7 a little rarer). */
+  weightedDie?: boolean;
   /** One per player in the game; open seats are played by a CPU unless a friend joins. */
   seats: LobbySeat[];
   /** Everyone is ready: the host starts the game in a moment (unless someone changes their mind). */

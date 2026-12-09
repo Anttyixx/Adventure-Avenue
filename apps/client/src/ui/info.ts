@@ -562,6 +562,7 @@ function gamePage(G: GameState, openPlayer: (pid: number) => void): HTMLElement 
       fact('Board', G.boardName ?? 'Town'),
       fact('Rules', standard ? 'Standard' : 'Easy'),
       standard ? fact('Stocks', G.stocks === 'classic' ? 'Classic' : 'Dynamic') : null,
+      fact('Die', G.weightedDie ? 'Weighted' : 'Fair'),
       fact('Round', G.roundCap ? `${Math.min(G.round, G.roundCap)} of ${G.roundCap}` : String(G.round)),
       fact('Turn', turn?.name ?? '-'),
       fact('Properties owned', `${owned} of ${props}`),

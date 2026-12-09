@@ -17,6 +17,18 @@ export function rollDie(G: GameState): number {
   return 1 + randInt(G, K.dieSides);
 }
 
+/**
+ * A roll to move: the fair die, or with the weighted die setting (`G.weightedDie`) one where 6
+ * and 7 come up a little less often (`K.weightedDie`). Both draw from the generator once.
+ */
+export function rollMove(G: GameState): number {
+  if (!G.weightedDie) return rollDie(G);
+  const w = K.weightedDie;
+  let r = rand(G) * w.reduce((s, x) => s + x, 0);
+  for (let i = 0; i < w.length; i++) if ((r -= w[i]) < 0) return i + 1;
+  return w.length;
+}
+
 export function pick<T>(G: { rng: number }, arr: readonly T[]): T {
   return arr[randInt(G, arr.length)];
 }

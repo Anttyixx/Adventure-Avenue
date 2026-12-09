@@ -35,6 +35,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-09-weighted-die',
+    date: 'Dec 9, 2026',
+    title: 'Weighted die',
+    features: [
+      {
+        tag: 'rules',
+        title: 'Weighted Die setting',
+        text: 'A new game setting. When it is on, 6 and 7 are a little harder to roll when you move (7 the hardest), so 1 to 5 come up a bit more. Off by default.',
+      },
+    ],
+  },
+  {
     id: '2026-12-09-board-column',
     date: 'Dec 9, 2026',
     title: 'Pick a board from a column',

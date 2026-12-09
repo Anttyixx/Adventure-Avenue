@@ -275,6 +275,8 @@ interface RuleSettings {
   stocks: StockSystem;
   /** Teams: deal the players into the teams at random as the game starts. */
   randomTeams?: boolean;
+  /** Movement rolls use the weighted die (6 and 7 a little rarer). */
+  weightedDie?: boolean;
 }
 
 /** A target in 1,000G steps from 1,000G to 90,000G. */
@@ -488,6 +490,21 @@ export function rulesPanel(st: RuleSettings, edit?: (patch: Partial<RuleSettings
       teams ? 'The net worth to reach together,' : 'The net worth to reach,',
       'then get back to the bank to win.',
       target.el,
+    ),
+    setting(
+      'die',
+      'Weighted Die',
+      'How the die you move with rolls.',
+      st.weightedDie
+        ? '6 and 7 come up a little less often (7 the least), 1 to 5 a little more.'
+        : 'Every number from 1 to 7 is just as likely.',
+      seg(
+        'Weighted Die',
+        [false, true],
+        !!st.weightedDie,
+        (v) => (v ? 'On' : 'Off'),
+        edit && ((v) => edit({ weightedDie: v })),
+      ),
     ),
     standard
       ? setting(
@@ -970,6 +987,7 @@ export function setupScreen(
     target: K.defaultTarget as number,
     teamTarget: undefined as number | undefined,
     randomTeams: false,
+    weightedDie: false,
     roundCap: 0,
     plots: 'few' as PlotSetting,
     stocks: 'dynamic' as StockSystem,
@@ -992,6 +1010,7 @@ export function setupScreen(
     // Teams games keep their own goal (the team's), suggested from the normal one at first.
     target: cleanTarget(mode === 'teams' ? (saved.teamTarget ?? teamTarget(saved.target)) : saved.target),
     ...(mode === 'teams' && saved.randomTeams ? { randomTeams: true } : {}),
+    ...(saved.weightedDie ? { weightedDie: true } : {}),
     // The round limit option was removed: games have none (older saved options may have one).
     roundCap: 0,
     plots: saved.plots ?? 'few',
@@ -1870,6 +1889,7 @@ export function guestSetup(root: HTMLElement, room: GuestSetupRoom, handlers: Gu
             plots: lobby.plots ?? 'few',
             stocks: lobby.stocks ?? 'dynamic',
             randomTeams: lobby.randomTeams,
+            weightedDie: lobby.weightedDie,
           })
         : h('section', { class: 'setup-panel glass rules-panel' }, h('h3', null, 'Game Settings')),
     );
