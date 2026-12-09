@@ -922,8 +922,13 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
   grid, equal heights (up to 1120px before scaling), the grid centered across and up and down by
   `margin: auto`. **Fitting** (`setupFrame` `fit`, on every redraw, resize and once the fonts
   load): a scale `--s` = min(window / reference) clamped to 1..2 (reference 1366 x 768 sideways,
-  820 x 1180 upright) zooms the top bar, the seat bar and the panels together. Then one class on the screen: `layout-side` (sideways, when the
-  room is at least `SIDE_WIDTH` 950px before scaling and the panels' height fits), `layout-stack`
+  820 x 1180 upright) zooms the top bar, the seat bar and the panels together (measured with
+  48px board pictures, so the board panel never decides the height). Then one class on the
+  screen: `layout-side` (sideways, when the room is at least `SIDE_WIDTH` 950px before scaling
+  and the panels' height fits; with `layout-fill` the panels then grow to fill the room's height,
+  up to `SIDE_MAX_H` 560px), `layout-side layout-fill` on narrower sideways rooms down to
+  `PHONE_SIDE_WIDTH` 560px (phones: both panels as tall as the room, the board column 0.8fr, the
+  settings scrolling inside their panel if needed, their cyclers a size smaller), `layout-stack`
   (upright, when Board over Game Settings fits: full width, zoom min(s, room / `UPRIGHT_WIDTH`
   540px)), else `layout-tabs` (one panel at a time at that zoom, `.su-main` exactly the room's
   size with 0/10/10px padding, `.su-tabs` under the title: two `.su-tab` chips on the left
@@ -940,24 +945,31 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
   in a gold-outlined pill (2px, gold 12% fill, min 96px) between two 32px gold round arrow buttons
   (`.su-cycle-btn`, 3px drop shadow, pressed 2px down) that loop through the amounts; read-only
   shows the pill alone.
-- **Map carousel** (`mapCarousel()`): `.mapcar` (overflow hidden, edges faded out with a
-  12%/88% mask) holds a `.mapcar-track` of five `.mapcar-slide`s (the board and two either side,
-  wrapping round the list), each 62% wide with a 14px gap; the middle one (`.on`) is full size,
-  the others scale to 0.8 toward it (`.before`/`.after` set the origin) at 45% opacity (70% on
-  hover) with their names hidden; tapping one moves there. Each card (`mapSlide()`) is the
-  `.car-thumb` picture in a frame of one fixed size whichever board shows (full card width,
-  `--thumb-h` tall: min(250px, 30vh), 96px or the room left on phones, more in `layout-tabs`, where `fitThumb` (in `fit`) then shrinks it, as an inline `--thumb-h` on `.su`, until the carousel no longer clips the picture and its name;
-  the picture scales to fit inside, centered), so the panels never resize as the carousel moves,
-  and `.mapcar-name` (one line, the name ellipsized; a red "Needs fixing" `.car-tag.bad` for a
-  board with problems) (Lilita 24px, plus a purple "My board" `.car-tag`). A move
-  redraws the row and animates it in from one step over (`translateX(k * (62% + 14px))`, 380ms,
+- **Map carousel** (`mapCarousel()`, vertical): `.mapcar-wrap.vertical` holds a row
+  (`.mapcar-stage`: the column and, 12px right of it, the position line) and under it the chosen
+  board's `.mapcar-name` (one line, the name ellipsized, Lilita 24px; a purple "My board"
+  `.car-tag`, a red "Needs fixing" `.car-tag.bad` for a board with problems). The column
+  (`.mapcar.vertical`, `contain: size` so it takes the panel's room, not its content's; top and
+  bottom faded out with an 18%/82% mask; at least one picture plus a 34px strip above and below)
+  centers a `.mapcar-track` of five `.mapcar-slide`s (the board and two either side, wrapping
+  round the list), each a `.car-thumb` picture (`mapThumb()`) the column's width, 12px apart;
+  the middle one (`.on`) is full size, the others scale to 0.8 toward it (`.before`/`.after` set
+  the origin, bottom / top) at 45% opacity (70% on hover); tapping one moves there. The picture's
+  frame is one fixed size whichever board shows (`--thumb-h` tall; `fitMap` in `fit` sets it to
+  the room the column has, less the two strips, at most the column's width / 1.6 and 300px;
+  stacked panels: up to min(250px, 30vh); the picture scales to fit inside, centered), so the
+  panels never resize as the carousel moves. A move (tap, swipe up or down, one board per mouse
+  wheel gesture, the arrow keys: up/left back, down/right on) redraws the column and animates it
+  in from one step over (`translateY(k * --map-step)`, a picture plus the gap, 380ms,
   `cubic-bezier(0.2, 0.8, 0.2, 1)`), the new middle board growing from 0.8 and the old one
-  shrinking. Under it `.mapcar-line` (6px, white 14%, up to 320px / 70% wide, tappable with a
-  taller hit area) holds `.mapcar-pos`, a gold bar one board's share wide (min 18px) with a soft
-  glow, whose `left` eases along with the move. Board pictures are drawn once per board and
+  shrinking, the name fading in 6px from the side it came from. The position line
+  (`.mapcar-line.vertical`: 6px wide, white 14%, up to 220px / 70% tall, with a wider hit area)
+  holds `.mapcar-pos`, a gold bar one board's share tall (min 18px) with a soft glow, whose `top`
+  eases along with the move. A joined or continued game shows its one board in the older
+  horizontal frame (`lockedStage`, `mapSlide()`). Board pictures are drawn once per board and
   copied (`thumbOf`).
-- **Landscape phones** (500px tall or less, 540px wide or more): the chosen panel fills the room
-  under the chips instead of scrolling: the map picture shrinks to fit (board names 17px), settings drop their hints and use 26px
+- **Landscape phones** (500px tall or less, 540px wide or more): the panels side by side fill
+  the room (`layout-fill`) instead of scrolling: the map picture shrinks to fit (board names 17px), settings drop their hints and use 26px
   buttons and a smaller digit picker; only the settings panel scrolls (thin bar) if a phone is too
   short.
 - **Seat bar** (`ui/seatbar.ts` `seatBar`, `.seat-bar` in `.su-bar`; game setup and joined

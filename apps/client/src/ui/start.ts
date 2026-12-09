@@ -546,16 +546,23 @@ function mapSlide(board: BoardDef, mine: boolean): HTMLElement {
   );
 }
 
-/** How far a move slides the carousel: one card (62% of the width) and the gap. */
-const MAP_STEP = 'calc(62% + 14px)';
+/** How far a move slides the carousel: one board picture and the gap (set in CSS, `--map-step`). */
+const MAP_STEP = 'var(--map-step)';
 const MAP_MS = 380;
 const MAP_EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
 
+/** One board picture in the map carousel (its name shows once, under the carousel). */
+function mapThumb(board: BoardDef): HTMLElement {
+  return h('div', { class: 'car-thumb' }, thumbOf(board));
+}
+
 /**
- * The map carousel: the chosen board in the middle with its neighbours peeking out on both sides
- * (it loops), and a line under it whose colored bar shows how far into the list it is (a bar,
- * not dots, so any number of boards fits). Tap a side board, swipe, use the arrow keys or tap
- * the line to move. `from` is the board shown before (its index), so the move slides into place.
+ * The map carousel: a column with the chosen board in the middle and its neighbours peeking out
+ * above and below it (it loops), the chosen board's name under it, and beside it a line whose
+ * colored bar shows how far into the list it is (a bar, not dots, so any number of boards fits).
+ * Tap a board above or below, swipe up or down, scroll the mouse wheel, use the arrow keys or
+ * tap the line to move. `from` is the board shown before (its index), so the move slides into
+ * place.
  */
 function mapCarousel(
   list: { board: BoardDef; mine: boolean }[],
@@ -569,49 +576,75 @@ function mapCarousel(
   const track = h('div', { class: 'mapcar-track' });
   for (let d = -reach; d <= reach; d++) {
     const k = wrapAt(index + d);
-    const card = mapSlide(list[k].board, list[k].mine);
     track.append(
       h(
         'div',
         {
           class: `mapcar-slide ${d === 0 ? 'on' : d < 0 ? 'before' : 'after'}`,
           'aria-hidden': d === 0 ? null : 'true',
+          title: d === 0 ? null : list[k].board.name,
           onclick: d === 0 ? null : () => go(wrapAt(index + d)),
         },
-        card,
+        mapThumb(list[k].board),
       ),
     );
   }
-  const view = h('div', { class: 'mapcar', role: 'group', 'aria-label': 'Boards' }, track);
-  // Swipe on touch screens (and drag with a mouse).
-  let downX: number | null = null;
-  view.addEventListener('pointerdown', (e) => (downX = e.clientX));
+  const view = h('div', { class: 'mapcar vertical', role: 'group', 'aria-label': 'Boards' }, track);
+  // Swipe up or down on touch screens (and drag with a mouse).
+  let downY: number | null = null;
+  view.addEventListener('pointerdown', (e) => (downY = e.clientY));
   view.addEventListener('pointerup', (e) => {
-    if (downX != null && Math.abs(e.clientX - downX) > 40) go(wrapAt(index + (e.clientX < downX ? 1 : -1)));
-    downX = null;
+    if (downY != null && Math.abs(e.clientY - downY) > 30) go(wrapAt(index + (e.clientY < downY ? 1 : -1)));
+    downY = null;
   });
-  // The position line: the bar is one board's share of the line (at least 18px).
-  const barW = `max(${100 / n}%, 18px)`;
-  const left = (i: number) => `calc(${n > 1 ? i / (n - 1) : 0} * (100% - ${barW}))`;
-  const bar = h('div', { class: 'mapcar-pos', style: `width: ${barW}; left: ${left(index)}` });
+  // The mouse wheel (or a trackpad) steps one board per scroll gesture.
+  view.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault();
+      if (Math.abs(e.deltaY) < 4 || performance.now() - lastWheel < 320) return;
+      lastWheel = performance.now();
+      go(wrapAt(index + (e.deltaY > 0 ? 1 : -1)));
+    },
+    { passive: false },
+  );
+  // The position line, down the side: the bar is one board's share of it (at least 18px).
+  const barH = `max(${100 / n}%, 18px)`;
+  const top = (i: number) => `calc(${n > 1 ? i / (n - 1) : 0} * (100% - ${barH}))`;
+  const bar = h('div', { class: 'mapcar-pos', style: `height: ${barH}; top: ${top(index)}` });
   const line = h(
     'div',
     {
-      class: 'mapcar-line',
+      class: 'mapcar-line vertical',
       role: 'slider',
       tabindex: '0',
       'aria-label': 'Board',
+      'aria-orientation': 'vertical',
       'aria-valuemin': '1',
       'aria-valuemax': String(n),
       'aria-valuenow': String(index + 1),
       'aria-valuetext': `${list[index].board.name}, ${index + 1} of ${n}`,
       onclick: (e: MouseEvent) => {
         const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-        const i = Math.round(((e.clientX - r.left) / (r.width || 1)) * (n - 1));
+        const i = Math.round(((e.clientY - r.top) / (r.height || 1)) * (n - 1));
         go(Math.max(0, Math.min(n - 1, i)));
       },
     },
     bar,
+  );
+  const { board, mine } = list[index];
+  const name = h(
+    'div',
+    { class: 'mapcar-name' },
+    h('b', null, board.name),
+    mine ? h('span', { class: 'car-tag mine' }, 'My board') : null,
+    validateBoard(board).errors.length
+      ? h(
+          'span',
+          { class: 'car-tag bad', title: 'Has problems: fix it in the board editor to play.' },
+          'Needs fixing',
+        )
+      : null,
   );
   if (from >= 0 && from !== index && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     // The shortest way round the loop: one step back from the first board is the last one.
@@ -620,15 +653,23 @@ function mapCarousel(
     if (step < -n / 2) step += n;
     const k = Math.max(-reach, Math.min(reach, step));
     const opts = { duration: MAP_MS, easing: MAP_EASE };
-    track.animate([{ transform: `translateX(calc(${k} * ${MAP_STEP}))` }, { transform: 'none' }], opts);
+    track.animate([{ transform: `translateY(calc(${k} * ${MAP_STEP}))` }, { transform: 'none' }], opts);
     const slides = [...track.children] as HTMLElement[];
     // The board coming to the middle grows, the one leaving shrinks back.
     slides[reach]?.animate([{ transform: 'scale(0.8)', opacity: 0.45 }, {}], opts);
     slides[reach - k]?.animate([{ transform: 'none', opacity: 1 }, {}], opts);
-    bar.animate([{ left: left(from) }, { left: left(index) }], opts);
+    bar.animate([{ top: top(from) }, { top: top(index) }], opts);
+    name.animate([{ opacity: 0, transform: `translateY(${k > 0 ? 6 : -6}px)` }, {}], opts);
   }
-  return h('div', { class: 'mapcar-wrap' }, view, n > 1 ? line : null);
+  return h(
+    'div',
+    { class: 'mapcar-wrap vertical' },
+    h('div', { class: 'mapcar-stage' }, view, n > 1 ? line : null),
+    name,
+  );
 }
+/** When the mouse wheel last moved the carousel (one board per scroll gesture). */
+let lastWheel = 0;
 
 /**
  * The screen around the panels: the title scene; a top bar (Back, the title, the join code chip,
@@ -681,10 +722,13 @@ export function setupFrame() {
    * the panels and the seat bar together on bigger windows: 1 at 1366 x 768 sideways or
    * 820 x 1180 upright (phones keep their own compact sizes at 1). Then the panels get one of three
    * layouts (a class on the screen), whichever fits, so nothing ever needs scrolling:
-   * - `layout-side`: sideways windows with room for both panels side by side.
+   * - `layout-side`: sideways windows: both panels side by side (with `layout-fill`, filling the
+   *   room's height: up to SIDE_MAX_H on big windows, all of it on phones, whose settings then
+   *   scroll inside their panel).
    * - `layout-stack`: upright windows where Board fits on top of Game Settings.
    * - `layout-tabs`: otherwise one panel at a time, picked with the chips under the title, filling
    *   the room from the chips to the bottom of the screen.
+   * Then the board pictures grow into the room the board panel has (`fitMap`).
    * Upright windows span the panels across the room and scale them down
    * if that room is narrower than they need. Sizes are set in pixels (not percentages), so zoom
    * works the same in every browser.
@@ -700,11 +744,14 @@ export function setupFrame() {
     bar.style.zoom = String(sc);
     // The room for the panels (under the top bar, above the seat bar), on screen.
     wrap.style.zoom = wrap.style.width = wrap.style.height = '';
-    el.style.removeProperty('--thumb-h');
+    // Measured with small board pictures, so the board panel never decides the height (the
+    // pictures then grow into the room the layout leaves them: `fitMap`).
+    el.style.setProperty('--thumb-h', '48px');
     const roomW = scroll.clientWidth;
     const roomH = scroll.clientHeight;
-    const layout = (mode: 'side' | 'stack' | 'tabs') => {
+    const layout = (mode: 'side' | 'stack' | 'tabs', fill = false) => {
       for (const m of ['side', 'stack', 'tabs']) el.classList.toggle(`layout-${m}`, m === mode);
+      el.classList.toggle('layout-fill', fill);
     };
     /** Try a layout at zoom `z` and width `w` (CSS px); true if its height fits the room. */
     const tryLayout = (mode: 'side' | 'stack', z: number, w: number) => {
@@ -716,41 +763,62 @@ export function setupFrame() {
       wrap.style.zoom = String(z);
       return fits;
     };
-    const tabs = (z: number) => {
-      layout('tabs');
+    /**
+     * Fill the room at zoom `z`: one panel at a time (`tabs`) or both side by side, at most `w`
+     * wide and `hMax` tall (CSS px; centered in the room when smaller).
+     */
+    const filled = (mode: 'side' | 'tabs', z: number, w = roomW / z, hMax = Infinity) => {
+      layout(mode, mode === 'side');
       wrap.style.zoom = String(z);
-      wrap.style.width = `${roomW / z}px`;
-      wrap.style.height = `${roomH / z}px`;
-      fitThumb();
+      wrap.style.width = `${w}px`;
+      wrap.style.height = `${Math.min(roomH / z, hMax)}px`;
     };
     /**
-     * One panel at a time: shrink the board picture until the carousel shows all of it and its
-     * name (the seat bar takes some of the screen's height). Measured with a known picture height first, so the
-     * sum works whatever units the zoomed panel reports in.
+     * Grow the board pictures into the room the board panel has (the column's height less a strip
+     * of each neighbour above and below, and no wider than the column), or with `capped` (the
+     * panels stacked, so the panel has no set height) up to the usual size. Measured with a known
+     * picture height first, so the sum works whatever units the zoomed panel reports in.
      */
-    const fitThumb = () => {
-      const panel = wrap.querySelector<HTMLElement>('.board-panel.shown');
-      const view = panel?.querySelector<HTMLElement>('.mapcar');
+    const fitMap = (capped = false) => {
+      const stage = wrap.querySelector<HTMLElement>('.board-panel .mapcar-stage');
+      const view = stage?.querySelector<HTMLElement>('.mapcar.vertical');
       const thumb = view?.querySelector<HTMLElement>('.mapcar-slide.on .car-thumb');
-      if (!view || !thumb || view.scrollHeight <= view.clientHeight + 1) return;
+      if (!stage || !view || !thumb || !stage.offsetParent) {
+        // No carousel (a joined or continued game's one board): the usual picture size.
+        el.style.removeProperty('--thumb-h');
+        return;
+      }
       const pad = parseFloat(getComputedStyle(thumb).paddingTop) || 0;
-      // The picture's room now, less what the carousel cuts off at its bottom.
-      const room = thumb.offsetHeight - 2 * pad - (view.scrollHeight - view.clientHeight);
       const TRY = 100;
       el.style.setProperty('--thumb-h', `${TRY}px`);
-      const got = thumb.offsetHeight - 2 * pad;
-      if (got <= 0) el.style.removeProperty('--thumb-h');
-      else el.style.setProperty('--thumb-h', `${Math.max(48, room * (TRY / got))}px`);
+      const unit = thumb.offsetHeight / (TRY + 2 * pad);
+      if (!(unit > 0)) return;
+      const peek = parseFloat(getComputedStyle(view).getPropertyValue('--map-peek')) || 34;
+      const wide = (view.clientWidth / unit - 2 * pad) / 1.6;
+      const tall = capped ? Math.min(250, innerHeight * 0.3) : stage.clientHeight / unit - 2 * peek - 2 * pad;
+      el.style.setProperty('--thumb-h', `${Math.round(Math.max(48, Math.min(wide, tall, 300)))}px`);
     };
     if (!upright) {
       const w = roomW / sc;
-      if (w >= SIDE_WIDTH && tryLayout('side', sc, Math.min(SIDE_MAX, w))) return;
-      tabs(sc);
+      if (w >= SIDE_WIDTH && tryLayout('side', sc, Math.min(SIDE_MAX, w))) {
+        // Side by side with room to spare: the panels grow to fill the height (up to
+        // SIDE_MAX_H), so the board column shows big pictures.
+        filled('side', sc, Math.min(SIDE_MAX, w), Math.max(wrap.offsetHeight, SIDE_MAX_H));
+        return fitMap();
+      }
+      // Phones and small windows: both panels side by side all the same, filling the room (the
+      // settings scroll inside their panel if they must).
+      filled(w >= PHONE_SIDE_WIDTH ? 'side' : 'tabs', sc);
+      fitMap();
       return;
     }
     // Upright: as wide as the room, scaled down when the room is narrower than the panels need.
     const z = Math.min(sc, roomW / UPRIGHT_WIDTH);
-    if (!tryLayout('stack', z, roomW / z)) tabs(z);
+    if (tryLayout('stack', z, roomW / z)) fitMap(true);
+    else {
+      filled('tabs', z);
+      fitMap();
+    }
   };
   const resize = new ResizeObserver(fit);
   resize.observe(el);
@@ -777,6 +845,10 @@ const UPRIGHT_WIDTH = 540;
 const SIDE_WIDTH = 950;
 /** The widest the two panels side by side get (CSS px, before scaling). */
 const SIDE_MAX = 1120;
+/** The tallest the two panels side by side get (CSS px, before scaling) when there is room. */
+const SIDE_MAX_H = 560;
+/** The narrowest room (CSS px) where the panels still go side by side, filling it (phones). */
+const PHONE_SIDE_WIDTH = 560;
 
 /**
  * The top bar: Back and the title in the top left corner with the join code chip (if any) beside
@@ -1014,8 +1086,9 @@ export function setupScreen(
       swapFrom = null;
       draw();
     }
-    if (e.key === 'ArrowLeft') move(-1);
-    if (e.key === 'ArrowRight') move(1);
+    // The carousel runs up and down (left and right still work too).
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') move(-1);
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') move(1);
   };
   document.addEventListener('keydown', onKey);
 

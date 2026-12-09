@@ -35,6 +35,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-09-board-column',
+    date: 'Dec 9, 2026',
+    title: 'Pick a board from a column',
+    features: [
+      {
+        tag: 'better',
+        title: 'Boards in a column',
+        text: 'In game setup the boards now scroll up and down on the left, with the settings on the right, on phones too. Swipe, scroll the mouse wheel or tap the board above or below to change it.',
+      },
+    ],
+  },
+  {
     id: '2026-12-09-team-effects',
     date: 'Dec 9, 2026',
     title: 'Teams: effects last for the team',

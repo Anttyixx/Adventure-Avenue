@@ -1239,13 +1239,18 @@ softly at every size (nothing clips them). Headings capitalize every word. There
   renames). A friend who joins takes the first free seat; joined players see free
   slots dashed, without a +.
 
-- **Board:** a horizontal carousel of the built-in boards followed by the player's saved boards,
-  looping from the last board back to the first. The chosen board's picture sits in the middle
-  with its name under it ("My board" for a saved one, a red "Needs fixing" tag for one with problems), always in a frame of the same size so the panels never change size from board to board (when only one panel shows at a time, the frame shrinks until the picture and its name fit above the seat bar); the boards before and after it peek out,
-  smaller and faded, on both sides. Tapping a side board, swiping or the arrow keys move it: the
-  row slides over while the new board grows into the middle. Under it a thin line shows where in
-  the list the board is: a gold bar (one board's share of the line) slides along it, so any
-  number of boards fits; tapping the line jumps there.
+- **Board:** the Board panel on the left (Game Settings on the right, on phones too) holds a
+  vertical carousel of the built-in boards followed by the player's saved boards, looping from
+  the last board back to the first. The chosen board's picture sits in the middle with the boards
+  before and after it peeking out, smaller and faded, above and below; its name is under the
+  carousel ("My board" for a saved one, a red "Needs fixing" tag for one with problems). The
+  picture's frame is always the same size whichever board shows, as big as the panel allows, so
+  the panels never change size from board to board. Tapping a board above or below, swiping up
+  or down, scrolling the mouse wheel (one board per scroll) or the arrow keys (up and left go
+  back, down and right go on) move it: the column slides while the new board grows into the
+  middle. Beside it a thin upright line shows where in the list the board is: a gold bar (one
+  board's share of the line) slides along it, so any number of boards fits; tapping the line
+  jumps there.
 
 **Board pictures** (game setup, the board collection, the builder's saved boards; `ui/thumb.ts`):
 a schematic of the board on grass with its roads, not the tiles' full art, but marked so each
