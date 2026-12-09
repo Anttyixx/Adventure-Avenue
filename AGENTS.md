@@ -40,7 +40,7 @@ When the spec and the code disagree, ask the owner which is right; then fix the 
   tray; deploys to `/teams-plus/`), merged into `dev` only when the owner says so.
   `board-carousel` is the test branch for game setup's vertical board carousel (deploys to
   `/board-carousel/`), merged into `dev` only when the owner says so.
-  `ui-refresh`, `teams`, `setup-bar`, `team-money`, `stock-layout` and `teams-plus` are already merged into `dev`. A new test branch is made from `dev` and added to the branch list
+  `ui-refresh`, `teams`, `setup-bar`, `team-money`, `stock-layout`, `teams-plus` and `board-carousel` are already merged into `dev`. A new test branch is made from `dev` and added to the branch list
   in `.github/workflows/pages.yml` so it deploys to its own folder.
 - **End every reply that changes something with the playable link** for the branch updated, and
   say which build it is (the short commit hash, shown in the game's version chip):
