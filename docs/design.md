@@ -890,8 +890,8 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
   above `.team-tray`, two bare `.team-die` buttons (no box, border or label; 22px apart), each
   holding the board's die as a 46px vector image (`rolledDie`, `.rolled-die`: the same shape,
   outline, shadow and pips as `BoardView.paintDie`). Each die floats (`.team-die-float`: 5px up
-  and down over 2.6s, the two half a cycle apart); hover scales it 1.08, a press 0.94. The
-  selected die glows with a slow gold pulse (drop shadow 3px to 9px of `#ffd166`, 1.6s); reduced
+  and down over 2.6s, the two half a cycle apart); the selected or hovered die grows to 1.2x
+  (springy 0.25s, so it stands bigger than the other), a press 1.08. The selected die glows with a slow gold pulse (drop shadow 3px to 9px of `#ffd166`, 1.6s); reduced
   motion stops the float and keeps a steady glow. The gold **Go** button sits beside the tray.
   The teammate watching (`.team-tray.watch`, `watchTeamDice`) gets the same dice with no Go: they
   can point at the dice, and the picker's selection glows.

@@ -60,6 +60,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Team page shows the team's real promotion pay",
       'Shorter "your turn" message in Teams',
       'The game log opens to full size with an animation',
+      'The picked die grows bigger in the dice tray',
     ],
   },
   {

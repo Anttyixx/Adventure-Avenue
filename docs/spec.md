@@ -1478,7 +1478,7 @@ round, the CPU in the second, and so on).
 Equal dice skip the choice ("Rosa and Milo both move 3."). The dice tray (action bar) shows the
 question ("Rosa, pick your die. Milo gets the other.") above the two dice, drawn like the dice
 rolled on the board but smaller, each on its own (no box or names), floating gently; the selected
-die glows with a slow gold pulse. It starts on the die the picker rolled. When the picker is a CPU
+die grows a little bigger than the other (so does a die being pointed at) and glows with a slow gold pulse. It starts on the die the picker rolled. When the picker is a CPU
 or a friend on another device, their teammate sees the same dice in their own action bar ("Rosa is
 picking a die. Milo, point at one to see your moves."), with the picker's current selection
 glowing (online it follows the picker's taps as they make them); they can point at either die to
