@@ -35,6 +35,23 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-09-trade-bar',
+    date: 'Dec 9, 2026',
+    title: 'New trade bar',
+    features: [
+      {
+        tag: 'better',
+        title: 'A clearer trade bar',
+        text: 'Trades now show each side as its own card with the player’s face and what the side is worth, cash steppers, and property chips with pictures, with arrows between the two sides.',
+      },
+      {
+        tag: 'new',
+        title: 'Team trade button',
+        text: 'In Partners teams, trading with your teammate is now its own Team trade button before you roll, so it is easy to find.',
+      },
+    ],
+  },
+  {
     id: '2026-12-09-partners-trades',
     date: 'Dec 9, 2026',
     title: 'Partners trades',

@@ -25,6 +25,9 @@ import { shortName, squareName } from '../names';
 import { clear, fmt, h } from './dom';
 import type { Hud, PromptButton } from './hud';
 import { suitIconURL, wildIconURL } from '../icons';
+import { SHOP_TIERS, STAR3_TIERS, propertyIconURL, tierFor } from '../art';
+import { portraitURL } from '../sprites';
+import { stepper } from './stepper';
 import { boardPopup } from './minimap';
 import { buildPrompt, stockModal } from './modals';
 
@@ -387,7 +390,6 @@ export async function cannonOnBoard(
 
 // ------------------------------------------------------------ trades
 
-/** A property in a trade, as a chip with its district color (tapping it can remove it). */
 /** Each square's owner color: a trade's Give / Get labels are bordered in whoever owns it now. */
 function ownerColors(G: GameState, ids: number[]): Map<number, string> {
   const out = new Map<number, string>();
@@ -398,102 +400,175 @@ function ownerColors(G: GameState, ids: number[]): Map<number, string> {
   return out;
 }
 
-function tradeChip(G: GameState, id: number, onRemove?: () => void): HTMLElement {
-  const sq = G.nodes[id];
-  return h(
-    onRemove ? 'button' : 'span',
-    {
-      class: 'tb-chip',
-      style: `--dc:${G.districts[sq.d]?.color ?? '#9aa3b8'}`,
-      title: onRemove ? `${squareName(G, sq)}: tap to take it out` : squareName(G, sq),
-      onclick: onRemove ?? null,
-    },
-    `${shortName(G, sq)} ${fmt(sq.value)}`,
-  );
-}
-
 const SUIT_LABELS = ['Spade', 'Heart', 'Diamond', 'Club'];
 
 /**
- * Partners trades: the suits and Suit Yourself cards one side passes, as chips like the
- * properties' (tapping one can take it out).
+ * A property in a trade: a chip with its district color down the left, its picture, short name
+ * and value. Tapping an editable one takes it out of the trade.
  */
+function tradeChip(G: GameState, id: number, onRemove?: () => void): HTMLElement {
+  const sq = G.nodes[id];
+  const dc = G.districts[sq.d]?.color ?? '#9aa3b8';
+  const star3 = sq.b === 'star3';
+  const art =
+    sq.t === 'shop' || star3
+      ? h('img', {
+          class: 'tx-art',
+          src: propertyIconURL(
+            star3 ? 'star3' : 'shop',
+            tierFor(sq.value, star3 ? STAR3_TIERS : SHOP_TIERS),
+            dc,
+          ),
+          alt: '',
+        })
+      : null;
+  return h(
+    onRemove ? 'button' : 'span',
+    {
+      class: 'tx-chip',
+      style: `--dc:${dc}`,
+      title: onRemove ? `${squareName(G, sq)}: tap to take it out` : squareName(G, sq),
+      onclick: onRemove ?? null,
+    },
+    art,
+    h('span', { class: 'tx-chip-name' }, shortName(G, sq)),
+    h('span', { class: 'tx-chip-val' }, fmt(sq.value)),
+  );
+}
+
+/** A suit a teammate can pass: a round button, lit gold (tint and ring) while it is in the trade. */
+function suitToggle(i: number, on: boolean, onClick: () => void): HTMLElement {
+  return h(
+    'button',
+    {
+      class: `tx-suit ${on ? 'on' : ''}`,
+      title: `${SUIT_LABELS[i]}: tap to ${on ? 'take it out' : 'add it'}`,
+      'aria-pressed': String(on),
+      onclick: onClick,
+    },
+    h('img', { src: suitIconURL(i, true), alt: SUIT_LABELS[i] }),
+  );
+}
+
+/** The suits and Suit Yourself cards one side of an offer passes, as chips like the properties'. */
 function cardChips(suits: number[] | undefined, wild: number | undefined): HTMLElement[] {
   return [
     ...(suits ?? []).map((i) =>
-      h('span', { class: 'tb-chip suit' }, h('img', { src: suitIconURL(i, true), alt: '' }), SUIT_LABELS[i]),
+      h(
+        'span',
+        { class: 'tx-chip card' },
+        h('img', { class: 'tx-icon', src: suitIconURL(i, true), alt: '' }),
+        h('span', { class: 'tx-chip-name' }, SUIT_LABELS[i]),
+      ),
     ),
     ...(wild
       ? [
           h(
             'span',
-            { class: 'tb-chip suit wild' },
-            h('img', { src: wildIconURL(), alt: '' }),
-            wild > 1 ? `Suit Yourself x${wild}` : 'Suit Yourself',
+            { class: 'tx-chip card' },
+            h('img', { class: 'tx-icon', src: wildIconURL(), alt: '' }),
+            h('span', { class: 'tx-chip-name' }, wild > 1 ? `Suit Yourself ×${wild}` : 'Suit Yourself'),
           ),
         ]
       : []),
   ];
 }
 
-/** Cash in a trade: minus, the amount (can be typed), plus. Steps of 50G, capped at `max`. */
-function cashStepper(value: number, max: number, onChange: (v: number) => void): HTMLElement {
-  const clamp = (v: number) => Math.max(0, Math.min(Math.max(0, max), Math.round(v) || 0));
-  const input = h('input', {
-    class: 'tb-cash-in',
-    type: 'number',
-    min: '0',
-    max: String(Math.max(0, max)),
-    step: '10',
-    value: String(value),
-    'aria-label': 'Cash',
-  }) as HTMLInputElement;
-  const set = (v: number) => {
-    v = clamp(v);
-    input.value = String(v);
-    onChange(v);
-  };
-  input.onchange = () => set(Number(input.value));
+/** What a side of a trade is worth: its cash and the values of its properties. */
+const sideWorth = (G: GameState, ids: Iterable<number>, cash: number) =>
+  cash + [...ids].reduce((sum, id) => sum + G.nodes[id].value, 0);
+
+/**
+ * One side of a trade, an inset card with the player's color down its left edge: their face,
+ * "You give" and what the side is worth; then a line with cash (and, between teammates, suits and
+ * Suit Yourself cards); then the properties as chips (or a dashed hint while there are none).
+ */
+function tradeSide(
+  who: Player,
+  label: string,
+  parts: {
+    cash: HTMLElement | null;
+    cards: HTMLElement[];
+    props: HTMLElement[];
+    empty: string;
+    worth: number;
+  },
+): HTMLElement {
   return h(
-    'span',
-    { class: 'tb-cash', title: `Cash (up to ${fmt(Math.max(0, max))})` },
+    'div',
+    { class: 'tx-side', style: `--pc:${PLAYER_COLORS[who.color]}` },
     h(
-      'button',
-      { class: 'tb-step', onclick: () => set(Number(input.value) - 50), 'aria-label': 'Less cash' },
-      '−',
+      'div',
+      { class: 'tx-head' },
+      h('img', { class: 'tx-face', src: portraitURL(who.ch), alt: '' }),
+      h('span', { class: 'tx-who' }, label),
+      h('span', { class: 'tx-worth', title: 'Cash and property values on this side' }, fmt(parts.worth)),
     ),
-    input,
-    h('span', { class: 'tb-g' }, 'G'),
+    parts.cash || parts.cards.length ? h('div', { class: 'tx-line' }, parts.cash, ...parts.cards) : null,
     h(
-      'button',
-      { class: 'tb-step', onclick: () => set(Number(input.value) + 50), 'aria-label': 'More cash' },
-      '+',
+      'div',
+      { class: 'tx-props' },
+      ...(parts.props.length ? parts.props : [h('span', { class: 'tx-empty' }, parts.empty)]),
     ),
   );
+}
+
+/** What one side of an offer gives, read-only (answering or watching). */
+function offerSide(
+  G: GameState,
+  who: Player,
+  label: string,
+  ids: number[],
+  cash: number,
+  suits: number[] | undefined,
+  wild: number | undefined,
+): HTMLElement {
+  return tradeSide(who, label, {
+    cash: cash ? h('span', { class: 'tx-chip cash' }, h('span', { class: 'tx-chip-val' }, fmt(cash))) : null,
+    cards: cardChips(suits, wild),
+    props: ids.map((id) => tradeChip(G, id)),
+    empty: 'Nothing',
+    worth: sideWorth(G, ids, cash),
+  });
+}
+
+/** The two arrows between the sides of a trade (a line icon, like the rest of the interface). */
+function swapMark(): HTMLElement {
+  const el = h('span', { class: 'tx-swap', 'aria-hidden': 'true' });
+  el.innerHTML =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg>';
+  return el;
+}
+
+/** The trade bar's right end: a section heading over the buttons. */
+function tradeEnd(title: string, btns: HTMLElement): HTMLElement {
+  return h('div', { class: 'tx-end' }, h('span', { class: 'tx-title' }, title), btns);
 }
 
 /**
  * Build a trade in the action bar: pick the partner, then the board pulls back to show every
  * square, with everything but the two players' properties dimmed. Tapping a property adds it
- * (or takes it out); the bar shows what each side gives side by side (you on the left), with
- * cash for each. `fixed` locks the
- * partner (counter-offers, prefilled with `start`).
+ * (or takes it out); the bar shows the two sides with an arrow mark between them (you on the
+ * left): each with its cash, (teammates) suits and Suit Yourself cards, and properties. `fixed`
+ * locks the partner (counter-offers, prefilled with `start`). `team` is Partners' Team trade:
+ * the partner is the player's teammate.
  */
 export async function tradeOnBoard(
   ctx: PickCtx,
   p: Player,
   start?: TradeOffer,
   fixed = false,
+  team = false,
 ): Promise<TradeOffer | null> {
   const { G, hud, board } = ctx;
-  // Rivals, and in Partners teams the player's own teammate too.
-  const partners = G.players.filter((q) => canTradeWith(G, p, q));
-  let partner = start ? G.players[start.to] : null;
+  // Rivals for Trade; the teammate for Team trade (Partners).
+  const partners = G.players.filter((q) => canTradeWith(G, p, q) && allies(G, p, q) === team);
+  let partner = start ? G.players[start.to] : partners.length === 1 && team ? partners[0] : null;
   if (!partner) {
     const id = await hud.prompt<number | null>(
       'Trade with who?',
       [
-        ...partners.map((q) => ({ label: allies(G, q, p) ? `${q.name} (teammate)` : q.name, value: q.id })),
+        ...partners.map((q) => ({ label: q.name, value: q.id })),
         { label: 'Cancel', value: null, secondary: true },
       ],
       p.color,
@@ -514,17 +589,29 @@ export async function tradeOnBoard(
   let wildGet = start?.wildGet ?? 0;
   const ids = [...ownedSquares(G, p.id), ...ownedSquares(G, q.id)].filter(isProperty).map((s) => s.id);
 
-  const body = h('div', { class: 'trade-bar' });
-  const send = h('button', { class: 'btn main' }, fixed ? 'Send' : 'Propose') as HTMLButtonElement;
+  const body = h('div', { class: `trade-bar ${mates ? 'team' : ''}` });
+  const send = h(
+    'button',
+    { class: 'btn main' },
+    fixed ? 'Send' : mates ? 'Send' : 'Propose',
+  ) as HTMLButtonElement;
   const valid = () =>
     give.size + get.size + suitsGive.size + suitsGet.size > 0 ||
     cashGive > 0 ||
     cashGet > 0 ||
     wildGive > 0 ||
     wildGet > 0;
+  /** After a stepper moves: the main button and what each side is worth, without redrawing the bar
+   * (a held stepper button must stay the same element). */
+  const refresh = () => {
+    send.disabled = !valid();
+    const [mine, theirs] = body.querySelectorAll('.tx-worth');
+    if (mine) mine.textContent = fmt(sideWorth(G, give, cashGive));
+    if (theirs) theirs.textContent = fmt(sideWorth(G, get, cashGet));
+  };
   /**
-   * Partners: a row's suit and Suit Yourself pickers: each suit `who` holds and the other lacks,
-   * lit when it is in the trade, and a count of Suit Yourself cards (up to what `who` holds).
+   * Partners: a side's suits that can change hands (each suit `who` holds and the other lacks,
+   * lit when it is in the trade) and a stepper for Suit Yourself cards (up to what `who` holds).
    */
   const cardPicker = (
     who: Player,
@@ -532,62 +619,43 @@ export async function tradeOnBoard(
     set: Set<number>,
     wild: number,
     setWild: (n: number) => void,
-  ) => {
+  ): HTMLElement[] => {
+    if (!mates) return [];
     const suits = [0, 1, 2, 3].filter((i) => who.suits[i] && !other.suits[i]);
-    if (!suits.length && !who.wild) return null;
-    return h(
-      'div',
-      { class: 'tb-cards' },
+    return [
       ...suits.map((i) =>
-        h(
-          'button',
-          {
-            class: `tb-suit ${set.has(i) ? 'on' : ''}`,
-            title: `${SUIT_LABELS[i]}: tap to ${set.has(i) ? 'take it out' : 'add it'}`,
-            'aria-pressed': String(set.has(i)),
-            onclick: () => {
-              if (set.has(i)) set.delete(i);
-              else set.add(i);
-              draw();
-            },
-          },
-          h('img', { src: suitIconURL(i, true), alt: SUIT_LABELS[i] }),
-        ),
+        suitToggle(i, set.has(i), () => {
+          if (set.has(i)) set.delete(i);
+          else set.add(i);
+          draw();
+        }),
       ),
-      who.wild
-        ? h(
-            'span',
-            {
-              class: `tb-wild ${wild ? 'on' : ''}`,
-              title: `Suit Yourself cards (${who.name} has ${who.wild})`,
-            },
+      ...(who.wild
+        ? [
             h(
-              'button',
+              'span',
               {
-                class: 'tb-step',
-                'aria-label': 'Fewer Suit Yourself cards',
-                onclick: () => (setWild(Math.max(0, wild - 1)), draw()),
+                class: 'tx-wild',
+                title: `Suit Yourself cards (${who === p ? 'you have' : `${who.name} has`} ${who.wild})`,
               },
-              '−',
+              h('img', { class: 'tx-icon', src: wildIconURL(), alt: 'Suit Yourself' }),
+              stepper({
+                value: wild,
+                min: 0,
+                max: who.wild,
+                step: 1,
+                label: 'Suit Yourself cards',
+                format: (v) => String(v),
+                onChange: (v) => (setWild(v), refresh()),
+              }).el,
             ),
-            h('img', { src: wildIconURL(), alt: 'Suit Yourself' }),
-            h('b', null, String(wild)),
-            h(
-              'button',
-              {
-                class: 'tb-step',
-                'aria-label': 'More Suit Yourself cards',
-                onclick: () => (setWild(Math.min(who.wild, wild + 1)), draw()),
-              },
-              '+',
-            ),
-          )
-        : null,
-    );
+          ]
+        : []),
+    ];
   };
   const lightBoard = () => {
     const labels = new Map<number, string>();
-    for (const id of give) labels.set(id, 'Give');
+    for (const id of give) labels.set(id, mates ? 'Send' : 'Give');
     for (const id of get) labels.set(id, 'Get');
     board.setChoices(ids, PLAYER_COLORS[p.color], toggle, undefined, {
       labels,
@@ -602,64 +670,63 @@ export async function tradeOnBoard(
     lightBoard();
     draw();
   };
-  const row = (
+  const side = (
     who: Player,
     label: string,
     set: Set<number>,
     cash: number,
     setCash: (v: number) => void,
-    cards: HTMLElement | null = null,
-  ) =>
-    h(
-      'div',
-      { class: 'tb-row', style: `--pc:${PLAYER_COLORS[who.color]}` },
-      h(
-        'div',
-        { class: 'tb-head' },
-        h('span', { class: 'tb-who' }, label),
-        cashStepper(cash, who.cash, (v) => {
-          setCash(v);
-          send.disabled = !valid();
-        }),
-      ),
-      h(
-        'div',
-        { class: 'tb-chips' },
-        ...(set.size
-          ? [...set].map((id) => tradeChip(G, id, () => toggle(id)))
-          : [h('span', { class: 'tb-hint' }, `Tap ${who === p ? 'your' : `${who.name}'s`} properties`)]),
-      ),
+    cards: HTMLElement[],
+  ) => {
+    const has = ownedSquares(G, who.id).some(isProperty);
+    return tradeSide(who, label, {
+      cash: stepper({
+        value: cash,
+        min: 0,
+        max: Math.max(0, who.cash),
+        step: 50,
+        label: who === p ? 'cash you give' : `cash ${who.name} gives`,
+        onChange: (v) => (setCash(v), refresh()),
+      }).el,
       cards,
-    );
+      props: [...set].map((id) => tradeChip(G, id, () => toggle(id))),
+      empty: has ? `Tap ${who === p ? 'your' : `${who.name}'s`} shops on the board` : 'No properties',
+      worth: sideWorth(G, set, cash),
+    });
+  };
   const draw = () => {
     clear(body);
     send.disabled = !valid();
     body.append(
       h(
         'div',
-        { class: 'tb-rows' },
-        row(
+        { class: 'tx-sides' },
+        side(
           p,
-          'You give',
+          mates ? 'You send' : 'You give',
           give,
           cashGive,
           (v) => (cashGive = v),
-          mates ? cardPicker(p, q, suitsGive, wildGive, (n) => (wildGive = n)) : null,
+          cardPicker(p, q, suitsGive, wildGive, (n) => (wildGive = n)),
         ),
-        row(
+        swapMark(),
+        side(
           q,
-          `${q.name} gives`,
+          mates ? `${q.name} sends` : `${q.name} gives`,
           get,
           cashGet,
           (v) => (cashGet = v),
-          mates ? cardPicker(q, p, suitsGet, wildGet, (n) => (wildGet = n)) : null,
+          cardPicker(q, p, suitsGet, wildGet, (n) => (wildGet = n)),
         ),
       ),
-      h(
-        'div',
-        { class: 'tb-btns' },
-        send,
-        h('button', { class: 'btn ghost', onclick: () => hud.resolvePrompt(null) }, 'Cancel'),
+      tradeEnd(
+        fixed ? 'Counter-offer' : mates ? 'Team trade' : 'Trade',
+        h(
+          'div',
+          { class: 'tb-btns' },
+          send,
+          h('button', { class: 'btn ghost', onclick: () => hud.resolvePrompt(null) }, 'Cancel'),
+        ),
       ),
     );
   };
@@ -695,30 +762,18 @@ export function watchTradeOnBoard(ctx: PickCtx, o: TradeOffer): () => void {
   const { G, hud, board } = ctx;
   const a = G.players[o.from];
   const b = G.players[o.to];
-  const row = (who: Player, ids: number[], cash: number, cards: HTMLElement[]) =>
-    h(
-      'div',
-      { class: 'tb-row', style: `--pc:${PLAYER_COLORS[who.color]}` },
-      h('div', { class: 'tb-head' }, h('span', { class: 'tb-who' }, `${who.name} gives`)),
-      h(
-        'div',
-        { class: 'tb-chips' },
-        ...ids.map((id) => tradeChip(G, id)),
-        cash ? h('span', { class: 'tb-chip cash' }, fmt(cash)) : null,
-        ...cards,
-        !ids.length && !cash && !cards.length ? h('span', { class: 'tb-hint' }, 'Nothing') : null,
-      ),
-    );
+  const team = allies(G, a, b);
   const body = h(
     'div',
-    { class: 'trade-bar watching' },
+    { class: `trade-bar watching ${team ? 'team' : ''}` },
     h(
       'div',
-      { class: 'tb-rows' },
-      row(a, o.give, o.cashGive, cardChips(o.suitsGive, o.wildGive)),
-      row(b, o.get, o.cashGet, cardChips(o.suitsGet, o.wildGet)),
+      { class: 'tx-sides' },
+      offerSide(G, a, `${a.name} gives`, o.give, o.cashGive, o.suitsGive, o.wildGive),
+      swapMark(),
+      offerSide(G, b, `${b.name} gives`, o.get, o.cashGet, o.suitsGet, o.wildGet),
     ),
-    h('div', { class: 'tb-waiting' }, `${b.name} is deciding…`),
+    tradeEnd(team ? 'Team trade' : 'Trade', h('div', { class: 'tb-waiting' }, `${b.name} is deciding…`)),
   );
   const labels = new Map<number, string>();
   for (const id of o.give) labels.set(id, `${a.name} gives`);
@@ -751,37 +806,28 @@ export async function answerTradeOnBoard(
   const { G, hud, board } = ctx;
   const a = G.players[o.from];
   const b = G.players[o.to];
-  const row = (who: Player, label: string, ids: number[], cash: number, cards: HTMLElement[]) =>
-    h(
-      'div',
-      { class: 'tb-row', style: `--pc:${PLAYER_COLORS[who.color]}` },
-      h('div', { class: 'tb-head' }, h('span', { class: 'tb-who' }, label)),
-      h(
-        'div',
-        { class: 'tb-chips' },
-        ...ids.map((id) => tradeChip(G, id)),
-        cash ? h('span', { class: 'tb-chip cash' }, fmt(cash)) : null,
-        ...cards,
-        !ids.length && !cash && !cards.length ? h('span', { class: 'tb-hint' }, 'Nothing') : null,
-      ),
-    );
+  const team = allies(G, a, b);
   const body = h(
     'div',
-    { class: 'trade-bar' },
+    { class: `trade-bar ${team ? 'team' : ''}` },
     h(
       'div',
-      { class: 'tb-rows' },
-      row(a, 'You get', o.give, o.cashGive, cardChips(o.suitsGive, o.wildGive)),
-      row(b, 'You give', o.get, o.cashGet, cardChips(o.suitsGet, o.wildGet)),
+      { class: 'tx-sides' },
+      offerSide(G, a, 'You get', o.give, o.cashGive, o.suitsGive, o.wildGive),
+      swapMark(),
+      offerSide(G, b, 'You give', o.get, o.cashGet, o.suitsGet, o.wildGet),
     ),
-    h(
-      'div',
-      { class: `tb-btns ${canCounter ? 'three' : ''}` },
-      h('button', { class: 'btn main', onclick: () => hud.resolvePrompt('yes') }, 'Accept'),
-      canCounter
-        ? h('button', { class: 'btn', onclick: () => hud.resolvePrompt('counter') }, 'Counter')
-        : null,
-      h('button', { class: 'btn ghost', onclick: () => hud.resolvePrompt('no') }, 'Decline'),
+    tradeEnd(
+      `${a.name}'s offer`,
+      h(
+        'div',
+        { class: `tb-btns ${canCounter ? 'three' : ''}` },
+        h('button', { class: 'btn main', onclick: () => hud.resolvePrompt('yes') }, 'Accept'),
+        canCounter
+          ? h('button', { class: 'btn', onclick: () => hud.resolvePrompt('counter') }, 'Counter')
+          : null,
+        h('button', { class: 'btn ghost', onclick: () => hud.resolvePrompt('no') }, 'Decline'),
+      ),
     ),
   );
   const labels = new Map<number, string>();

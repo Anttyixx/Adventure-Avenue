@@ -156,6 +156,7 @@ export function doing(G: GameState, req: DecisionRequest, answer: unknown): Acti
 export const PRE_ROLL_STEPS = {
   sell: { what: 'selling stocks', kind: 'stock' },
   trade: { what: 'setting up a trade', kind: 'property' },
+  teamTrade: { what: 'setting up a team trade', kind: 'property' },
   auction: { what: 'choosing a shop to auction', kind: 'property' },
   renovate: { what: 'choosing a shop to renovate', kind: 'property' },
 } as const satisfies Record<string, { what: string; kind: IconKind }>;

@@ -130,6 +130,24 @@ describe('teams with own money', () => {
     expect([p.wild, mate.wild]).toEqual([0, 1]);
   });
 
+  it('before rolling, a Partners teammate is its own option (Team trade), not part of Trade', async () => {
+    const reqs: DecisionRequest[] = [];
+    const answer = (req: DecisionRequest) => {
+      if (req.kind === 'preRoll') reqs.push(req);
+      return req.kind === 'preRoll' ? { act: 'roll' } : undefined;
+    };
+    const { G, game } = makeGame('standard', answer as never, 7, own);
+    await game.preRoll(G.players[0]);
+    const req = reqs[0] as Extract<DecisionRequest, { kind: 'preRoll' }>;
+    expect(req.canTeamTrade).toBe(true);
+    expect(req.canTrade).toBe(true);
+    // With every rival bankrupt, only Team trade is left.
+    G.players[1].bankrupt = G.players[3].bankrupt = true;
+    await game.preRoll(G.players[0]);
+    const late = reqs[1] as Extract<DecisionRequest, { kind: 'preRoll' }>;
+    expect([late.canTrade, late.canTeamTrade]).toEqual([false, true]);
+  });
+
   it('United teammates still never trade', () => {
     const united = { ...own, teamMoney: 'shared' as const };
     const { G, game } = makeGame('standard', () => undefined, 7, united);

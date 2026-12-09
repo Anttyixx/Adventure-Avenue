@@ -941,15 +941,24 @@ CPU acceptance rule: value each property at value x (1 + 0.35 x squares the CPU 
 group, excluding the square itself when giving it away). Accept if what it receives >= 1.15 x what
 it gives + 20G and it can afford its cash side. CPUs never propose trades in the prototype.
 
-**Teammate trades (Partners only).** In Teams with Team Style: Partners (`G.ownWallets`), a
-player may also trade with their own teammate, during the team's get-ready step before the roll
-(the usual one trade per turn). They are listed as "Name (teammate)" in "Trade with who?". Besides
-properties and cash, a teammate trade can send or ask for **suits** and **Suit Yourself cards**:
-under each side's heading, that player's suits are round buttons (only suits they hold and the
-other lacks can be tapped; a lit one is in the deal) and a stepper sets how many Suit Yourself
-cards change hands. Offers and counter-offers show these as chips ("Spade", "Suit Yourself").
+**The trade bar.** Both sides sit side by side (you on the left) with a two-arrow icon between
+them; each side is a card edged in its player's color with their face, "You give" / "Kai gives"
+and what the side is worth (cash plus property values), a cash stepper (−/+ in 50G steps, hold to
+repeat), then the chosen properties as chips (picture, short name, value; tap one to take it out)
+or a dashed "Tap your shops on the board" hint. At the right end a small heading ("Trade", "Team
+trade", "Counter-offer", "Kai's offer") sits over the buttons; on bigger screens Accept, Counter
+and Decline stack in one column. Offers show cash, properties, suits and cards as chips.
+
+**Team trade (Partners only).** In Teams with Team Style: Partners (`G.ownWallets`), a player may
+also trade with their own teammate, during the team's get-ready step before the roll. It is its own
+button, **Team trade**, next to Trade (which lists only rivals), so it is easy to spot; it goes
+straight to the teammate. The sides read "You send" / "Kai sends" and the main button is Send.
+Besides properties and cash, a team trade can send or ask for **suits** and **Suit Yourself
+cards**: on each side's cash line, that player's suits are round buttons (only suits they hold and
+the other lacks; a lit one is in the deal) and a stepper sets how many Suit Yourself cards change
+hands.
 Suits and cards can't be traded with rivals, or between United teammates (they share everything).
-`canTradeWith` in `rules.ts` decides who can trade. A CPU teammate accepts unless the trade would
+`canTradeWith` in `rules.ts` decides who can trade; the pre-roll decision's `canTrade` counts only rivals and `canTeamTrade` the teammate. A CPU teammate accepts unless the trade would
 leave it with less than `K.cpu.mateKeep` (200G) cash, and never counters a teammate.
 
 ### Auctions

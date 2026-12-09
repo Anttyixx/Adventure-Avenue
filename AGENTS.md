@@ -164,7 +164,7 @@ Requests refer to parts of the game by these names:
   `rules.ts` `wallet`, one net worth, `K.teamStartCash` 3,000G); every money move goes through
   `applyPayments`, so never change `cash` directly. They share property and stock too: use
   `owns(G, owner, pid)` (never `owner === p.id`) for "is it mine?", and `giveShares` to change
-  shares (kept equal on both). Teammates never trade with each other (except in Partners: `canTradeWith`, suits and Suit Yourself cards too, before the roll). With the **Team Style: Partners** setting (United, the default, shares everything) (`G.ownWallets`, `MatchOptions.teamMoney`) teammates keep
+  shares (kept equal on both). Teammates never trade with each other (except in Partners: the separate Team trade option, `canTeamTrade` / `canTradeWith`, with suits and Suit Yourself cards too, before the roll). With the **Team Style: Partners** setting (United, the default, shares everything) (`G.ownWallets`, `MatchOptions.teamMoney`) teammates keep
   their own cash, property, stock and suits (no `sharedCash` / `sharedSuits`); only districts count
   the team (`districtCounts`), and landing on a teammate's shop offers investing in your own.
   Solo players roll normally and need the same goal. Use

@@ -353,13 +353,16 @@ export class Game {
     for (let guard = 0; guard < (p.cpu ? 6 : 200) && !G.over; guard++) {
       const canStock = G.rules === 'standard' && p.shares.some((n) => n > 0);
       const mine = ownedSquares(G, p.id);
+      const canTeamTrade = G.players.some((q) => allies(G, p, q) && canTradeWith(G, p, q));
       const act: PreRollAction = await this.ask({
         kind: 'preRoll',
         pid: p.id,
         canStock,
         canAuction: !auctioned && mine.length > 0 && G.players.some((q) => !allies(G, q, p) && !q.bankrupt),
         canRenovate: mine.some((s) => s.t === 'plot' && s.b),
-        canTrade: !traded && G.players.some((q) => canTradeWith(G, p, q)),
+        // Rivals; a Partners teammate is its own option (Team trade).
+        canTrade: !traded && G.players.some((q) => !allies(G, p, q) && canTradeWith(G, p, q)),
+        ...(canTeamTrade ? { canTeamTrade } : {}),
         ...(team ? { team } : {}),
       });
       if (!act || act.act === 'roll') return;

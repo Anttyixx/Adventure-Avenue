@@ -74,7 +74,10 @@ export interface DecisionMap {
       canStock: boolean;
       canAuction: boolean;
       canRenovate: boolean;
+      /** A trade with a rival is possible. */
       canTrade: boolean;
+      /** Partners teams: a trade with the player's own teammate is possible ("Team trade"). */
+      canTeamTrade?: boolean;
       team?: { mate: number; last: boolean };
     },
     PreRollAction,

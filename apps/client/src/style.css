@@ -10327,198 +10327,221 @@ button.char-btn:focus-visible .char-btn-tag {
 
 /* ------------------------------------------------------------ trades in the action bar */
 
+/* A trade: two sides with an arrow icon between them, then a section heading over the buttons.
+   Each side is an inset card (5% white, radius 10) with the player's color as a 4px left edge:
+   a head (face on a tinted rounded square, "You give" in Lilita, the side's worth in gold), a
+   line with the cash stepper (between teammates also suits and a Suit Yourself stepper), then
+   the properties as chips with a district-color edge (or a dashed hint while there are none).
+   Everything uses the shared tokens, the shared stepper (ui/stepper.ts) and chip pills. */
 .trade-bar {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   gap: 12px;
-  width: min(680px, calc(100vw - 48px));
+  width: min(720px, calc(100vw - 48px));
   max-width: 100%;
   min-width: 0;
 }
-/* One column per player: theirs side by side, the proposer (or offerer) on the left. */
-.tb-rows {
+.tx-sides {
   flex: 1;
   min-width: 0;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 6px;
+  align-items: stretch;
 }
-.tb-row {
+.tx-side {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
   min-width: 0;
-  padding: 5px 6px 6px 8px;
-  border-radius: 10px;
+  padding: 6px 8px 8px 10px;
   border-left: 4px solid var(--pc);
+  border-radius: 10px;
   background: rgba(255, 255, 255, 0.05);
 }
-.tb-head {
+.tx-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 6px;
-  min-height: 24px;
+  min-width: 0;
 }
-.tb-who {
+.tx-face {
   flex: none;
-  max-width: 60%;
-  font-family: var(--head);
-  font-size: 15px;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--pc) 40%, transparent);
+  image-rendering: pixelated;
+}
+.tx-who {
+  flex: 1;
+  min-width: 0;
+  font: 400 16px var(--head);
   color: var(--text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* Chips wrap onto a second line (the action bar grows), then scroll. */
-.tb-chips {
+.tx-worth {
+  flex: none;
+  font: 400 15px var(--head);
+  color: var(--accent);
+}
+.tx-line,
+.tx-props {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  align-items: center;
+  gap: 6px;
   min-width: 0;
-  min-height: 21px;
-  max-height: 46px;
+}
+/* Long property lists wrap to a second line, then scroll. */
+.tx-props {
+  min-height: 30px;
+  max-height: 68px;
   overflow-y: auto;
 }
-.tb-chip {
-  flex: none;
-  padding: 2px 9px;
-  border: 0;
-  border-left: 4px solid var(--dc, var(--accent));
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-  color: var(--text);
-  font: 700 12px var(--body);
-  white-space: nowrap;
-}
-button.tb-chip {
-  cursor: pointer;
-}
-button.tb-chip:hover {
-  background: rgba(229, 72, 77, 0.35);
-}
-.tb-chip.cash {
-  color: #ffe59b;
-  background: rgba(255, 210, 63, 0.12);
-  border-left-color: #ffd23f;
-}
-.tb-hint {
-  font-size: 12px;
+.tx-empty {
+  flex: 1;
+  padding: 6px 10px;
+  border: 1px dashed rgba(255, 255, 255, 0.25);
+  border-radius: 10px;
   color: var(--muted);
+  font-size: 13px;
+  text-align: center;
 }
-.tb-cash {
-  flex: 0 1 auto;
-  min-width: 0;
+/* Chips (properties, cash, suits and cards in an offer): a pill with a 4px color edge. */
+.tx-chip {
+  flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-}
-.tb-cash-in {
-  width: 62px;
-  min-width: 34px;
-  flex: 0 1 62px;
-  padding: 3px 4px;
-  border: 1px solid var(--glass-line);
-  border-radius: 8px;
-  background: rgba(0, 0, 0, 0.25);
-  color: var(--text);
-  font: 400 14px var(--head);
-  text-align: right;
-  -moz-appearance: textfield;
-}
-.tb-cash-in::-webkit-inner-spin-button,
-.tb-cash-in::-webkit-outer-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-.tb-g {
-  font: 400 12px var(--head);
-  color: var(--accent);
-  margin-right: 2px;
-}
-.tb-step {
-  width: 24px;
-  height: 24px;
-  padding: 0;
+  gap: 5px;
+  max-width: 100%;
+  height: 28px;
+  padding: 0 10px 0 4px;
+  box-sizing: border-box;
   border: 0;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.12);
+  border-left: 4px solid var(--dc, var(--glass-line));
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
   color: var(--text);
-  font: 400 16px var(--head);
+  font: 700 13px var(--body);
+  white-space: nowrap;
+}
+.tx-chip.cash {
+  padding-left: 10px;
+  border-left-color: var(--accent);
+  background: rgba(255, 209, 102, 0.16);
+}
+.tx-chip.card {
+  padding-left: 4px;
+}
+button.tx-chip {
   cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
 }
-.tb-step:hover {
-  background: rgba(255, 255, 255, 0.22);
+button.tx-chip:hover {
+  background: rgba(255, 138, 138, 0.18);
+  color: var(--bad);
 }
-/* Partners trades between teammates: under each side's properties, its suits (each a round
-   button, faint until it is in the trade, then lit with a gold ring) and a Suit Yourself count
-   (the cash stepper's buttons around the card icon and the number). In the offer seen by the
-   other side, suits and cards are chips like the properties'. */
-.tb-cards {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px;
+.tx-art {
+  flex: none;
+  width: 24px;
+  height: 21px;
+  object-fit: contain;
 }
-.tb-suit {
+.tx-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.tx-chip-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tx-chip-val {
+  flex: none;
+  font: 400 13px var(--head);
+  color: var(--accent);
+}
+/* Teammates: a suit is a round button, faint until it is in the trade, then selected (gold tint
+   and inset ring); Suit Yourself cards are the card icon and a shared stepper. */
+.tx-suit {
+  flex: none;
   width: 30px;
   height: 30px;
   padding: 0;
   display: grid;
   place-items: center;
   border: 0;
-  border-radius: 999px;
+  border-radius: 50%;
   background: rgba(255, 255, 255, 0.08);
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: pointer;
   transition:
     opacity 0.15s,
     box-shadow 0.15s,
     background 0.15s;
 }
-.tb-suit img {
-  width: 26px;
-  height: 26px;
-}
-.tb-suit:hover {
+.tx-suit:hover {
   opacity: 0.85;
 }
-.tb-suit.on {
-  opacity: 1;
-  background: rgba(255, 209, 102, 0.18);
-  box-shadow: inset 0 0 0 2px var(--accent);
+.tx-suit:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
-.tb-wild {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  margin-left: 4px;
-  padding: 2px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.06);
-}
-.tb-wild.on {
-  box-shadow: inset 0 0 0 2px var(--accent);
-}
-.tb-wild img {
+.tx-suit img {
   width: 22px;
   height: 22px;
 }
-.tb-wild b {
-  min-width: 12px;
-  font: 400 15px var(--head);
-  text-align: center;
+.tx-suit.on {
+  opacity: 1;
+  background: rgba(255, 209, 102, 0.16);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
-.tb-chip.suit {
+.tx-wild {
+  flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding-left: 4px;
-  border-left-color: #c9a7ff;
+  gap: 4px;
 }
-.tb-chip.suit img {
-  width: 16px;
-  height: 16px;
+/* The shared stepper in a trade: a narrower value (cash rarely tops five digits). */
+.trade-bar .stp-value {
+  min-width: 52px;
+}
+.tx-wild .stp-value {
+  min-width: 22px;
+}
+/* The arrows between the two sides: a 24px line icon in --muted. */
+.tx-swap {
+  align-self: center;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+.tx-swap svg {
+  width: 20px;
+  height: 20px;
+}
+/* The right end: what this is (Trade, Team trade, Kai's offer) as a section heading over the buttons. */
+.tx-end {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+}
+.tx-title {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: center;
+  white-space: nowrap;
 }
 /* Watching someone else decide on a trade: the terms, no buttons, and who is deciding. */
 .tb-waiting {
@@ -10549,44 +10572,96 @@ button.tb-chip:hover {
 .tb-btns.three .btn.main {
   grid-column: 1 / -1;
 }
+/* In a trade on bigger screens the three stack in one narrow column, leaving the sides room. */
+@media (min-height: 501px) and (min-width: 761px) {
+  .tx-end .tb-btns.three {
+    grid-template-columns: 1fr;
+  }
+}
 @media (max-height: 500px), (max-width: 760px) {
   .trade-bar {
     gap: 6px;
-    min-width: 0;
   }
-  .tb-rows {
+  .tx-sides {
     gap: 4px;
   }
-  .tb-row {
-    gap: 3px;
-    padding: 3px 3px 3px 5px;
+  .tx-side {
+    gap: 4px;
+    padding: 4px 5px 5px 6px;
   }
-  .tb-head {
-    min-height: 18px;
+  .tx-head {
+    gap: 4px;
   }
-  .tb-who {
+  .tx-face {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+  }
+  .tx-who {
+    font-size: 13px;
+  }
+  .tx-worth {
     font-size: 12px;
   }
-  .tb-chips {
-    max-height: 34px;
-    min-height: 15px;
+  .tx-line,
+  .tx-props {
+    gap: 4px;
   }
-  .tb-hint {
+  .tx-props {
+    min-height: 22px;
+    max-height: 50px;
+  }
+  .tx-empty {
+    padding: 3px 6px;
     font-size: 11px;
   }
-  .tb-chip {
+  .tx-chip {
+    height: 22px;
+    gap: 3px;
+    padding: 0 7px 0 3px;
     font-size: 11px;
-    padding: 1px 6px;
   }
-  .tb-cash-in {
-    width: 44px;
+  .tx-chip.cash {
+    padding-left: 7px;
+  }
+  .tx-chip-val {
     font-size: 11px;
-    padding: 2px;
   }
-  .tb-step {
+  .tx-art {
+    width: 18px;
+    height: 16px;
+  }
+  .tx-icon {
+    width: 16px;
+    height: 16px;
+  }
+  .tx-suit {
+    width: 24px;
+    height: 24px;
+  }
+  .tx-suit img {
     width: 18px;
     height: 18px;
+  }
+  /* The shared stepper, compact like the rest of the bar on phones. */
+  .trade-bar .stp-btn {
+    width: 22px;
+    height: 22px;
+    font-size: 15px;
+  }
+  .trade-bar .stp-value {
+    min-width: 40px;
     font-size: 13px;
+  }
+  .tx-wild .stp-value {
+    min-width: 16px;
+  }
+  .tx-swap svg {
+    width: 16px;
+    height: 16px;
+  }
+  .tx-title {
+    font-size: 11px;
   }
   .prompt-center .tb-btns .btn {
     padding: 3px 8px;

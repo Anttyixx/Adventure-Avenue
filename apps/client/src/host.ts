@@ -1052,6 +1052,8 @@ export class HotSeat implements GameIO {
           const ask = preRollPrompt(G, req);
           const buttons: PromptButton<string>[] = [{ label: ask.main, value: 'roll', main: true }];
           if (req.canStock) buttons.push({ label: 'Sell stock', value: 'sell' });
+          // Partners: trading with your teammate is its own button, so it is easy to spot.
+          if (req.canTeamTrade) buttons.push({ label: 'Team trade', value: 'teamTrade' });
           if (req.canTrade) buttons.push({ label: 'Trade', value: 'trade' });
           if (req.canAuction) buttons.push({ label: 'Auction', value: 'auction' });
           if (req.canRenovate) buttons.push({ label: 'Renovate', value: 'renovate' });
@@ -1062,8 +1064,8 @@ export class HotSeat implements GameIO {
           if (a === 'sell') {
             const r = await stockModal(hud, G, p, 'sell');
             if (r) return { act: 'sellStock', ...r };
-          } else if (a === 'trade') {
-            const offer = await tradeOnBoard(this.pick, p);
+          } else if (a === 'trade' || a === 'teamTrade') {
+            const offer = await tradeOnBoard(this.pick, p, undefined, false, a === 'teamTrade');
             if (offer) return { act: 'trade', offer };
           } else if (a === 'auction') {
             const sq = await auctionOnBoard(this.pick, p);

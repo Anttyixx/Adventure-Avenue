@@ -312,7 +312,7 @@ list of cards; disappears when the list is full.
 - **Count chip** (`.ed-count`): Lilita 12px, `1px 7px`, pill. Red tint when incomplete
   ("2/4"), **green tint when complete** ("4/4"). Use for any "n of required" count.
 - **Chips** naming players/properties (log, trades): pill with a color edge or player color.
-- **Trade card picker** (`.tb-cards`, teammate trades): a row of 30px round suit buttons (`.tb-suit`, faded until `.on`, which adds a gold inset ring) and a Suit Yourself stepper (`.tb-wild`) under a trade side's heading; offers show them as `.tb-chip.suit` chips.
+- **Trade suit buttons** (`.tx-suit`, team trades): 30px round buttons, faded until `.on` (gold tint + inset ring); Suit Yourself cards use the shared stepper beside the card icon (`.tx-wild`).
 
 ### 4.6 Segmented pills (`.seg` + `.seg-btn`)
 
@@ -847,7 +847,7 @@ if (!(await ask(`Delete ${d.name}?`, 'Its 4 properties will be removed from the 
   the roof, hot-air balloon in the player's color, swap trails in both players' colors, venture
   gold stars). New rides follow the same pattern: a token pose plus short-lived world effects.
 
-Trade offers keep the compact action bar layout: two colored offer columns and buttons to their right. Each column has a high-contrast heading above its property chips; editing places the cash stepper beside the heading, while reviewing keeps gold cash chips inline with the properties. Received offers say “You get” and “You give.” The Give/Get labels over squares on the board are bordered in the color of the square's current owner (`setChoices` `labelColors`). Accept sits above Counter/Decline. Keep phone labels and chips at least 11px, preserving the existing small footprint and scrolling long property lists.
+Trade bar (`ui/pick.ts`, `.trade-bar`): two side cards (`.tx-side`: inset 5% white, radius 10, 4px left edge in `--pc`) with a 20px muted two-arrow line icon between them (`.tx-swap`), then `.tx-end`: a section heading (12px bold uppercase muted: "Trade", "Team trade", "Counter-offer", "Kai's offer") over `.tb-btns`. A side: head (30px face on a 40% `--pc` rounded square like the player glance, the label in Lilita 16px, the side's worth in Lilita 15px gold), a line with the shared stepper for cash (`ui/stepper.ts`, 50G steps; never a typed amount) and, in team trades, suit buttons and a Suit Yourself stepper, then properties as chips (`.tx-chip`: 28px pill, 4px `--dc` left edge, property picture, bold 13px short name, gold Lilita value; editable ones hover `--bad` on the red tint), or a dashed hint (1px dashed, radius 10, 13px muted). Offers show cash as a gold-tinted chip and suits/cards as chips with their icon. Steppers update only the worth and the main button (never redraw the bar, so holding keeps stepping). Bigger screens stack Accept / Counter / Decline in one column; phones keep Accept over Counter + Decline and shrink everything (22px chips and stepper buttons, 11px text, 22px faces). The Give/Get labels over squares on the board are bordered in the color of the square's current owner (`setChoices` `labelColors`).
 
 Checkpoint and suit arrivals skip the generic landing announcement and pause, so the effect takes priority immediately. Checkpoint payment and toll-rise effects run without pauses between them, matching a pass-through; subsequent decisions restore normal pacing.
 

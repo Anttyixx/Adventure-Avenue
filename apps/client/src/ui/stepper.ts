@@ -21,13 +21,15 @@ export function stepper(opts: {
   onChange(v: number): void;
   /** Called once when the player starts changing the value (e.g. to save an undo step). */
   onStart?(): void;
+  /** How the value is written (default money, "1,200G"); e.g. a plain count. */
+  format?(v: number): string;
 }): Stepper {
   let value = opts.value;
   const out = h('output', { class: 'stp-value', 'aria-live': 'polite' });
   const minus = h('button', { class: 'stp-btn', 'aria-label': `Lower ${opts.label}` }, '−');
   const plus = h('button', { class: 'stp-btn', 'aria-label': `Raise ${opts.label}` }, '+');
   const draw = () => {
-    out.textContent = fmt(value);
+    out.textContent = (opts.format ?? fmt)(value);
     minus.disabled = value <= opts.min;
     plus.disabled = value >= opts.max;
   };
