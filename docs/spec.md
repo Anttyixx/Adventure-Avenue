@@ -104,7 +104,7 @@ Every turn runs the same loop: act, roll, move, land, settle, hand over.
 1. **Turn starts:** clear break, boon, boost; save game.
 2. **Before rolling:** sell stock, trade, auction, renovate, then roll.
 3. **Roll the die:** 1 to 7 (`K.dieSides`), rolled by the engine. The 7 face is a six with an extra
-   pip in the middle. Dice share a painted ivory face with live pips in rolls, movement counters and the Teams tray. With the **Weighted Die** setting (`G.weightedDie`, game setup) the rolls to
+   pip in the middle. Dice share a softly beveled ivory face with live pips in rolls, movement counters and the Teams tray. With the **Weighted Die** setting (`G.weightedDie`, game setup) the rolls to
    move (including both teammates' dice in a teams turn) use `K.weightedDie` weights 1, 1, 1, 1,
    1, 0.8, 0.6: 1-5 about 15.6% each, 6 about 12.5%, 7 about 9.4% (a fair die is 14.3% each).
    Venture card rolls always use the fair die. Older saves roll fair.

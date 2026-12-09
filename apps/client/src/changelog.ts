@@ -53,14 +53,14 @@ export const CHANGELOG: ChangelogEntry[] = [
     extras: ['A team of one starts with 4,000G in own-money games'],
   },
   {
-    id: '2026-12-09-painted-dice',
+    id: '2026-12-09-painted-dice-refined',
     date: 'Dec 9, 2026',
     title: 'Painted dice',
     features: [
       {
         tag: 'better',
         title: 'A new die face',
-        text: 'The ivory dice on the board and in the Teams tray show the right dots as you roll and move. The small motel dice use the same artwork.',
+        text: 'The board, Teams tray and motel dice share a clean ivory face with a soft bevel. The dots update as you roll and move.',
       },
     ],
   },
