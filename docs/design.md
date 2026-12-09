@@ -258,16 +258,23 @@ when you need one elsewhere, **move its CSS to a shared group and give it a neut
 All `.btn`: Lilita 16px, radius 10, padding `9px 16px`, press `translateY(1px) scale(.98)`,
 hover one shade lighter, disabled `opacity .4`.
 
-| Class             | Look                                     | Use                                          |
-| ----------------- | ---------------------------------------- | -------------------------------------------- |
-| `.btn`            | Navy `#2c3a6b` (hover `#3a4b86`)         | Ordinary options                             |
-| `.btn.main`       | Gold gradient, dark brown text `#3b2a00` | **The** main action (max one per group)      |
-| `.btn.main.nudge` | + a small hop every ~2.6s                | What the player is expected to do now (Roll) |
-| `.btn.ghost`      | Transparent, 1px `--glass-line`          | Cancel, Skip, Close, secondary               |
-| `.btn.no`         | Red gradient, white text                 | Destructive answer (Delete, Discard)         |
-| `.btn.danger`     | Dark red                                 | Destructive item in a menu (Quit game)       |
-| `.btn.small`      | `6px 10px`, 13px                         | Toolbars, panel heads, rows                  |
-| `.btn.pic`        | Picture over a short name and price      | Choosing pictured things in the action bar   |
+**Buttons are flat: never a raised lip or drop edge.** The main button stands out with color
+and a **glow** instead: `0 0 0 3px rgba(255,209,102,.28), 0 0 18px rgba(255,209,102,.55)`, the
+same soft gold glow used for "can win" and selected things. It is the only button that glows, so
+the glow means "this is the one". A red main answer (`.btn.no`) glows red, a green "ready" state
+glows green, and disabled main buttons don't glow. Every main button (`.btn.main`, the action
+bar's, Ready `.sb-go.main`, Resume `.gm-resume`) uses it.
+
+| Class             | Look                                | Use                                          |
+| ----------------- | ----------------------------------- | -------------------------------------------- |
+| `.btn`            | Navy `#2c3a6b` (hover `#3a4b86`)    | Ordinary options                             |
+| `.btn.main`       | Gold gradient, dark text, gold glow | **The** main action (max one per group)      |
+| `.btn.main.nudge` | + a small hop every ~2.6s           | What the player is expected to do now (Roll) |
+| `.btn.ghost`      | Transparent, 1px `--glass-line`     | Cancel, Skip, Close, secondary               |
+| `.btn.no`         | Red gradient, white text            | Destructive answer (Delete, Discard)         |
+| `.btn.danger`     | Dark red                            | Destructive item in a menu (Quit game)       |
+| `.btn.small`      | `6px 10px`, 13px                    | Toolbars, panel heads, rows                  |
+| `.btn.pic`        | Picture over a short name and price | Choosing pictured things in the action bar   |
 
 Order: main action **last in a row** (right) or **first in a stack**; Cancel/ghost before it.
 Labels are short verbs: "Buy", "Link", "Use auto", "Delete". **Every pop-up and side panel closes
@@ -495,8 +502,8 @@ Each element: **purpose**, **placement**, **anatomy**, **spec**, **behavior**, t
   arrives within 40ms (`ASK_EMPTY_HOLD`), it morphs to a fresh "Rosa's turn..." line
   (`turnStatus`) until the next real message replaces it. The fit check (`askOverflows`) measures pieces by layout, ignoring transforms, so a
   bounce or hop never counts as not fitting (which would blur the board and stack the buttons).
-- **Pieces:** the main button is a chunky gold "toy" button (12px corners, 3px darker base, a light
-  sweeping across every 3.2s, pressing down onto its base); the question's `big` fact (usually the
+- **Pieces:** the main button is flat gold with the main button glow (see 4.1; 12px corners, a
+  light sweeping across every 3.2s); the question's `big` fact (usually the
   cost) is a gold ticket with a small uppercase label that sways gently; two plain choices stack
   with the main one on top. Layout order (`chooseAskLayout` in `hud.ts`): buttons beside the
   question first, on every screen size; under it (`.ab-col`, side by side, centered) only if they
@@ -630,7 +637,7 @@ if (!(await ask(`Delete ${d.name}?`, 'Its 4 properties will be removed from the 
   Switch rows (`.gm-toggle`) end in a 38x22 pill switch whose knob slides right and turns the
   track green. One gold highlight (`.gm-hl`) slides to the row under the pointer or focus. Rows
   slide in 8px from the left, 60ms apart, on open. **Resume** (`.gm-resume`) is a full-width
-  chunky gold button (gradient, 4px darker gold edge, a shine sweep every 4s) at the bottom.
+  flat gold main button (gradient, the main button glow, a shine sweep every 4s) at the bottom.
   Phones (`max-height: 500px`): 40px rows and smaller icon tiles so it fits.
 
 ### 5.9 Card grid pop-up (choose one of many pictured things)
@@ -1038,15 +1045,15 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
   hover, and others are plain). New players pop in (`.arrive`, .32s scale/rise). Right: `.sb-side` (140px; 104
   on phones): the status line (`.su-status`, centered, muted 12px; green when starting, red when
   blocked; in a teams game the host sees the **Random Teams** button `.sb-shuffle` in its place,
-  the line kept for screen readers: built like Ready but blue, a `#6fa3ff`-`#3e7bfa` face on a
-  3px `#2552b8` lip, white Lilita 15px (12px on phones), 12px radius, lighter on hover, pressed
-  2px down; `.sb-side.has-action` gives it and Ready equal shares of the height, Ready adding its
+  the line kept for screen readers: built like Ready but blue, a flat `#6fa3ff`-`#3e7bfa` face
+  (no glow: it is not the main button), white Lilita 15px (12px on phones), 12px radius, lighter
+  on hover, pressed 1px down; `.sb-side.has-action` gives it and Ready equal shares of the height, Ready adding its
   padding on top so it stays the bigger button (about 3 to 2), with no gap. After a shuffle the players drop into their slots one by one, left to right (`dealIn`:
   from 28px up at half size, overshooting to 1.08, 440ms, 170ms apart), each team's frame glowing
   in its color and the join sound playing as a player lands; none with reduced motion) over the **Ready** button `.sb-go`
   (Lilita 20px, full width: the action bar's gold
-  main button, 12px radius, 3px `#c98f12` lip and the sweeping light `ab-sweep`; green "✓ Ready" with a darker green
-  lip when on). The + opens `popMenu` (`.sb-menu`: a rounded rectangle centered over the slot, 10px above the
+  main button, 12px radius, flat with the gold glow and the sweeping light `ab-sweep`; green "✓ Ready" with a green
+  glow when on). The + opens `popMenu` (`.sb-menu`: a rounded rectangle centered over the slot, 10px above the
   seat bar, in the bar's gradient, 2px line and ring, 20px corners and 8px padding around
   10px-radius rows, so the corners run parallel; no point. It pops up in .2s, then bobs 4px up and
   down every 2.8s while open (`sb-menu-float`, on `translate` so it doesn't fight the pop). Each row

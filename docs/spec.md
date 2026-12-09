@@ -1793,7 +1793,7 @@ choices stack, the main one on top). Only when the buttons don't fit beside the 
 would wrap, or the question would be cut short or squeezed) do they move underneath it; and only if
 even that doesn't fit beside the player cards does the bar spread over them, blurring the board
 behind (the last resort). The bar has a border in the deciding player's
-color that glows softly while it waits; the main button is a chunky gold button with a light
+color that glows softly while it waits; the main button is a flat gold button with a soft gold glow and a light
 sweeping across it, and the headline amount (usually the cost) sits on a small swaying gold ticket.
 The status line is a pill with a round icon that pops in, and "is moving..." ends in three
 bouncing dots. When the bar's content changes, the old words lift away letter by letter and the

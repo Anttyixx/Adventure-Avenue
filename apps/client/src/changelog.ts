@@ -54,6 +54,11 @@ export const CHANGELOG: ChangelogEntry[] = [
         title: 'Names fit on player cards',
         text: 'Player cards are a little wider, so names up to 10 letters show in full (6 on phones), Partners cards included.',
       },
+      {
+        tag: 'better',
+        title: 'Flat buttons with a glow',
+        text: 'Buttons no longer pop out. The main button in each place (Roll, Buy, Ready, Resume) now stands out with a soft gold glow.',
+      },
     ],
   },
   {
