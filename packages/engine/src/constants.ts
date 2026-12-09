@@ -222,6 +222,11 @@ export const K = {
     tradeGroupBonus: 0.35,
     tradeAccept: 1.15,
     tradeAcceptPlus: 20,
+    /**
+     * Partners teams: a CPU accepts whatever its teammate offers or asks for (they win together)
+     * as long as it keeps at least this much cash.
+     */
+    mateKeep: 200,
     bidMax: 1.25,
     bidMaxGroup: 1.6,
     bidKeep: 200,

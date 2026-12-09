@@ -117,7 +117,7 @@ const rnd = (n: number) => Math.floor(Math.random() * n);
  * Controls for UI elements that were just added or changed: they shake once and glow so they
  * are easy to find. Update this list with each change.
  */
-const RECENT = new Set(['Team cards (Partners)']);
+const RECENT = new Set(['Propose trade', 'Teammate trade offer']);
 
 /**
  * Which board the lab plays on: Town with portal links (square, the default) or Twin Lakes (hex),
@@ -1719,6 +1719,15 @@ export async function openLab(app: HTMLElement, section?: string) {
           .slice(0, 1)
           .map((sq) => sq.id);
         const offer: TradeOffer = { from: q.id, to: cur().id, give, get, cashGive: 150, cashGet: 0 };
+        result('Answer trade', await answerTradeOnBoard(pick, offer, true));
+      }),
+      // A Partners teammate's offer: suits and a Suit Yourself card change hands too.
+      btn('Teammate trade offer', async () => {
+        const q = G.players[(target + 1) % G.players.length];
+        const offer: TradeOffer = {
+          ...{ from: q.id, to: cur().id, give: [], get: [], cashGive: 100, cashGet: 0 },
+          ...{ suitsGive: [0], suitsGet: [2], wildGive: 1 },
+        };
         result('Answer trade', await answerTradeOnBoard(pick, offer, true));
       }),
     );

@@ -76,7 +76,8 @@ owner, pid)` says whether property counts as a player's (their own or, with `sha
 teammate's), and `ownedSquares`, `ownedShops`, `ownedCount`, `dominated`, `expand` and `spendable`
 use it, so districts, investing, auctions and debt sales cover the team's property. Shares are kept
 equal on both teammates like cash (`giveShares`); `walletHead` picks one of them when adding up all
-players' shares (`sharesHeld`, dividends). `validTrade` refuses trades between teammates.
+players' shares (`sharesHeld`, dividends). `validTrade` refuses trades between teammates (`canTradeWith`), except in Partners, where they may
+also trade suits and Suit Yourself cards.
 `settleDebt` asks the player whose turn it is, from all the team's assets.
 
 **Partners teams** (`G.ownWallets`, the Team Style setting set to Partners; United is shared money, `MatchOptions.teamMoney`):

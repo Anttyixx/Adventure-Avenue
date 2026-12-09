@@ -312,6 +312,7 @@ list of cards; disappears when the list is full.
 - **Count chip** (`.ed-count`): Lilita 12px, `1px 7px`, pill. Red tint when incomplete
   ("2/4"), **green tint when complete** ("4/4"). Use for any "n of required" count.
 - **Chips** naming players/properties (log, trades): pill with a color edge or player color.
+- **Trade card picker** (`.tb-cards`, teammate trades): a row of 30px round suit buttons (`.tb-suit`, faded until `.on`, which adds a gold inset ring) and a Suit Yourself stepper (`.tb-wild`) under a trade side's heading; offers show them as `.tb-chip.suit` chips.
 
 ### 4.6 Segmented pills (`.seg` + `.seg-btn`)
 

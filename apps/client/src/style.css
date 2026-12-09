@@ -10361,6 +10361,8 @@ button.char-btn:focus-visible .char-btn-tag {
   min-height: 24px;
 }
 .tb-who {
+  flex: none;
+  max-width: 60%;
   font-family: var(--head);
   font-size: 15px;
   color: var(--text);
@@ -10405,13 +10407,16 @@ button.tb-chip:hover {
   color: var(--muted);
 }
 .tb-cash {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
   display: inline-flex;
   align-items: center;
   gap: 2px;
 }
 .tb-cash-in {
   width: 62px;
+  min-width: 34px;
+  flex: 0 1 62px;
   padding: 3px 4px;
   border: 1px solid var(--glass-line);
   border-radius: 8px;
@@ -10444,6 +10449,76 @@ button.tb-chip:hover {
 }
 .tb-step:hover {
   background: rgba(255, 255, 255, 0.22);
+}
+/* Partners trades between teammates: under each side's properties, its suits (each a round
+   button, faint until it is in the trade, then lit with a gold ring) and a Suit Yourself count
+   (the cash stepper's buttons around the card icon and the number). In the offer seen by the
+   other side, suits and cards are chips like the properties'. */
+.tb-cards {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.tb-suit {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  opacity: 0.55;
+  cursor: pointer;
+  transition:
+    opacity 0.15s,
+    box-shadow 0.15s,
+    background 0.15s;
+}
+.tb-suit img {
+  width: 26px;
+  height: 26px;
+}
+.tb-suit:hover {
+  opacity: 0.85;
+}
+.tb-suit.on {
+  opacity: 1;
+  background: rgba(255, 209, 102, 0.18);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.tb-wild {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 4px;
+  padding: 2px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+}
+.tb-wild.on {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.tb-wild img {
+  width: 22px;
+  height: 22px;
+}
+.tb-wild b {
+  min-width: 12px;
+  font: 400 15px var(--head);
+  text-align: center;
+}
+.tb-chip.suit {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding-left: 4px;
+  border-left-color: #c9a7ff;
+}
+.tb-chip.suit img {
+  width: 16px;
+  height: 16px;
 }
 /* Watching someone else decide on a trade: the terms, no buttons, and who is deciding. */
 .tb-waiting {

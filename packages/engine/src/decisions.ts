@@ -21,6 +21,14 @@ export interface TradeOffer {
   get: number[];
   cashGive: number;
   cashGet: number;
+  /**
+   * Partners teammates only (`G.ownWallets`): suits (0-3) the proposer gives / asks for, and
+   * Suit Yourself cards each way. Missing on older offers: none.
+   */
+  suitsGive?: number[];
+  suitsGet?: number[];
+  wildGive?: number;
+  wildGet?: number;
 }
 
 export type PreRollAction =

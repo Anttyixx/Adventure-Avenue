@@ -95,6 +95,60 @@ describe('teams with own money', () => {
     expect(p.cash).toBe(mine);
   });
 
+  it('Partners teammates may trade before rolling, including suits and Suit Yourself cards', async () => {
+    const { G, game } = makeGame('standard', () => undefined, 7, own);
+    const [p, rival, mate] = G.players;
+    const shop = G.nodes.find((s) => s.t === 'shop')!;
+    shop.owner = p.id;
+    p.suits = [true, false, false, false];
+    mate.suits = [false, true, false, false];
+    p.wild = 1;
+    const offer = {
+      from: p.id,
+      to: mate.id,
+      give: [shop.id],
+      get: [],
+      cashGive: 100,
+      cashGet: 0,
+      suitsGive: [0],
+      suitsGet: [1],
+      wildGive: 1,
+    };
+    expect(game.validTrade(offer)).toBe(true);
+    // Never a suit the other already holds, or more Suit Yourself cards than held.
+    expect(game.validTrade({ ...offer, suitsGive: [1] })).toBe(false);
+    expect(game.validTrade({ ...offer, wildGive: 2 })).toBe(false);
+    // Suits never go to a rival.
+    expect(game.validTrade({ ...offer, to: rival.id, get: [], suitsGet: [] })).toBe(false);
+    const [pc, mc] = [p.cash, mate.cash];
+    await game.trade(offer);
+    expect(shop.owner).toBe(mate.id);
+    expect(p.cash).toBe(pc - 100);
+    expect(mate.cash).toBe(mc + 100);
+    expect(p.suits).toEqual([false, true, false, false]);
+    expect(mate.suits).toEqual([true, false, false, false]);
+    expect([p.wild, mate.wild]).toEqual([0, 1]);
+  });
+
+  it('United teammates still never trade', () => {
+    const united = { ...own, teamMoney: 'shared' as const };
+    const { G, game } = makeGame('standard', () => undefined, 7, united);
+    const [p, , mate] = G.players;
+    expect(game.validTrade({ from: p.id, to: mate.id, give: [], get: [], cashGive: 10, cashGet: 0 })).toBe(
+      false,
+    );
+  });
+
+  it('a CPU teammate accepts unless it would be left short of cash', async () => {
+    const { G, game } = makeGame('standard', () => undefined, 7, own);
+    const [p, , mate] = G.players;
+    mate.cash = 500;
+    await game.trade({ from: p.id, to: mate.id, give: [], get: [], cashGive: 0, cashGet: 300 });
+    expect(mate.cash).toBe(200);
+    await game.trade({ from: p.id, to: mate.id, give: [], get: [], cashGive: 0, cashGet: 100 });
+    expect(mate.cash).toBe(200);
+  });
+
   it('cards that name “the other teams” have their own wording', () => {
     const { G } = makeGame('standard', () => undefined, 7, own);
     const card = Object.values(CARDS).find((c) => c.ownText)!;

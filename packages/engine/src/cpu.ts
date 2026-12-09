@@ -732,6 +732,11 @@ function tradeSides(G: GameState, b: Brain, o: TradeOffer): { receives: number; 
 
 /** Whether CPU `o.to` accepts this trade as it is. */
 export function cpuAcceptsTrade(G: GameState, o: TradeOffer): boolean {
+  // Partners: a teammate's trade is good for the team, unless it leaves the CPU short of cash.
+  if (allies(G, o.from, o.to)) {
+    const me = G.players[o.to];
+    return me.cash - o.cashGet + o.cashGive >= Math.min(C.mateKeep, me.cash);
+  }
   const b = brain(G, G.players[o.to]);
   const { receives, gives } = tradeSides(G, b, o);
   return receives >= C.tradeAccept * gives + C.tradeAcceptPlus && b.p.cash >= o.cashGet;
@@ -743,7 +748,8 @@ export function cpuAcceptsTrade(G: GameState, o: TradeOffer): boolean {
  */
 function answerTrade(G: GameState, b: Brain, o: TradeOffer, canCounter: boolean) {
   if (cpuAcceptsTrade(G, o)) return true;
-  if (!canCounter || !b.s.tradeSense) return false;
+  // A teammate's trade is a plain yes or no (no haggling within the team).
+  if (!canCounter || !b.s.tradeSense || allies(G, o.from, o.to)) return false;
   const { receives, gives } = tradeSides(G, b, o);
   const want = C.tradeAccept * gives + C.tradeAcceptPlus;
   const short = Math.ceil((want - receives) / 10) * 10;

@@ -365,6 +365,15 @@ export function teamMode(G: GameState): boolean {
  * Whether teammates share one wallet, property, stock and suits (a teams game made since money is
  * shared, unless set to own wallets): then "you" on cards and effects means the team.
  */
+/**
+ * Whether `p` may trade with `q`: any rival, or in Partners teams (`G.ownWallets`) their own
+ * teammate too (who keeps their own things). Nobody bankrupt, and never themselves.
+ */
+export function canTradeWith(G: GameState, p: Player, q: Player): boolean {
+  if (p.id === q.id || p.bankrupt || q.bankrupt) return false;
+  return !allies(G, p, q) || !!G.ownWallets;
+}
+
 export function sharedTeam(G: GameState): boolean {
   return teamMode(G) && !!G.sharedCash;
 }

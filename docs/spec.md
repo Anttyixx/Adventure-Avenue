@@ -941,6 +941,17 @@ CPU acceptance rule: value each property at value x (1 + 0.35 x squares the CPU 
 group, excluding the square itself when giving it away). Accept if what it receives >= 1.15 x what
 it gives + 20G and it can afford its cash side. CPUs never propose trades in the prototype.
 
+**Teammate trades (Partners only).** In Teams with Team Style: Partners (`G.ownWallets`), a
+player may also trade with their own teammate, during the team's get-ready step before the roll
+(the usual one trade per turn). They are listed as "Name (teammate)" in "Trade with who?". Besides
+properties and cash, a teammate trade can send or ask for **suits** and **Suit Yourself cards**:
+under each side's heading, that player's suits are round buttons (only suits they hold and the
+other lacks can be tapped; a lit one is in the deal) and a stepper sets how many Suit Yourself
+cards change hands. Offers and counter-offers show these as chips ("Spade", "Suit Yourself").
+Suits and cards can't be traded with rivals, or between United teammates (they share everything).
+`canTradeWith` in `rules.ts` decides who can trade. A CPU teammate accepts unless the trade would
+leave it with less than `K.cpu.mateKeep` (200G) cash, and never counters a teammate.
+
 ### Auctions
 
 - **Voluntary:** the owner taps a shop or built plot in the whole-board pop-up and confirms. Opening bid = its value; the winning bid is
@@ -1446,7 +1457,7 @@ normal `K.startCash`; a team of one starts with `K.ownSoloCash`, 4,000G, to make
 teammate), their own shops and plots, their own stock, suits and level (promotions pay a full
 salary to that player). None of "Shared money", "Shared suits and levels" or "Shared property and
 stock" below applies. What stays the team's: teammates move together (both roll, the first mover
-picks a die) and never trade or pay fees to each other; the goal counts **both teammates' net
+picks a die) and never pay fees to each other (they may trade before the roll, including suits and Suit Yourself cards: see "Teammate trades"); the goal counts **both teammates' net
 worth added up**, and either wins for the team at the bank; "until the next turn" effects still
 end together at the start of the team's turn; venture line bonuses count both teammates' panels; a
 bankrupt player's team loses. **Districts:** a property is bought for the team but owned by whoever

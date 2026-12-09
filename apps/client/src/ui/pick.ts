@@ -9,6 +9,7 @@ import {
   K,
   PLAYER_COLORS,
   allies,
+  canTradeWith,
   isProperty,
   owns,
   ownedSquares,
@@ -23,6 +24,7 @@ import type { BoardView } from '../board';
 import { shortName, squareName } from '../names';
 import { clear, fmt, h } from './dom';
 import type { Hud, PromptButton } from './hud';
+import { suitIconURL, wildIconURL } from '../icons';
 import { boardPopup } from './minimap';
 import { buildPrompt, stockModal } from './modals';
 
@@ -410,6 +412,30 @@ function tradeChip(G: GameState, id: number, onRemove?: () => void): HTMLElement
   );
 }
 
+const SUIT_LABELS = ['Spade', 'Heart', 'Diamond', 'Club'];
+
+/**
+ * Partners trades: the suits and Suit Yourself cards one side passes, as chips like the
+ * properties' (tapping one can take it out).
+ */
+function cardChips(suits: number[] | undefined, wild: number | undefined): HTMLElement[] {
+  return [
+    ...(suits ?? []).map((i) =>
+      h('span', { class: 'tb-chip suit' }, h('img', { src: suitIconURL(i, true), alt: '' }), SUIT_LABELS[i]),
+    ),
+    ...(wild
+      ? [
+          h(
+            'span',
+            { class: 'tb-chip suit wild' },
+            h('img', { src: wildIconURL(), alt: '' }),
+            wild > 1 ? `Suit Yourself x${wild}` : 'Suit Yourself',
+          ),
+        ]
+      : []),
+  ];
+}
+
 /** Cash in a trade: minus, the amount (can be typed), plus. Steps of 50G, capped at `max`. */
 function cashStepper(value: number, max: number, onChange: (v: number) => void): HTMLElement {
   const clamp = (v: number) => Math.max(0, Math.min(Math.max(0, max), Math.round(v) || 0));
@@ -460,13 +486,14 @@ export async function tradeOnBoard(
   fixed = false,
 ): Promise<TradeOffer | null> {
   const { G, hud, board } = ctx;
-  const rivals = G.players.filter((q) => !allies(G, q, p) && !q.bankrupt);
+  // Rivals, and in Partners teams the player's own teammate too.
+  const partners = G.players.filter((q) => canTradeWith(G, p, q));
   let partner = start ? G.players[start.to] : null;
   if (!partner) {
     const id = await hud.prompt<number | null>(
       'Trade with who?',
       [
-        ...rivals.map((q) => ({ label: q.name, value: q.id })),
+        ...partners.map((q) => ({ label: allies(G, q, p) ? `${q.name} (teammate)` : q.name, value: q.id })),
         { label: 'Cancel', value: null, secondary: true },
       ],
       p.color,
@@ -479,11 +506,85 @@ export async function tradeOnBoard(
   const get = new Set(start?.get ?? []);
   let cashGive = start?.cashGive ?? 0;
   let cashGet = start?.cashGet ?? 0;
+  // Partners teammates may also pass suits and Suit Yourself cards.
+  const mates = allies(G, p, q);
+  const suitsGive = new Set(start?.suitsGive ?? []);
+  const suitsGet = new Set(start?.suitsGet ?? []);
+  let wildGive = start?.wildGive ?? 0;
+  let wildGet = start?.wildGet ?? 0;
   const ids = [...ownedSquares(G, p.id), ...ownedSquares(G, q.id)].filter(isProperty).map((s) => s.id);
 
   const body = h('div', { class: 'trade-bar' });
   const send = h('button', { class: 'btn main' }, fixed ? 'Send' : 'Propose') as HTMLButtonElement;
-  const valid = () => give.size + get.size > 0 || cashGive > 0 || cashGet > 0;
+  const valid = () =>
+    give.size + get.size + suitsGive.size + suitsGet.size > 0 ||
+    cashGive > 0 ||
+    cashGet > 0 ||
+    wildGive > 0 ||
+    wildGet > 0;
+  /**
+   * Partners: a row's suit and Suit Yourself pickers: each suit `who` holds and the other lacks,
+   * lit when it is in the trade, and a count of Suit Yourself cards (up to what `who` holds).
+   */
+  const cardPicker = (
+    who: Player,
+    other: Player,
+    set: Set<number>,
+    wild: number,
+    setWild: (n: number) => void,
+  ) => {
+    const suits = [0, 1, 2, 3].filter((i) => who.suits[i] && !other.suits[i]);
+    if (!suits.length && !who.wild) return null;
+    return h(
+      'div',
+      { class: 'tb-cards' },
+      ...suits.map((i) =>
+        h(
+          'button',
+          {
+            class: `tb-suit ${set.has(i) ? 'on' : ''}`,
+            title: `${SUIT_LABELS[i]}: tap to ${set.has(i) ? 'take it out' : 'add it'}`,
+            'aria-pressed': String(set.has(i)),
+            onclick: () => {
+              if (set.has(i)) set.delete(i);
+              else set.add(i);
+              draw();
+            },
+          },
+          h('img', { src: suitIconURL(i, true), alt: SUIT_LABELS[i] }),
+        ),
+      ),
+      who.wild
+        ? h(
+            'span',
+            {
+              class: `tb-wild ${wild ? 'on' : ''}`,
+              title: `Suit Yourself cards (${who.name} has ${who.wild})`,
+            },
+            h(
+              'button',
+              {
+                class: 'tb-step',
+                'aria-label': 'Fewer Suit Yourself cards',
+                onclick: () => (setWild(Math.max(0, wild - 1)), draw()),
+              },
+              '−',
+            ),
+            h('img', { src: wildIconURL(), alt: 'Suit Yourself' }),
+            h('b', null, String(wild)),
+            h(
+              'button',
+              {
+                class: 'tb-step',
+                'aria-label': 'More Suit Yourself cards',
+                onclick: () => (setWild(Math.min(who.wild, wild + 1)), draw()),
+              },
+              '+',
+            ),
+          )
+        : null,
+    );
+  };
   const lightBoard = () => {
     const labels = new Map<number, string>();
     for (const id of give) labels.set(id, 'Give');
@@ -501,7 +602,14 @@ export async function tradeOnBoard(
     lightBoard();
     draw();
   };
-  const row = (who: Player, label: string, set: Set<number>, cash: number, setCash: (v: number) => void) =>
+  const row = (
+    who: Player,
+    label: string,
+    set: Set<number>,
+    cash: number,
+    setCash: (v: number) => void,
+    cards: HTMLElement | null = null,
+  ) =>
     h(
       'div',
       { class: 'tb-row', style: `--pc:${PLAYER_COLORS[who.color]}` },
@@ -521,6 +629,7 @@ export async function tradeOnBoard(
           ? [...set].map((id) => tradeChip(G, id, () => toggle(id)))
           : [h('span', { class: 'tb-hint' }, `Tap ${who === p ? 'your' : `${who.name}'s`} properties`)]),
       ),
+      cards,
     );
   const draw = () => {
     clear(body);
@@ -529,8 +638,22 @@ export async function tradeOnBoard(
       h(
         'div',
         { class: 'tb-rows' },
-        row(p, 'You give', give, cashGive, (v) => (cashGive = v)),
-        row(q, `${q.name} gives`, get, cashGet, (v) => (cashGet = v)),
+        row(
+          p,
+          'You give',
+          give,
+          cashGive,
+          (v) => (cashGive = v),
+          mates ? cardPicker(p, q, suitsGive, wildGive, (n) => (wildGive = n)) : null,
+        ),
+        row(
+          q,
+          `${q.name} gives`,
+          get,
+          cashGet,
+          (v) => (cashGet = v),
+          mates ? cardPicker(q, p, suitsGet, wildGet, (n) => (wildGet = n)) : null,
+        ),
       ),
       h(
         'div',
@@ -541,7 +664,19 @@ export async function tradeOnBoard(
     );
   };
   send.onclick = () =>
-    valid() && hud.resolvePrompt({ from: p.id, to: q.id, give: [...give], get: [...get], cashGive, cashGet });
+    valid() &&
+    hud.resolvePrompt({
+      from: p.id,
+      to: q.id,
+      give: [...give],
+      get: [...get],
+      cashGive,
+      cashGet,
+      ...(suitsGive.size ? { suitsGive: [...suitsGive] } : {}),
+      ...(suitsGet.size ? { suitsGet: [...suitsGet] } : {}),
+      ...(wildGive ? { wildGive } : {}),
+      ...(wildGet ? { wildGet } : {}),
+    });
   board.overviewHold = true;
   lightBoard();
   draw();
@@ -560,7 +695,7 @@ export function watchTradeOnBoard(ctx: PickCtx, o: TradeOffer): () => void {
   const { G, hud, board } = ctx;
   const a = G.players[o.from];
   const b = G.players[o.to];
-  const row = (who: Player, ids: number[], cash: number) =>
+  const row = (who: Player, ids: number[], cash: number, cards: HTMLElement[]) =>
     h(
       'div',
       { class: 'tb-row', style: `--pc:${PLAYER_COLORS[who.color]}` },
@@ -570,13 +705,19 @@ export function watchTradeOnBoard(ctx: PickCtx, o: TradeOffer): () => void {
         { class: 'tb-chips' },
         ...ids.map((id) => tradeChip(G, id)),
         cash ? h('span', { class: 'tb-chip cash' }, fmt(cash)) : null,
-        !ids.length && !cash ? h('span', { class: 'tb-hint' }, 'Nothing') : null,
+        ...cards,
+        !ids.length && !cash && !cards.length ? h('span', { class: 'tb-hint' }, 'Nothing') : null,
       ),
     );
   const body = h(
     'div',
     { class: 'trade-bar watching' },
-    h('div', { class: 'tb-rows' }, row(a, o.give, o.cashGive), row(b, o.get, o.cashGet)),
+    h(
+      'div',
+      { class: 'tb-rows' },
+      row(a, o.give, o.cashGive, cardChips(o.suitsGive, o.wildGive)),
+      row(b, o.get, o.cashGet, cardChips(o.suitsGet, o.wildGet)),
+    ),
     h('div', { class: 'tb-waiting' }, `${b.name} is deciding…`),
   );
   const labels = new Map<number, string>();
@@ -610,7 +751,7 @@ export async function answerTradeOnBoard(
   const { G, hud, board } = ctx;
   const a = G.players[o.from];
   const b = G.players[o.to];
-  const row = (who: Player, label: string, ids: number[], cash: number) =>
+  const row = (who: Player, label: string, ids: number[], cash: number, cards: HTMLElement[]) =>
     h(
       'div',
       { class: 'tb-row', style: `--pc:${PLAYER_COLORS[who.color]}` },
@@ -620,7 +761,8 @@ export async function answerTradeOnBoard(
         { class: 'tb-chips' },
         ...ids.map((id) => tradeChip(G, id)),
         cash ? h('span', { class: 'tb-chip cash' }, fmt(cash)) : null,
-        !ids.length && !cash ? h('span', { class: 'tb-hint' }, 'Nothing') : null,
+        ...cards,
+        !ids.length && !cash && !cards.length ? h('span', { class: 'tb-hint' }, 'Nothing') : null,
       ),
     );
   const body = h(
@@ -629,8 +771,8 @@ export async function answerTradeOnBoard(
     h(
       'div',
       { class: 'tb-rows' },
-      row(a, 'You get', o.give, o.cashGive),
-      row(b, 'You give', o.get, o.cashGet),
+      row(a, 'You get', o.give, o.cashGive, cardChips(o.suitsGive, o.wildGive)),
+      row(b, 'You give', o.get, o.cashGet, cardChips(o.suitsGet, o.wildGet)),
     ),
     h(
       'div',
@@ -660,7 +802,18 @@ export async function answerTradeOnBoard(
   const counter = await tradeOnBoard(
     ctx,
     b,
-    { from: b.id, to: a.id, give: o.get, get: o.give, cashGive: o.cashGet, cashGet: o.cashGive },
+    {
+      from: b.id,
+      to: a.id,
+      give: o.get,
+      get: o.give,
+      cashGive: o.cashGet,
+      cashGet: o.cashGive,
+      suitsGive: o.suitsGet,
+      suitsGet: o.suitsGive,
+      wildGive: o.wildGet,
+      wildGet: o.wildGive,
+    },
     true,
   );
   return counter ? { counter } : false;

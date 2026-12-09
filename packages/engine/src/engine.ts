@@ -19,6 +19,7 @@ import type { GameEvent, TravelKind } from './events';
 import { randInt, rollMove } from './rng';
 import {
   allies,
+  canTradeWith,
   bestPlayer,
   goalWorth,
   wallet,
@@ -358,7 +359,7 @@ export class Game {
         canStock,
         canAuction: !auctioned && mine.length > 0 && G.players.some((q) => !allies(G, q, p) && !q.bankrupt),
         canRenovate: mine.some((s) => s.t === 'plot' && s.b),
-        canTrade: !traded && G.players.some((q) => !allies(G, q, p) && !q.bankrupt),
+        canTrade: !traded && G.players.some((q) => canTradeWith(G, p, q)),
         ...(team ? { team } : {}),
       });
       if (!act || act.act === 'roll') return;
@@ -1323,9 +1324,24 @@ export class Game {
     const G = this.G;
     const a = G.players[o.from];
     const b = G.players[o.to];
-    // Teammates are one side: they never trade with each other.
-    if (!a || !b || allies(G, a, b) || a.bankrupt || b.bankrupt) return false;
+    // Teammates are one side: they never trade with each other, except Partners teammates
+    // (each keeping their own things), who may also pass suits and Suit Yourself cards.
+    if (!a || !b || !canTradeWith(G, a, b)) return false;
+    const mates = allies(G, a, b);
     if (!Array.isArray(o.give) || !Array.isArray(o.get)) return false;
+    const sg = o.suitsGive ?? [];
+    const sr = o.suitsGet ?? [];
+    const wg = o.wildGive ?? 0;
+    const wr = o.wildGet ?? 0;
+    if (!Array.isArray(sg) || !Array.isArray(sr)) return false;
+    if (!mates && (sg.length || sr.length || wg || wr)) return false;
+    // A suit passes only from someone holding it to someone without it.
+    const suitOk = (list: number[], from: Player, to: Player) =>
+      new Set(list).size === list.length &&
+      list.every((i) => Number.isInteger(i) && i >= 0 && i < 4 && from.suits[i] && !to.suits[i]);
+    if (!suitOk(sg, a, b) || !suitOk(sr, b, a)) return false;
+    if (!Number.isInteger(wg) || !Number.isInteger(wr) || wg < 0 || wr < 0 || wg > a.wild || wr > b.wild)
+      return false;
     if (
       o.cashGive < 0 ||
       o.cashGet < 0 ||
@@ -1333,7 +1349,17 @@ export class Game {
       o.cashGet > Math.max(0, b.cash)
     )
       return false;
-    if (!o.give.length && !o.get.length && !o.cashGive && !o.cashGet) return false;
+    if (
+      !o.give.length &&
+      !o.get.length &&
+      !o.cashGive &&
+      !o.cashGet &&
+      !sg.length &&
+      !sr.length &&
+      !wg &&
+      !wr
+    )
+      return false;
     if (new Set(o.give).size !== o.give.length || new Set(o.get).size !== o.get.length) return false;
     return (
       o.give.every((id) => owns(G, G.nodes[id]?.owner ?? -1, a.id)) &&
@@ -1372,6 +1398,10 @@ export class Game {
         get: (counter.get ?? []).slice(),
         cashGive: Math.floor(counter.cashGive || 0),
         cashGet: Math.floor(counter.cashGet || 0),
+        ...(counter.suitsGive?.length ? { suitsGive: counter.suitsGive.slice() } : {}),
+        ...(counter.suitsGet?.length ? { suitsGet: counter.suitsGet.slice() } : {}),
+        ...(counter.wildGive ? { wildGive: Math.floor(counter.wildGive) } : {}),
+        ...(counter.wildGet ? { wildGet: Math.floor(counter.wildGet) } : {}),
       };
       if (!this.validTrade(next)) break;
       // Back-and-forth terms are not logged; the log shows who is deciding while it happens
@@ -1389,7 +1419,30 @@ export class Game {
         [a, b, offer.cashGive],
         [b, a, offer.cashGet],
       ]);
+      // Partners: suits and Suit Yourself cards change hands too.
+      const moveSuits = (list: number[] | undefined, from: Player, to: Player) =>
+        (list ?? []).forEach((i) => {
+          from.suits[i] = false;
+          to.suits[i] = true;
+        });
+      moveSuits(offer.suitsGive, a, b);
+      moveSuits(offer.suitsGet, b, a);
+      a.wild += (offer.wildGet ?? 0) - (offer.wildGive ?? 0);
+      b.wild += (offer.wildGive ?? 0) - (offer.wildGet ?? 0);
       await this.log(`${b.name} accepted ${a.name}'s trade.`, a.id, 'property', [b.id]);
+      const cards = (suits: number[] | undefined, wild: number | undefined) =>
+        [
+          ...(suits ?? []).map((i) => SUITS[i]),
+          ...(wild ? [`${wild} Suit Yourself card${wild > 1 ? 's' : ''}`] : []),
+        ].join(', ');
+      if (cards(offer.suitsGive, offer.wildGive))
+        await this.log(`${a.name} gave ${b.name} ${cards(offer.suitsGive, offer.wildGive)}.`, a.id, 'suit', [
+          b.id,
+        ]);
+      if (cards(offer.suitsGet, offer.wildGet))
+        await this.log(`${b.name} gave ${a.name} ${cards(offer.suitsGet, offer.wildGet)}.`, b.id, 'suit', [
+          a.id,
+        ]);
       for (const id of [...offer.give, ...offer.get]) {
         groups.add(G.nodes[id].g);
         await this.emit({ type: 'owner', sq: id, owner: G.nodes[id].owner });

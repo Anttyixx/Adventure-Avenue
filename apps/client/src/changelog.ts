@@ -35,6 +35,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-09-partners-trades',
+    date: 'Dec 9, 2026',
+    title: 'Partners trades',
+    features: [
+      {
+        tag: 'new',
+        title: 'Trade with your teammate',
+        text: 'In Partners teams, you can trade with your teammate before your team rolls: send or ask for properties, cash, suits and Suit Yourself cards.',
+      },
+    ],
+  },
+  {
     id: '2026-12-09-partners-cards',
     date: 'Dec 9, 2026',
     title: 'Partners player cards',
