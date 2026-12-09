@@ -1302,8 +1302,7 @@ headings are large.
   the game is played on this device.
 - **Target net worth:** 5,000G by default; arrows on each digit set any amount in 1,000G steps from
   1,000G to 90,000G (like the share picker); no Min or Max buttons.
-- **Game settings** are a list of cards, one setting per card and one card per row: Teams and
-  Team Style (teams games only; **United**, the default: the team shares all its resources, or
+- **Game settings** are a list of cards, one setting per card and one card per row: Team Style (teams games only; **United**, the default: the team shares all its resources, or
   **Partners**: each teammate keeps their own, see "Partners" under Teams mode), Rule Set, Winning Goal (Team Goal), Weighted Die (Off / On, default Off: 6 and 7 a
   little rarer to roll for movement), Stocks and Vacant Plots (the last two with the Standard rules
   only). The game info pop-up lists the die (Fair or Weighted) and, in teams games, the team style (United or Partners). Each card has the setting's name, a short line on what it does followed by
@@ -1371,12 +1370,10 @@ it off.
 two picture cards: **Normal** ("Everyone for themselves. 2 to 5 players.") and **Teams** ("Up to
 3 teams of 1 or 2. Share your money and a goal."); Cancel, Escape or tapping outside closes it.
 Game setup then opens in that mode, so its screen differs by mode: a teams game is titled "New
-Teams Game" (joined players see "Joined Teams Game"), its settings start with a **Teams** row
-(**As set** / **Random**, with a note on how teams work), its goal reads "Team Goal", and the seat
-bar groups its slots by team. **Random** deals the players into the teams at random as the game
-starts (`MatchOptions.randomTeams`, seeded, so online games agree): the number of teams and their
-sizes stay as arranged in the seat bar, only who is on which team changes. The host also has a
-**Random Teams** button over Ready (in place of the status line, which stays for screen readers):
+Teams Game" (joined players see "Joined Teams Game"), its settings start with **Team Style** (United /
+Partners), its goal reads "Team Goal", and the seat bar groups its slots by team. There is no
+random-teams setting (`MatchOptions.randomTeams` stays in the engine, unused by setup). The host
+has a **Random Teams** button over Ready (in place of the status line, which stays for screen readers):
 it deals everyone into new teams right away (the players drop into their new teams one by one,
 each team lighting up as a player lands), keeping each team's size and making the teammates
 differ from before where they can, and everyone (joined friends too) must tap Ready again, so
@@ -1445,8 +1442,9 @@ stock" below applies. What stays the team's: teammates move together (both roll,
 picks a die) and never trade or pay fees to each other; the goal counts **both teammates' net
 worth added up**, and either wins for the team at the bank; "until the next turn" effects still
 end together at the start of the team's turn; venture line bonuses count both teammates' panels; a
-bankrupt player's team loses. **Districts:** a property belongs to whoever bought it, so only they
-may invest in, renovate or auction it, but every property either teammate owns in a district
+bankrupt player's team loses. **Districts:** a property is bought for the team but owned by whoever
+bought it: it shows the team's color (teammates share it), the buyer collects its fees, and only
+they may invest in, renovate or auction it, but every property either teammate owns in a district
 counts toward that district for both (`districtCounts` in `rules.ts`): district counts, fees, max
 values and expansion, so teammates holding a district between them **dominate** it together (the
 banner names both: "Rosa and Milo dominate the Docks!"). **Landing on a teammate's property** is

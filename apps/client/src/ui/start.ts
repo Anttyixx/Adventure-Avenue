@@ -275,8 +275,6 @@ interface RuleSettings {
   roundCap: number;
   plots: PlotSetting;
   stocks: StockSystem;
-  /** Teams: deal the players into the teams at random as the game starts. */
-  randomTeams?: boolean;
   /** Movement rolls use the weighted die (6 and 7 a little rarer). */
   weightedDie?: boolean;
   /** Teams: teammates share one wallet, shops and stock (default) or keep their own. */
@@ -430,7 +428,7 @@ function scrollLine(list: HTMLElement): HTMLElement {
 }
 
 /**
- * The rules panel: one card per setting, one per row (teams games start with how teams are made),
+ * The rules panel: one card per setting, one per row (teams games start with Team Style),
  * then rule set, the goal (arrows on each digit, in 1,000G steps), stocks and vacant plots
  * (arrows cycle through the amounts). The cards scroll inside the panel beside a slim scroll line
  * when they don't fit. Without `edit` everything is shown but locked.
@@ -452,34 +450,14 @@ export function rulesPanel(st: RuleSettings, edit?: (patch: Partial<RuleSettings
   const list = h(
     'div',
     { class: 'su-rules' },
-    // Teams games say how teams are made (the mode itself was picked before setup opened).
-    teams
-      ? setting(
-          'mode',
-          'Teams',
-          'Teammates move together and win together.',
-          // How to arrange teams only for the host setting up.
-          st.randomTeams
-            ? 'Players are shuffled into the teams as the game starts.'
-            : edit
-              ? 'Up to 3 teams of 1 or 2: tap + in a team to add to it.'
-              : 'Teams of 1 or 2, as the host sets them.',
-          seg(
-            'Teams',
-            [false, true],
-            !!st.randomTeams,
-            (v) => (v ? 'Random' : 'As set'),
-            edit && ((v) => edit({ randomTeams: v })),
-          ),
-        )
-      : null,
+    // Teams games start with how teammates play together (the mode was picked before setup).
     teams
       ? setting(
           'money',
           'Team Style',
           'How teammates play together.',
           st.teamMoney === 'own'
-            ? 'Partners: each keeps their own money, shops, stock and suits. Shops in a district count for the team.'
+            ? 'Partners: each keeps their own money, stock and suits. Shops are bought for the team (in its color) but the buyer collects the fees.'
             : 'United: the team shares everything: money (3,000G to start), shops, stock and suits.',
           seg(
             'Team Style',
@@ -1007,7 +985,6 @@ export function setupScreen(
   const saved = readJSON(OPTS_KEY, {
     target: K.defaultTarget as number,
     teamTarget: undefined as number | undefined,
-    randomTeams: false,
     weightedDie: false,
     teamMoney: 'shared' as TeamMoney,
     roundCap: 0,
@@ -1031,7 +1008,6 @@ export function setupScreen(
   const st: RuleSettings = {
     // Teams games keep their own goal (the team's), suggested from the normal one at first.
     target: cleanTarget(mode === 'teams' ? (saved.teamTarget ?? teamTarget(saved.target)) : saved.target),
-    ...(mode === 'teams' && saved.randomTeams ? { randomTeams: true } : {}),
     ...(saved.weightedDie ? { weightedDie: true } : {}),
     ...(mode === 'teams' && saved.teamMoney === 'own' ? { teamMoney: 'own' as const } : {}),
     // The round limit option was removed: games have none (older saved options may have one).
@@ -1997,7 +1973,6 @@ export function guestSetup(root: HTMLElement, room: GuestSetupRoom, handlers: Gu
             roundCap: lobby.roundCap,
             plots: lobby.plots ?? 'few',
             stocks: lobby.stocks ?? 'dynamic',
-            randomTeams: lobby.randomTeams,
             weightedDie: lobby.weightedDie,
             teamMoney: lobby.teamMoney,
           })

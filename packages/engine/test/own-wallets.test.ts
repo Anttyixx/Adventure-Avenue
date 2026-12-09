@@ -83,6 +83,18 @@ describe('teams with own money', () => {
     expect(inv && inv.kind === 'invest' && inv.shops.map((o) => o.sq)).toEqual([shops[1].id]);
   });
 
+  it('a rival pays the fee to the teammate who bought the shop, in the team’s color', async () => {
+    const { G, game } = makeGame('standard', () => undefined, 7, own);
+    const [p, rival, mate] = G.players;
+    const shop = G.nodes.find((s) => s.t === 'shop')!;
+    shop.owner = mate.id;
+    expect(G.players[shop.owner].color).toBe(p.color);
+    const [mine, theirs] = [p.cash, mate.cash];
+    await game.landShop(rival, shop);
+    expect(mate.cash).toBeGreaterThan(theirs);
+    expect(p.cash).toBe(mine);
+  });
+
   it('cards that name “the other teams” have their own wording', () => {
     const { G } = makeGame('standard', () => undefined, 7, own);
     const card = Object.values(CARDS).find((c) => c.ownText)!;

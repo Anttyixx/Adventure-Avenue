@@ -35,6 +35,19 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-09-partners-shops',
+    date: 'Dec 9, 2026',
+    title: 'Partners shops',
+    features: [
+      {
+        tag: 'rules',
+        title: 'Partners shops',
+        text: 'In Partners teams, shops are bought for the team and show its color, but the teammate who bought one collects its fees.',
+      },
+    ],
+    extras: ['The Teams setting is gone: use the Random Teams button to shuffle teams'],
+  },
+  {
     id: '2026-12-09-team-money',
     date: 'Dec 9, 2026',
     title: 'Team Style: United or Partners',

@@ -886,9 +886,9 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
   the card grid pop-up (5.9): each card has an 86px grass picture of characters on discs in player
   colors (Normal: four colors; Teams: two pairs of one color with "vs"), a Lilita 18px title and
   a 12px muted line; hover or focus lifts it 2px.
-- **Teams card** in the rules panel (`.su-set-mode`, teams games only): the first setting card,
-  "Teams", with **As set** / **Random** (`seg`) and a line on what teammates share, then how the
-  teams are made (by the team chips or dealt at random).
+- **Team Style card** in the rules panel (`.su-set-money`, teams games only): the first setting
+  card, "Team Style", with **United** / **Partners** (`seg`) and a line on what the picked style
+  shares. Random teams are only the seat bar's **Random Teams** button, not a setting.
 - **Dice tray** (`ui/teamdice.ts`, inside the action bar as a rich prompt): the question centered
   above `.team-tray`, two bare `.team-die` buttons (no box, border or label; 22px apart), each
   holding the board's die as a 46px vector image (`rolledDie`, `.rolled-die`: the same shape,
