@@ -1304,7 +1304,7 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
 
 ### 5.19 Board overlays (canvas)
 
-Board rolls, turn-order dice, movement counters, the Teams tray and small motel dice use the same ivory sprite with a navy rim. Draw the pips separately so the face can change as the die rolls or counts down.
+Board rolls, turn-order dice, movement counters, the Teams tray and small motel dice use the same ivory sprite with a flat center, a warm bevel and a navy rim. Draw the pips separately so the face can change as the die rolls or counts down.
 
 - **Choices:** other squares dim; choice squares get a tint of the chooser's color, a pulsing
   white outline glowing in that color, spreading white rings and bouncing pins.
