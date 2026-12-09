@@ -1653,6 +1653,41 @@ export function setupScreen(
     setTeams(rows.map((r, i) => [r.seat, next[i]] as [number, number]));
     room?.clearReady();
     draw();
+    dealIn();
+  };
+  /** The deal running (a newer shuffle stops the older one's sounds). */
+  let dealGen = 0;
+  /**
+   * After a shuffle: the players drop into their new teams one by one, left to right, each team's
+   * frame glowing in its color as a player lands (none with reduced motion).
+   */
+  const dealIn = () => {
+    const gen = ++dealGen;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const slots = [...frame.bar.querySelectorAll<HTMLElement>('.sb-slot.seat')];
+    slots.forEach((slot, i) => {
+      const delay = 80 + i * 170;
+      slot.animate(
+        [
+          { opacity: 0, transform: 'translateY(-28px) scale(0.5)' },
+          { opacity: 1, transform: 'translateY(4px) scale(1.08)', offset: 0.65 },
+          { opacity: 1, transform: 'none' },
+        ],
+        { duration: 440, delay, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'backwards' },
+      );
+      const group = slot.closest<HTMLElement>('.sb-group');
+      const color = group ? getComputedStyle(group).getPropertyValue('--tc').trim() : '';
+      if (group && color)
+        group.animate(
+          [
+            { boxShadow: `0 0 0 0 ${color}00` },
+            { boxShadow: `0 0 16px 3px ${color}` },
+            { boxShadow: `0 0 0 0 ${color}00` },
+          ],
+          { duration: 520, delay: delay + 260 },
+        );
+      window.setTimeout(() => gen === dealGen && slot.isConnected && sound.play('join'), delay + 260);
+    });
   };
 
   const leaveRoom = () => {

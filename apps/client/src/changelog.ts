@@ -55,7 +55,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       {
         tag: 'new',
         title: 'Random Teams button',
-        text: 'In a Teams game, the host can tap Random Teams above Ready to deal everyone into new teams right away. Don’t like them? Tap again. Everyone taps Ready again after a shuffle.',
+        text: 'In a Teams game, the host can tap the blue Random Teams button above Ready to deal everyone into new teams right away, each player dropping into their new team one by one. Don’t like them? Tap again. Everyone taps Ready again after a shuffle.',
       },
     ],
   },

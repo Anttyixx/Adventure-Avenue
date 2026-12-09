@@ -1022,8 +1022,12 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
   hover, and others are plain). New players pop in (`.arrive`, .32s scale/rise). Right: `.sb-side` (140px; 104
   on phones): the status line (`.su-status`, centered, muted 12px; green when starting, red when
   blocked; in a teams game the host sees the **Random Teams** button `.sb-shuffle` in its place,
-  the line kept for screen readers: navy 88%, 2px `--glass-line` border, 12px radius, Lilita 15px
-  (12px on phones), gold border and 12% gold tint on hover) over the **Ready** button `.sb-go`
+  the line kept for screen readers: built like Ready but blue, a `#6fa3ff`-`#3e7bfa` face on a
+  3px `#2552b8` lip, white Lilita 15px (12px on phones), 12px radius, lighter on hover, pressed
+  2px down; `.sb-side.has-action` lets it grow to fill the room over Ready, so the side has no
+  gap. After a shuffle the players drop into their slots one by one, left to right (`dealIn`:
+  from 28px up at half size, overshooting to 1.08, 440ms, 170ms apart), each team's frame glowing
+  in its color and the join sound playing as a player lands; none with reduced motion) over the **Ready** button `.sb-go`
   (Lilita 20px, full width: the action bar's gold
   main button, 12px radius, 3px `#c98f12` lip and the sweeping light `ab-sweep`; green "✓ Ready" with a darker green
   lip when on). The + opens `popMenu` (`.sb-menu`: a rounded rectangle centered over the slot, 10px above the

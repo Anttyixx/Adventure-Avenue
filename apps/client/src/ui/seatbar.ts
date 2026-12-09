@@ -248,7 +248,7 @@ function build(
     // While swapping, the note and its Cancel take the status line's and Ready's place.
     h(
       'div',
-      { class: 'sb-side' },
+      { class: `sb-side ${action && !hint ? 'has-action' : ''}` },
       ...(hint
         ? [hint]
         : [

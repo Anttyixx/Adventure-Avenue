@@ -1376,7 +1376,8 @@ bar groups its slots by team. **Random** deals the players into the teams at ran
 starts (`MatchOptions.randomTeams`, seeded, so online games agree): the number of teams and their
 sizes stay as arranged in the seat bar, only who is on which team changes. The host also has a
 **Random Teams** button over Ready (in place of the status line, which stays for screen readers):
-it deals everyone into new teams right away, keeping each team's size and making the teammates
+it deals everyone into new teams right away (the players drop into their new teams one by one,
+each team lighting up as a player lands), keeping each team's size and making the teammates
 differ from before where they can, and everyone (joined friends too) must tap Ready again, so
 nobody starts with teams they didn't see. Tap it again for another deal. A normal game shows none of these. To change mode, go Back and press Play again.
 
