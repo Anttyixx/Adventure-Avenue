@@ -116,7 +116,7 @@ const rnd = (n: number) => Math.floor(Math.random() * n);
  * Controls for UI elements that were just added or changed: they shake once and glow so they
  * are easy to find. Update this list with each change.
  */
-const RECENT = new Set(['Team turn banner', 'Turn banner']);
+const RECENT = new Set(['Log: long turn (full size)', 'Game log']);
 
 /**
  * Which board the lab plays on: Town with portal links (square, the default) or Twin Lakes (hex),
@@ -2913,6 +2913,20 @@ export async function openLab(app: HTMLElement, section?: string) {
         await game.log(`${p.name} rolled a 2.`, p.id, 'move', [], { action: 'roll' });
         await game.logArrival(p, sq);
         await game.log(`${p.name} paid 40G.`, p.id, 'money', [], { sq: sq.id });
+        refresh();
+        hud.refreshLog();
+      }),
+      btn('Log: long turn (full size)', async () => {
+        // A turn with more entries than fit: its full-size button shows beside "Turn N".
+        hud.toggleLog(true);
+        const p = G.players[G.order[G.turn]];
+        const shops = G.nodes.filter((n) => n.t === 'shop');
+        for (let i = 0; i < 9; i++) {
+          const sq = shops[i % shops.length];
+          await game.log(`${p.name} rolled a ${1 + (i % 6)}.`, p.id, 'move', [], { action: 'roll' });
+          await game.logArrival(p, sq);
+          await game.log(`${p.name} paid ${20 + i * 10}G.`, p.id, 'money', [], { sq: sq.id });
+        }
         refresh();
         hud.refreshLog();
       }),

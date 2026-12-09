@@ -35,6 +35,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-09-full-log',
+    date: 'Dec 9, 2026',
+    title: 'Read the whole turn',
+    features: [
+      {
+        tag: 'better',
+        title: 'Full-size log turns',
+        text: 'When a turn in the game log has more events than fit, a button by its turn number pulls it out to fill the right side of the screen, so you can scroll through every event. Tap it again to go back.',
+      },
+    ],
+  },
+  {
     id: '2026-12-08-team-dice',
     date: 'Dec 8, 2026',
     title: 'Teams: dice, log and glance',

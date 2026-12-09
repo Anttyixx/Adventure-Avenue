@@ -529,7 +529,8 @@ export class Hud {
     this.logPanel.addEventListener(
       'touchmove',
       (e) => {
-        if (logStyle() !== 'stack' || this.logTouchY == null) return;
+        // Full size: the turn scrolls like any list.
+        if (logStyle() !== 'stack' || this.logTouchY == null || this.logFull) return;
         const y = e.touches[0]?.clientY ?? this.logTouchY;
         e.preventDefault();
         if (Math.abs(y - this.logTouchY) < 36) return;
@@ -2302,8 +2303,15 @@ export class Hud {
     // actually passed on, so the last turn stays up until then), else the game's own.
     const liveKey = this.logTurn ?? liveTurnKey(this.G);
     const pinned = !old || Math.abs(keep - this.logPinTop) < 40 || liveKey !== this.logLiveKey;
-    // Browsing back through the stacked log ends when a new turn starts.
-    if (liveKey !== this.logLiveKey) this.logBack = 0;
+    // Browsing back through the stacked log ends when a new turn starts; a turn being played
+    // shown full size moves on to the new one.
+    if (liveKey !== this.logLiveKey) {
+      this.logBack = 0;
+      if (this.logFull && this.logFull === this.logLiveKey) {
+        this.logFull = liveKey;
+        this.logFullScroll = null;
+      }
+    }
     this.logLiveKey = liveKey;
     const stacked = logStyle() === 'stack';
     // Stacked: the turn in front (the one being played, or an earlier one scrolled back to) is
@@ -2313,9 +2321,17 @@ export class Hud {
     const frontKey = keys[keys.length - 1];
     // Scrolled back: a column from the turn scrolled to down to the one being played, the
     // earliest at the top, in a fixed area on the right; turns running past its bottom fade out.
-    const browsing = stacked && this.logBack > 0;
+    // Full size: just that turn (gone from the log: back to the stack).
+    if (this.logFull && (!stacked || !keys.includes(this.logFull))) this.logFull = null;
+    const full = this.logFull;
+    // Where the full-size turn was scrolled to (kept unless it was at its newest entries).
+    const oldFull = full ? old?.querySelector<HTMLElement>('.turn-card.front .turn-body') : null;
+    if (oldFull)
+      this.logFullScroll =
+        oldFull.scrollTop + oldFull.clientHeight >= oldFull.scrollHeight - 8 ? null : oldFull.scrollTop;
+    const browsing = stacked && !full && this.logBack > 0;
     const top = keys.length - 1 - this.logBack;
-    const shown = browsing ? keys.slice(top) : [frontKey];
+    const shown = full ? [full] : browsing ? keys.slice(top) : [frontKey];
     // What was there before the redraw, so what changed can grow, shrink or fade in smoothly
     // (not on the log's first draw, which just appears).
     const animate = !first && this.logSeen >= 0;
@@ -2418,6 +2434,8 @@ export class Hud {
       fresh,
       onTile: (id) => this.board.focusLogTile(id),
       onCard: (id) => this.showCard(id),
+      onFull: stacked ? (key) => this.toggleLogFull(key) : undefined,
+      fullKey: full,
       // The turns in view are open (and, in the column, ones leaving it, so they shrink away whole).
       open: stacked ? new Set([...shown, ...before.view.keys()]) : this.logOpenTurns,
       // Stacked, turns are browsed by scrolling, so their headers are not fold buttons.
@@ -2460,7 +2478,22 @@ export class Hud {
     // Stacked log (the default): no panel; the turns stack like the player cards (see `stackLog`).
     this.logPanel.classList.toggle('chromeless', stacked);
     this.logPanel.classList.toggle('browsing', browsing);
+    this.logPanel.classList.toggle('full', !!full);
     if (stacked) this.stackLog(list, shown);
+    if (full) {
+      // Full size: the turn fills the right side and scrolls; no cap, no following.
+      list.style.height = '';
+      const body = list.querySelector<HTMLElement>('.turn-card.front .turn-body');
+      if (body) {
+        const at = this.logFullScroll;
+        requestAnimationFrame(() => {
+          body.scrollTop = at ?? body.scrollHeight;
+        });
+        body.scrollTop = at ?? body.scrollHeight;
+      }
+      if (animate) this.animateLog(list, before, stacked);
+      return;
+    }
     if (oldCap) {
       const body = list.querySelector<HTMLElement>(`.turn-card.front[data-key="${oldCap.key}"] .turn-body`);
       if (body) {
@@ -2519,6 +2552,21 @@ export class Hud {
   >();
   /** How many turns back the stacked log is showing (0: the turn being played). */
   private logBack = 0;
+  /**
+   * The turn shown full size (its button: on a turn whose entries are cut off), pulled out of
+   * the stack to fill the right side of the screen, scrolling; null: the stack.
+   */
+  private logFull: string | null = null;
+
+  /** Show turn `key` full size, or (tapped on the full-size turn) go back to the stack. */
+  private toggleLogFull(key: string) {
+    this.logFull = this.logFull === key ? null : key;
+    // Opened at its newest entries.
+    this.logFullScroll = null;
+    this.renderLog(true);
+  }
+  /** The full-size turn's scroll, kept across redraws (null: at its newest entries). */
+  private logFullScroll: number | null = null;
   private logWheel = { sum: 0, at: 0, step: 0 };
   private logTouchY: number | null = null;
   private logLeave = 0;
@@ -2576,7 +2624,8 @@ export class Hud {
    * Small trackpad scrolls add up to one step, and steps are paced so each move can be seen.
    */
   private onLogWheel(e: WheelEvent) {
-    if (logStyle() !== 'stack') return;
+    // Full size: the turn scrolls like any list.
+    if (logStyle() !== 'stack' || this.logFull) return;
     e.preventDefault();
     e.stopPropagation();
     const now = performance.now();

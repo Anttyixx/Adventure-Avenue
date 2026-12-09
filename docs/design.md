@@ -1154,6 +1154,13 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
   the first line. Names in the log are bold Lilita at 14px with `line-height: 1`, so they never
   stretch that line. Follow-ups hang off a 2px line that runs straight down from the centre of the
   main icon. The turn header's portrait sits in the same 22px column.
+- **Full-size turn** (`.turn-full`, `Hud.logFull` / `toggleLogFull`): a 24px button (7px radius,
+  8% white, 1px 22% white border, a 14px stroked icon: arrows out to the corners, or in from them
+  when full size) in the turn header just left of "Turn N"; CSS shows it only on a front turn whose
+  body is `.clamped`, and on the full-size turn. Full size (`.log-panel.chromeless.full`): the
+  panel runs from `--top-free` to 10px above the bottom (over the player cards), only the front
+  turn shows (no strips, no float), and its body fills the card and scrolls (`overflow-y: auto`, no
+  fade mask). The scroll is kept across redraws (`logFullScroll`; null: pinned to the newest).
 - **Team turn cards** (Teams): a team's two turns are one `.turn-card` (`turnKey`): the header
   (`.turn-head.team`) shows the first teammate's character, the second's beside it at 20x23 and
   6px tucked in, and the team's name; a normal entry (`.log-pass`, move icon) "The turn passes to

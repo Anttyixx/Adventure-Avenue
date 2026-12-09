@@ -114,6 +114,14 @@ export function turnKeys(G: GameState, currentKey: string): string[] {
   return keys.reverse();
 }
 
+/** Arrows out to the corners (full size), or in from them (back to the stack). */
+function fullIcon(shrink: boolean): HTMLElement {
+  const d = shrink ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5';
+  const el = h('span', { class: 'turn-full-ico', 'aria-hidden': 'true' });
+  el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+  return el;
+}
+
 export interface LogNode {
   line: LogLine;
   children: LogNode[];
@@ -156,6 +164,13 @@ export function logView(
     open?: Set<string>;
     /** An earlier turn's header was tapped. */
     onToggle?: (key: string) => void;
+    /**
+     * The stacked log's full-size button (on a turn whose entries are cut off, or the turn shown
+     * full size): tapped on turn `key`.
+     */
+    onFull?: (key: string) => void;
+    /** The turn shown full size, if any. */
+    fullKey?: string | null;
   } = {},
 ): HTMLElement {
   const groups = groupLog(G);
@@ -202,6 +217,24 @@ export function logView(
         { style: `color:color-mix(in srgb, ${color} 55%, #fff)` },
         p ? (team ? teamColorName(p.color) : p.name) : 'Earlier',
       ),
+      // Full size: shown (by CSS) when the turn's entries are cut off, and on the full-size turn,
+      // where it goes back to the stack.
+      opts.onFull
+        ? h(
+            'button',
+            {
+              type: 'button',
+              class: 'turn-full',
+              title: opts.fullKey === g.key ? 'Back to the stack' : 'Show the whole turn',
+              'aria-label': opts.fullKey === g.key ? 'Back to the stack' : 'Show the whole turn',
+              onclick: (e: MouseEvent) => {
+                e.stopPropagation();
+                opts.onFull?.(g.key);
+              },
+            },
+            fullIcon(opts.fullKey === g.key),
+          )
+        : null,
       g.round != null
         ? h(
             'span',

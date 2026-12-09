@@ -1936,6 +1936,87 @@ input[type='range'] {
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12px);
   mask-image: linear-gradient(to bottom, transparent, #000 12px);
 }
+/* The full-size button, left of "Turn N": only on a turn whose entries are cut off (the
+   newest kept in view), and on the turn shown full size, where it goes back to the stack. */
+.turn-full {
+  display: none;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    transform 0.15s;
+}
+.turn-full:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+.turn-full:active {
+  transform: scale(0.92);
+}
+.turn-full:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.turn-full-ico,
+.turn-full-ico svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+.log-panel.chromeless .turn-card.front:has(.turn-body.clamped) .turn-full,
+.log-panel.chromeless.full .turn-card.front .turn-full {
+  display: grid;
+}
+/* With the button showing, "Turn N" sits just right of it. */
+.turn-head .turn-full + .turn-round {
+  margin-left: 8px;
+}
+/* Full size: the turn is pulled out of the stack and fills the right side of the screen, from
+   under the toolbar to the bottom (over the player cards), its entries scrolling. */
+.log-panel.chromeless.full {
+  bottom: 10px;
+  height: auto;
+  max-height: none;
+  touch-action: auto;
+}
+.log-panel.chromeless.full .sb-log {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.log-panel.chromeless.full .log-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
+  padding-bottom: 14px;
+}
+.log-panel.chromeless.full .log-list > .turn-card:not(.front) {
+  display: none;
+}
+.log-panel.chromeless.full .turn-card.front {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  animation: none;
+}
+.log-panel.chromeless.full .turn-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
 /* Phones too: the stacked log stays above the player cards (never over them). */
 @media (max-height: 500px) {
   .log-panel.chromeless {
