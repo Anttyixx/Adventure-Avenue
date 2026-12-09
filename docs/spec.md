@@ -1394,7 +1394,14 @@ player too), and everything either teammate earns or pays (fees, salary, dividen
 cards) comes into or out of the same cash. Money passing between teammates changes nothing.
 They also share **one net worth**: the team's cash, counted once, plus the team's property and
 stock. Both teammates' player pages show it, and its ring shows the team's cash, property and
-stock. Suits and levels stay each player's own.
+stock.
+
+**Shared suits and levels.** Teammates also share their suits (`G.sharedSuits`, new teams games):
+a suit or Suit Yourself card either teammate collects is the team's, so both hold it. When either
+teammate reaches the bank with all four, **the team** is promoted: both teammates go up a level
+together and their suits clear, but the promotion pays only `K.teamPromotion` (60%) of a normal
+salary, once, into the shared wallet ("Rosa's team was promoted to level 2 and earned 360G.").
+Teams games saved before this keep each player's own suits and levels.
 
 **Shared property and stock.** Teammates own everything together, like one player. A shop or
 plot either teammate buys counts as both of theirs (`owns` in `rules.ts`; the board still shows
@@ -1420,26 +1427,28 @@ turn", with both teammates' characters). The second teammate's turn in the same 
 banner of its own. A solo player's banner keeps their name ("Wren's turn").
 
 **Turn order.** Teammates take their turns together, one team after another (the order of the
-teams and the order within each team are random, and stay the same all game). A solo player
-takes a normal turn and rolls one die (no team roll).
+teams is random and stays the same all game). Within each team, the teammates **swap who moves
+first every round** (`swapTeamLeads`, at each new round); in the first round the order is random,
+except that a person teamed with a CPU moves first. A solo player takes a normal turn and rolls
+one die (no team roll).
 
 **Getting ready.** Nobody rolls until both teammates are ready. The first teammate to move starts
 the team's turn with the usual options (sell stock, trade, auction, renovate), but the action bar
-asks "Rosa, get ready to roll. Milo gets ready next." and the main button is **Ready** (the log:
-"Rosa is ready to roll."). The turn then passes to their teammate: the camera moves to them and
-their team card features them (no banner: the log shows who is acting). They
-get the same options, with "Rosa is ready. Milo, your turn to get ready, then roll." and the main
-button **Roll dice**. While a CPU or a friend gets ready the status line says "Milo is getting
-ready to roll...". The teammate does not get ready again on their own turn.
+asks "Rosa, anything to do before you roll? Milo gets ready next." and the main button is
+**Ready to roll** (the log: "Rosa is ready to roll."). The turn then passes to their teammate: the
+camera moves to them and their team card features them (no banner: the log shows who is acting).
+They get the same options, with "Rosa is ready. Milo, anything to do before you roll?" and the
+same **Ready to roll** button (the log: "Milo is ready to roll."); once they tap it, both dice
+roll. While a CPU or a friend gets ready the status line says "Milo is getting ready to roll...".
+The teammate does not get ready again on their own turn.
 
-**The team roll.** Once both are ready the turn passes to the team's picker (so a person teamed
-with a CPU is the active player for the roll and the choice). **Roll dice** rolls both dice: the
+**The team roll.** Once both are ready the turn passes back to the teammate moving first, who is
+the team's **picker**. Both dice roll: the
 first teammate's die tumbles over their head, then their teammate's over theirs. Both dice then pop
-out (a quick swell, then shrinking away) and pop into the picker's action bar. The
-team's **picker** chooses which die they take, and their teammate gets the other. The picker
-alternates by round: the first teammate to move picks in odd rounds, the other in even rounds.
-A person teamed with a CPU always moves first in their team's turn and is the picker every
-round (two people, or two CPUs, take turns as above).
+out (a quick swell, then shrinking away) and pop into the picker's action bar. The picker
+chooses which die they take, and their teammate gets the other. As the teammates swap who moves
+first every round, they also take turns picking (a person teamed with a CPU picks in the first
+round, the CPU in the second, and so on).
 Equal dice skip the choice ("Rosa and Milo both move 3."). The dice tray (action bar) shows the
 question ("Rosa, pick your die. Milo gets the other.") above the two dice, each ringed in its
 roller's color with their name underneath and "Yours" / "Milo's" below that; it starts on the die
@@ -1468,8 +1477,16 @@ offers rivals' properties, and "Tax the leader" takes from the richest player on
 teammate would score it), count a teammate's properties as free, aim stock dumps and blocking at
 the other team, and head for the bank when their team has reached the goal.
 
-Everything else (suits, promotions, cards, trades with the other teams) works as in a normal
-game, per player, with the money, property and stock shared by the team. Teams games change the decisions online, so they need the same build on every
+**Venture cards for teams.** Cards that act on a player's money, shops, fees or suits act on the
+whole team, and in teams games the card shows team wording (`Card.teamText`, `cardText`): Party
+time gives every other team 30G (once per team); Charity gives 10% of your cash to the team in
+last place; Odd or Even closes your team's shops (odd) or every other team's (even); Price hike
+raises your team's fees; Free heart, Suit Yourself and Sudden promotion are the team's. Raised fees
+and closed shops count for the whole team's shops until both teammates' effects run out
+(`feeBoost`, `shopsClosed`), so a teammate's break also closes the team's shops.
+
+Everything else (cards, trades with the other teams) works as in a normal
+game, per player, with the money, property, stock and suits shared by the team. Teams games change the decisions online, so they need the same build on every
 device (`NET_VERSION`).
 
 ## CPU players

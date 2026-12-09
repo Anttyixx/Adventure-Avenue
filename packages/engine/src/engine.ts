@@ -5,7 +5,7 @@
  */
 import { K } from './constants';
 import { playArcade } from './arcade';
-import { CARDS } from './cards';
+import { CARDS, cardText } from './cards';
 import type {
   DecisionAnswer,
   DecisionKind,
@@ -38,8 +38,12 @@ import {
   canPromote,
   expand,
   addStat,
-  isClosed,
+  giveSuit,
+  giveWild,
   isProperty,
+  shopsClosed,
+  suitMates,
+  swapTeamLeads,
   investRoom,
   lineBonus,
   linesThrough,
@@ -269,6 +273,7 @@ export class Game {
       await this.emit({ type: 'teamActive', pid: mate.id, prep: true });
       await this.preRoll(mate, { mate: p.id, last: true });
       if (G.over) return;
+      await this.log(`${mate.name} is ready to roll.`, mate.id, 'move');
     }
 
     this.chain = 0;
@@ -297,6 +302,7 @@ export class Game {
     if (G.turn >= G.order.length) {
       G.turn = 0;
       G.round++;
+      if (G.mode === 'teams') swapTeamLeads(G);
       G.hist.push(G.players.map((q) => netWorth(G, q)));
       if (G.roundCap && G.round > G.roundCap) {
         await this.endGame(bestPlayer(G) ?? ranking(G)[0], 'Round limit reached');
@@ -401,14 +407,14 @@ export class Game {
 
   /**
    * Teams mode, at the start of the team's turn, once both are ready: `p` (moving first) and then
-   * `mate` roll a die each, and the team's picker this round (the first of the pair in odd rounds, the other in
-   * even rounds; a person teamed with a CPU picks every round) chooses which die they take. The teammate's die is kept for their own move
-   * later this turn (`teamDie`); returns `p`'s die.
+   * `mate` roll a die each, and `p` chooses which die they take (the teammates swap who moves
+   * first every round: `advance`). The teammate's die is kept for their own move later this turn
+   * (`teamDie`); returns `p`'s die.
    */
   async teamRoll(p: Player, mate: Player): Promise<number> {
     const G = this.G;
-    // A person teamed with a CPU always picks; otherwise the pair take turns, round by round.
-    const picker = p.cpu !== mate.cpu ? (p.cpu ? mate : p) : G.round % 2 === 1 ? p : mate;
+    // The one moving first picks.
+    const picker = p;
     const other = picker === p ? mate : p;
     // The picker is the one in charge while the dice are rolled and chosen.
     await this.emit({ type: 'teamActive', pid: picker.id });
@@ -522,7 +528,7 @@ export class Game {
       } else if (sq.t === 'bank') {
         if (held.filter(Boolean).length + p.wild >= 4) score += 500;
       } else if (sq.t === 'plot' && sq.b === 'checkpoint' && sq.owner >= 0 && !owns(this.G, sq.owner, p.id)) {
-        if (!isClosed(G.players[sq.owner])) score -= sq.toll;
+        if (!shopsClosed(G, G.players[sq.owner])) score -= sq.toll;
       }
     }
     return score;
@@ -597,7 +603,7 @@ export class Game {
   async motelStop(p: Player, sq: Square, left: number): Promise<boolean> {
     if (left <= 0 || sq.t !== 'plot' || sq.b !== 'motel' || sq.owner < 0) return false;
     const owner = this.G.players[sq.owner];
-    if (isClosed(owner)) return false;
+    if (shopsClosed(this.G, owner)) return false;
     // Your own motel, or your teammate's, costs only the small check-in fee (paid to the bank).
     const own = allies(this.G, sq.owner, p);
     const fee = own ? K.motelFee : squareFee(this.G, sq, p);
@@ -679,7 +685,7 @@ export class Game {
       si = missing[randInt(this.G, missing.length)];
     }
     if (si < 0 || p.suits[si]) return;
-    p.suits[si] = true;
+    giveSuit(this.G, p, si);
     await this.emit({ type: 'suit', pid: p.id, suit: si, passing });
     await this.log(`${p.name} collected the ${SUITS[si]}.`, p.id, 'suit', [], { sq: sq.id });
   }
@@ -708,15 +714,31 @@ export class Game {
     if (landed) p.prev = -1;
   }
 
+  /**
+   * Promotion: a level up and a salary; the suits (and any Suit Yourself cards used) are spent.
+   * Teams sharing their suits are promoted together: the team goes up a level (both teammates)
+   * and earns `K.teamPromotion` of a salary.
+   */
   async promote(p: Player, useWilds: boolean) {
-    if (useWilds) p.wild = Math.max(0, p.wild - (4 - suitCount(p)));
-    const pay = salary(this.G, p);
-    p.level++;
-    p.suits = [false, false, false, false];
+    const mates = suitMates(this.G, p);
+    const team = mates.length > 1;
+    if (useWilds) giveWild(this.G, p, -(4 - suitCount(p)));
+    const pay = Math.floor(salary(this.G, p) * (team ? K.teamPromotion : 1));
+    for (const q of mates) {
+      q.level++;
+      q.suits = [false, false, false, false];
+    }
     p.stats.salary += pay;
     await this.pay(null, p, pay, 'Salary');
     await this.emit({ type: 'promote', pid: p.id, level: p.level, salary: pay });
-    await this.log(`${p.name} was promoted to level ${p.level} and earned ${pay}G.`, p.id, 'suit');
+    await this.log(
+      team
+        ? `${p.name}'s team was promoted to level ${p.level} and earned ${pay}G.`
+        : `${p.name} was promoted to level ${p.level} and earned ${pay}G.`,
+      p.id,
+      'suit',
+      team ? mates.filter((q) => q !== p).map((q) => q.id) : [],
+    );
   }
 
   // ---------------------------------------------------------------- landing
@@ -883,7 +905,7 @@ export class Game {
   async rivalShop(p: Player, sq: Square) {
     const G = this.G;
     const owner = G.players[sq.owner];
-    if (isClosed(owner)) {
+    if (shopsClosed(this.G, owner)) {
       // No fee while the owner is closed, but the shop can still be bought out. Shops are open
       // or closed with their owner, so it opens (or stays closed) with whoever buys it.
       await this.log(`${owner.name}'s shop is closed. No fee!`, p.id, 'effect', [owner.id]);
@@ -1011,7 +1033,7 @@ export class Game {
 
   async payToll(p: Player, sq: Square) {
     const owner = this.G.players[sq.owner];
-    if (isClosed(owner)) return;
+    if (shopsClosed(this.G, owner)) return;
     const fee = squareFee(this.G, sq);
     await this.chargeFee(p, sq, fee);
     sq.toll += K.tollStep;
@@ -1044,7 +1066,7 @@ export class Game {
     if (owns(G, sq.owner, p.id)) return this.ownPlot(p, sq);
     if (allies(G, sq.owner, p)) return this.teammateStay(p, sq);
     const owner = G.players[sq.owner];
-    if (isClosed(owner)) {
+    if (shopsClosed(this.G, owner)) {
       // Closed: no fee or effect, but it can still be bought out (see rivalShop).
       await this.log(`${owner.name}'s ${buildingName(sq.b!)} is closed.`, p.id, 'effect', [owner.id]);
       return this.offerBuyout(p, sq);
@@ -1178,7 +1200,7 @@ export class Game {
       panel,
       card: card.id,
       title: card.title,
-      text: card.text,
+      text: cardText(this.G, card),
       line: Math.max(1, ...lines.map((l) => l.length)),
       lines,
       bonus,

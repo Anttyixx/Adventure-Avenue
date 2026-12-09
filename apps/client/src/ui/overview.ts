@@ -14,6 +14,7 @@ import {
   SUITS,
   canPromote,
   isClosed,
+  shopsClosed,
   isShopLike,
   maxValue,
   goalWorth,
@@ -464,7 +465,7 @@ function propertyInfo(G: GameState, s: Square, color: string) {
     src = propIconURL((s.b === 'circus' ? `circus${Math.min(3, s.lv)}` : s.b) as PropKey, color);
   }
   const owner = G.players[s.owner];
-  const closed = !!owner && isClosed(owner);
+  const closed = !!owner && shopsClosed(G, owner);
   // Nobody pays rent on a property nobody owns yet.
   const rent = !owner
     ? '-'

@@ -116,7 +116,12 @@ const rnd = (n: number) => Math.floor(Math.random() * n);
  * Controls for UI elements that were just added or changed: they shake once and glow so they
  * are easy to find. Update this list with each change.
  */
-const RECENT = new Set(['Log: long turn (full size)', 'Game log']);
+const RECENT = new Set([
+  'Team turn prompt (first teammate)',
+  'Team turn prompt (second teammate)',
+  'Log: venture card pop-up (Teams)',
+  'Log: long turn (full size)',
+]);
 
 /**
  * Which board the lab plays on: Town with portal links (square, the default) or Twin Lakes (hex),
@@ -983,9 +988,9 @@ export async function openLab(app: HTMLElement, section?: string) {
           ),
         ),
       ),
-      // Teams: the first teammate says Ready, then the other gets ready and rolls both dice.
+      // Teams: each teammate gets ready in turn and taps Ready to roll; the second's rolls both dice.
       ...[false, true].map((last) =>
-        btn(last ? 'Team turn prompt (second: Roll dice)' : 'Team turn prompt (first: Ready)', async () => {
+        btn(last ? 'Team turn prompt (second teammate)' : 'Team turn prompt (first teammate)', async () => {
           const mate = G.players[(target + 1) % G.players.length];
           const ask = preRollPrompt(G, {
             kind: 'preRoll',
@@ -2867,6 +2872,13 @@ export async function openLab(app: HTMLElement, section?: string) {
         hud.tick(`Game log: ${logStyle() === 'stack' ? 'stacked turns' : 'panel'}.`);
       }),
       btn('Log: venture card pop-up', () => hud.showCard('allClose')),
+      // Teams wording: the card pop-up as a Teams game shows it.
+      btn('Log: venture card pop-up (Teams)', () => {
+        const mode = G.mode;
+        G.mode = 'teams';
+        hud.showCard('giveAll30');
+        G.mode = mode;
+      }),
       btn('Log: landing and purchase', async () => {
         const p = G.players[G.order[G.turn]];
         const sq = G.nodes.find((n) => n.t === 'shop')!;

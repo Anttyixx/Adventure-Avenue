@@ -9,15 +9,17 @@ import {
   ownedCount,
   ownedSquares,
   owns,
+  salary,
   sharesHeld,
   teamTarget,
   teammate,
 } from '../src/rules';
 import { Game } from '../src/engine';
 import { cpuDecide } from '../src/cpu';
+import { CARDS, cardText } from '../src/cards';
 import { MAX_PLAYERS, maxSeats, newGame, nextTeamColor, teamColors } from '../src/setup';
 import type { DecisionRequest } from '../src/decisions';
-import { makeGame, TEST_TOWN } from './helpers';
+import { makeGame } from './helpers';
 
 // Two teams: red (color 0) for seats 0 and 2, blue (color 1) for seats 1 and 3.
 const teams = { mode: 'teams' as const, seats: cpuSeats(4).map((s, i) => ({ ...s, team: i % 2 })) };
@@ -244,66 +246,84 @@ describe('teams mode', () => {
     expect(mate.teamDie).toBeUndefined();
   });
 
-  it('a person teamed with a CPU moves first and picks the die every round', async () => {
+  it('teammates swap who moves first every round, and the first mover picks the die', async () => {
     // Seats 0 and 1 (a CPU and a person) are one team, seats 2 and 3 (two CPUs) the other.
     const seats = cpuSeats(4).map((q, i) => ({ ...q, cpu: i !== 1, team: i < 2 ? 0 : 1 }));
     let seen = 0;
     for (const seed of [1, 2, 3, 4, 5, 6]) {
-      const asked: DecisionRequest[] = [];
-      const { G, game } = makeGame(
+      const asked: { req: DecisionRequest; round: number; lead: number }[] = [];
+      const ref: { game?: Game } = {};
+      const made = makeGame(
         'standard',
         (req) => {
-          asked.push(req);
+          asked.push({ req, round: ref.game!.G.round, lead: ref.game!.current.id });
           if (req.kind === 'preRoll') return { act: 'roll' };
           return undefined;
         },
         seed,
         { mode: 'teams', seats },
       );
+      const game = (ref.game = made.game);
+      const G = made.G;
       const person = G.players.find((q) => !q.cpu)!;
       const bot = teammate(G, person)!;
-      // The person comes just before their CPU teammate in the turn order.
+      // The person moves first in round 1, their CPU teammate in round 2.
       expect(G.order.indexOf(person.id) + 1).toBe(G.order.indexOf(bot.id));
-      // Play through two rounds: whenever the team's dice differ, the person picks.
       while (G.round <= 2 && !G.over) await game.playTurn();
-      const picks = asked.filter((r) => r.kind === 'teamDice' && allies(G, r.pid, person.id));
-      for (const r of picks) expect(r.pid).toBe(person.id);
-      seen += picks.length;
+      // Two swaps later, the person leads again.
+      if (G.round === 3) expect(G.order.indexOf(person.id) + 1).toBe(G.order.indexOf(bot.id));
+      // Whoever moves first picks the team's die.
+      const picks = asked.filter((r) => r.req.kind === 'teamDice');
+      for (const r of picks) expect(r.req.pid).toBe(r.lead);
+      // The CPU teammate leads in round 2.
+      for (const r of asked)
+        if (r.round === 2 && r.lead === person.id) expect(r.req.kind).not.toBe('teamDice');
+      seen += picks.filter((r) => allies(G, r.req.pid, person.id) && r.round === 2).length;
     }
-    // The dice differed (so someone had to pick) in at least some of these games.
-    expect(seen).toBeGreaterThan(2);
+    // The CPU teammate picked in round 2 in at least one of these games.
+    expect(seen).toBeGreaterThan(0);
   });
 
-  it('the other teammate picks in even rounds', async () => {
-    const asked: DecisionRequest[] = [];
+  it('logs both teammates getting ready to roll', async () => {
     const { G, game } = makeGame(
       'standard',
-      (req) => {
-        asked.push(req);
-        return undefined;
-      },
+      (req) => (req.kind === 'preRoll' ? { act: 'roll' } : undefined),
       5,
       teams,
     );
-    G.round = 2;
     const first = game.current;
     const mate = teammate(G, first)!;
-    // Force different dice: retry seeds until the two rolls differ.
-    for (let i = 0; i < 20 && !asked.some((r) => r.kind === 'teamDice'); i++) {
-      asked.length = 0;
-      G.rng = 1000 + i;
-      first.node = G.players[mate.id].node = TEST_TOWN.bank;
-      delete mate.teamDie;
-      const g2 = new Game(G, {
-        decide: async (req) => {
-          asked.push(req as DecisionRequest);
-          return cpuDecide(G, req) as never;
-        },
-        emit: () => {},
-      });
-      await g2.teamRoll(first, mate);
-    }
-    expect(asked.find((r) => r.kind === 'teamDice')?.pid).toBe(mate.id);
+    await game.playTurn();
+    const texts = G.log.map((l) => l.text);
+    expect(texts).toContain(`${first.name} is ready to roll.`);
+    expect(texts).toContain(`${mate.name} is ready to roll.`);
+  });
+
+  it('teammates share suits, level up together and get a smaller promotion', async () => {
+    const { G, game } = makeGame('standard', () => undefined, 5, teams);
+    const p = G.players[0];
+    const mate = teammate(G, p)!;
+    await game.collectSuit(
+      p,
+      G.nodes.find((q) => q.t === 'spade')!,
+    );
+    expect(mate.suits[0]).toBe(true);
+    p.suits = mate.suits = [true, true, true, true];
+    const before = p.cash;
+    const full = salary(G, p);
+    await game.promote(p, false);
+    expect(p.level).toBe(2);
+    expect(mate.level).toBe(2);
+    expect(mate.suits).toEqual([false, false, false, false]);
+    expect(p.cash - before).toBe(Math.floor(full * K.teamPromotion));
+  });
+
+  it('team card text in teams mode', () => {
+    const { G } = makeGame('standard', () => undefined, 5, teams);
+    const party = Object.values(CARDS).find((c) => c.teamText?.includes('every other team'))!;
+    expect(cardText(G, party)).toBe(party.teamText);
+    const solo = makeGame('standard', () => undefined, 5).G;
+    expect(cardText(solo, party)).toBe(party.text);
   });
 
   it("landing on a teammate's shop is like your own: no fee, no buyout, invest instead", async () => {

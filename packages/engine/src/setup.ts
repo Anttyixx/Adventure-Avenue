@@ -112,7 +112,7 @@ export function newGame(opts: MatchOptions): GameState {
   const G: GameState = {
     version: 1,
     rules: opts.rules,
-    ...(teams ? { mode: 'teams' as const, sharedCash: true } : {}),
+    ...(teams ? { mode: 'teams' as const, sharedCash: true, sharedSuits: true } : {}),
     target: teams ? teamTarget(opts.target) : opts.target,
     roundCap: opts.roundCap,
     round: 1,
@@ -148,8 +148,8 @@ export function newGame(opts: MatchOptions): GameState {
   G.groups.forEach((grp, g) => grp.forEach((id) => (nodes[id].g = g)));
   if (teams) {
     // Teammates take their turns together: the teams in a random order, and a random order
-    // within each team, except that a person teamed with a CPU always moves first (they also
-    // always pick the team's die: engine.ts teamRoll).
+    // within each team, except that a person teamed with a CPU moves first in the first round
+    // (teammates then swap every round: rules.ts swapTeamLeads).
     const order = shuffle(
       G,
       [...new Set(teams.team)].sort((a, b) => a - b),

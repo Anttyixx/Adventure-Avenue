@@ -5,7 +5,7 @@
 import {
   Game,
   SUITS,
-  isClosed,
+  shopsClosed,
   goalWorth,
   teammate,
   allies,
@@ -1007,7 +1007,7 @@ export class HotSeat implements GameIO {
       case 'preRoll': {
         while (true) {
           this.waitOn(req);
-          // Teams: "Ready" for the first teammate, "Roll dice" for the second (see preRollPrompt).
+          // Teams: "Ready to roll" for both teammates (see preRollPrompt).
           const ask = preRollPrompt(G, req);
           const buttons: PromptButton<string>[] = [{ label: ask.main, value: 'roll', main: true }];
           if (req.canStock) buttons.push({ label: 'Sell stock', value: 'sell' });
@@ -1489,8 +1489,8 @@ export class HotSeat implements GameIO {
               // Shops are open or closed with their owner: a closed shop bought by an open player
               // rolls its gate up; an open one bought by a closed player brings it down.
               const before = this.owners.get(n.id) ?? -1;
-              const wasClosed = before >= 0 && isClosed(G.players[before]);
-              const nowClosed = isClosed(G.players[e.from]);
+              const wasClosed = before >= 0 && shopsClosed(G, G.players[before]);
+              const nowClosed = shopsClosed(G, G.players[e.from]);
               if (wasClosed && !nowClosed) board.openShops([n.id]);
               else if (!wasClosed && nowClosed) board.closeGate(n.id);
               this.owners.set(n.id, e.from);

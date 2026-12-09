@@ -3,7 +3,7 @@ import { K } from './constants';
 import type { MemoryPrize, ReelSymbol, DecisionRequest } from './decisions';
 import type { Game } from './engine';
 import { randInt, shuffle } from './rng';
-import { ownedShops } from './rules';
+import { giveWild, ownedShops } from './rules';
 import type { Player } from './types';
 
 export const REEL_SYMBOLS: ReelSymbol[] = ['seven', 'coin', 'wild', 'stock', 'bell'];
@@ -129,7 +129,7 @@ export async function memoryBlocks(g: Game, p: Player) {
       await g.pay(null, p, K.memory.gold * L, 'Memory Blocks');
       break;
     case 'wild':
-      p.wild++;
+      giveWild(g.G, p, 1);
       break;
     case 'shopsDown':
       await g.scaleShops(ownedShops(g.G, p.id), 1 - K.memory.shopsDown);

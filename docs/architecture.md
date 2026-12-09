@@ -63,6 +63,11 @@ Whenever a player must choose, the engine calls `await this.ask(request)`, which
   `value`, `suit`, `promote`, `venture`, `auctionBid`, `closed`, `gameOver`, `log`... The state
   is already updated when an event arrives; events exist so the client can animate the change.
 
+**Shared team suits** (`G.sharedSuits`, new teams games): `giveSuit` / `giveWild` (`rules.ts`) set
+both teammates' suits and wilds, and `promote` levels both up and pays `K.teamPromotion` of salary
+once. Fee raises and closed shops are read team-wide through `feeBoost` / `shopsClosed`, and venture
+cards show `cardText(G, card)` (their `teamText` in teams games).
+
 **Shared team money** (`G.sharedCash`, new teams games): teammates' `cash` is one wallet, kept
 equal on both. `applyPayments` (every money move) changes it through `rules.ts` `wallet`, and
 `netWorth` counts it once with both teammates' property, so both have the team's net worth
@@ -80,8 +85,9 @@ changes the turn flow in one place: in `playTurn`, the first of a pair (`G.order
 team's players together) gets ready with `preRoll(p, { mate, last: false })` (its "roll" means
 Ready), a `teamActive` event (`prep`) passes the turn to the teammate for their own
 `preRoll(mate, { last: true })`, then `teamRoll` (a solo player just rolls): a `teamRoll` event per
-teammate, then a `teamDice` decision for the round's picker (alternating by round; a person teamed with a
-CPU always picks, and `newGame` puts them first in the pair) (it
+teammate, then a `teamDice` decision for the teammate moving first (teammates swap places in
+`G.order` at every new round, `rules.ts` `swapTeamLeads`; `newGame` puts a person teamed with a CPU
+first in round 1, and `Hud.cardKey` keys team cards by the lowest id so they stay put) (it
 carries each split's routes for both teammates, `TeamReach`, so the client can light both and
 CPUs can score them), a `teamDice` event and a `teamActive` event back to the first. The
 teammate's die waits in `Player.teamDie` and is

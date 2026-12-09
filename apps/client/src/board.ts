@@ -9,7 +9,7 @@ import {
   K,
   PLAYER_COLORS,
   SUITS,
-  isClosed,
+  shopsClosed,
   squareFee,
   type BoardLayout,
   type GameState,
@@ -2520,7 +2520,7 @@ export class BoardView {
   private drawClosed(ctx: CanvasRenderingContext2D, now: number, motion: boolean) {
     const G = this.G!;
     for (const sq of G.nodes) {
-      const closed = sq.owner >= 0 && isClosed(G.players[sq.owner]);
+      const closed = sq.owner >= 0 && shopsClosed(G, G.players[sq.owner]);
       const g = this.gates.get(sq.id);
       // A reopening gate rolls up by itself (the shop is already open in the game).
       if (g?.opening) {

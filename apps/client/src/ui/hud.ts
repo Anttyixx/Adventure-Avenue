@@ -7,6 +7,7 @@ import { StatusMessages } from './status-messages';
  */
 import {
   CARDS,
+  cardText,
   PLAYER_COLORS,
   K,
   SUITS,
@@ -15,6 +16,7 @@ import {
   cpuStyleName,
   dominated,
   isClosed,
+  shopsClosed,
   maxValue,
   teammate,
   netWorth,
@@ -1089,14 +1091,15 @@ export class Hud {
   }
 
   /**
-   * Teams mode: the player cards are one per team, each known by the teammate first in turn
-   * order (`G.order`); everyone else (and every player in a normal game) has their own.
+   * Teams mode: the player cards are one per team, each known by the teammate with the lowest
+   * id (stable, as teammates swap turn order every round); everyone else (and every player in a
+   * normal game) has their own.
    */
   private cardKey(pid: number): number {
     const G = this.G;
     const p = G.players[pid];
     if (!p || G.mode !== 'teams' || p.team == null) return pid;
-    return G.order.find((id) => G.players[id].team === p.team) ?? pid;
+    return G.players.find((q) => q.team === p.team)?.id ?? pid;
   }
   /** The cards for players `ids`, in that order (a team's card where its first player is). */
   private cardIds(ids: number[]): number[] {
@@ -2511,8 +2514,10 @@ export class Hud {
     list.scrollTop = keep;
     if (animate) this.animateLog(list, before, stacked);
     // The column sizes itself as its turns grow and shrink; the stack follows its front turn.
-    if (browsing) list.style.height = '';
-    else if (pinned || stacked) this.followLog(list, first || !animate, stacked);
+    if (browsing) {
+      list.style.height = '';
+      this.markCutTurns(list);
+    } else if (pinned || stacked) this.followLog(list, first || !animate, stacked);
   }
 
   /**
@@ -2609,6 +2614,22 @@ export class Hud {
       const front = cards[top];
       if (front && e.clientY < front.getBoundingClientRect().top) this.stepLog(1);
     });
+  }
+
+  /**
+   * Scrolled back: the turns in the column that run into its faded bottom (over the player
+   * cards) are cut off, so they get the full-size button too (`.cut`). Checked again once the
+   * column has finished moving.
+   */
+  private markCutTurns(list: HTMLElement) {
+    const mark = () => {
+      if (!list.isConnected) return;
+      const bottom = list.getBoundingClientRect().bottom - 28;
+      for (const card of list.querySelectorAll<HTMLElement>('.turn-card.in-view'))
+        card.classList.toggle('cut', card.getBoundingClientRect().bottom > bottom);
+    };
+    requestAnimationFrame(mark);
+    setTimeout(mark, LOG_SLIDE_MS + 50);
   }
 
   /** Step the stacked log `by` turns back (positive) or forward (negative). */
@@ -3313,9 +3334,9 @@ export class Hud {
               : fmt(squareFee(G, sq));
         const label = sq.b === 'tax' && activeOwns ? 'Receive' : sq.b === 'agency' ? 'Effect' : 'Fee';
         hero = this.ttHero(
-          isClosed(owner) ? `${label} · shops closed` : label,
+          shopsClosed(G, owner) ? `${label} · shops closed` : label,
           fee,
-          isClosed(owner),
+          shopsClosed(G, owner),
           feeRaised(G, sq),
         );
         if (sq.t === 'shop' || sq.b) lines.push(row('Value', fmt(sq.value)));
@@ -3768,7 +3789,12 @@ export class Hud {
         'div',
         { class: 'vc-pop' },
         h('span', { class: 'vc-num' }, String(card.number)),
-        h('div', { class: 'vc-body' }, h('b', { class: 'vc-title' }, card.title), h('p', null, card.text)),
+        h(
+          'div',
+          { class: 'vc-body' },
+          h('b', { class: 'vc-title' }, card.title),
+          h('p', null, cardText(this.G, card)),
+        ),
       ),
       { onClose: () => m.close() },
     );

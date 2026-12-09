@@ -75,7 +75,7 @@ export function shopFee(G: GameState, sq: Square): number {
   const owner = G.players[sq.owner];
   const k = Math.min(4, ownedCount(G, sq.owner, sq.g));
   const dom = dominated(G, sq.owner, sq.g) ? K.domFee : 1;
-  return ceil5(sq.value * K.feeRate * K.mult[k] * dom * owner.boost);
+  return ceil5(sq.value * K.feeRate * K.mult[k] * dom * feeBoost(G, owner));
 }
 
 /** Fee for any owned square as shown on the board label. Tax Office returns 0 (it depends on the payer). */
@@ -87,15 +87,15 @@ export function squareFee(G: GameState, sq: Square, payer?: Player): number {
     case 'star3':
       return shopFee(G, sq);
     case 'checkpoint':
-      return ceil5(sq.toll * owner.boost);
+      return ceil5(sq.toll * feeBoost(G, owner));
     case 'circus':
-      return ceil5(K.circus[sq.lv] * owner.boost);
+      return ceil5(K.circus[sq.lv] * feeBoost(G, owner));
     case 'balloon':
-      return ceil5(K.balloonFee * owner.boost);
+      return ceil5(K.balloonFee * feeBoost(G, owner));
     case 'home':
-      return ceil5(K.homeFee * owner.level * owner.boost);
+      return ceil5(K.homeFee * owner.level * feeBoost(G, owner));
     case 'motel':
-      return ceil5(K.motelFee * owner.boost);
+      return ceil5(K.motelFee * feeBoost(G, owner));
     case 'tax':
       return payer ? ceil5(Math.max(0, netWorth(G, payer)) * K.taxRate) : 0;
     default:
@@ -269,6 +269,42 @@ export function walletHead(G: GameState, p: Player): boolean {
   return wallet(G, p).every((q) => q.id >= p.id);
 }
 
+/**
+ * The players sharing `p`'s suits, Suit Yourself cards and level: `p` and, in teams games that
+ * share suits (`G.sharedSuits`), their teammate. Change suits, wilds and level on all of them.
+ */
+export function suitMates(G: GameState, p: Player): Player[] {
+  if (!G.sharedSuits || p.team == null) return [p];
+  const mate = G.players.find((q) => q.id !== p.id && q.team === p.team);
+  return mate ? [p, mate] : [p];
+}
+
+/** Give `p` (and anyone sharing their suits) suit `si`. */
+export function giveSuit(G: GameState, p: Player, si: number) {
+  for (const q of suitMates(G, p)) q.suits[si] = true;
+}
+
+/** Give `p` (and anyone sharing their suits) `n` Suit Yourself cards (negative: take them). */
+export function giveWild(G: GameState, p: Player, n: number) {
+  for (const q of suitMates(G, p)) q.wild = Math.max(0, q.wild + n);
+}
+
+/**
+ * The highest fee boost among the players sharing `owner`'s wallet: in teams games a raise on
+ * one teammate's fees ("Price hike", Price Up) covers the shops the team shares.
+ */
+export function feeBoost(G: GameState, owner: Player): number {
+  return Math.max(...wallet(G, owner).map((q) => q.boost));
+}
+
+/**
+ * Whether `owner`'s shops are closed: their own break or closure, or in teams games sharing a
+ * wallet their teammate's (the team's shops are one set).
+ */
+export function shopsClosed(G: GameState, owner: Player): boolean {
+  return wallet(G, owner).some(isClosed);
+}
+
 /** Add (or with a negative `n`, take away) shares for a player and anyone sharing their wallet. */
 export function giveShares(G: GameState, p: Player, d: number, n: number) {
   for (const q of wallet(G, p)) q.shares[d] = (q.shares[d] ?? 0) + n;
@@ -308,6 +344,20 @@ export function teamMode(G: GameState): boolean {
 export function teammate(G: GameState, p: Player): Player | undefined {
   if (!teamMode(G) || p.team == null) return undefined;
   return G.players.find((q) => q.id !== p.id && q.team === p.team);
+}
+
+/** Teams mode, at each new round: teammates swap who moves first (and picks the team's die). */
+export function swapTeamLeads(G: GameState) {
+  const o = G.order;
+  for (let i = 0; i + 1 < o.length; i++) {
+    const a = G.players[o[i]];
+    const b = G.players[o[i + 1]];
+    if (a.team != null && a.team === b.team) {
+      o[i] = b.id;
+      o[i + 1] = a.id;
+      i++;
+    }
+  }
 }
 
 /** Whether two players are on the same side: the same player, or teammates in teams mode. */

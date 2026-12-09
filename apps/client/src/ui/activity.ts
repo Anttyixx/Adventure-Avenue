@@ -94,8 +94,8 @@ export function doing(G: GameState, req: DecisionRequest, answer: unknown): Acti
     case 'preRoll':
       switch ((a as { act?: string } | null)?.act) {
         case 'roll':
-          // Teams: the first teammate only says they are ready; the second rolls both dice.
-          if (req.team && !req.team.last) return { text: `${name} is ready.`, kind: 'move' };
+          // Teams: the first teammate only says they are ready; the second's readiness rolls both dice.
+          if (req.team && !req.team.last) return { text: `${name} is ready to roll.`, kind: 'move' };
           return is(req.team ? 'rolling the dice' : 'rolling the die', 'move');
         case 'sellStock':
           return is('selling stocks', 'stock');
@@ -230,8 +230,8 @@ export function paymentLogMatches(
 
 /**
  * The before-rolling question in the action bar: its text and the main button's name. Teams, at
- * the start of the team's turn (`req.team`): the first teammate says they are Ready, then the
- * other gets ready and rolls both dice.
+ * the start of the team's turn (`req.team`): each teammate gets ready in turn and taps Ready to
+ * roll; once the second is ready, both dice roll.
  */
 export function preRollPrompt(
   G: GameState,
@@ -242,6 +242,6 @@ export function preRollPrompt(
   if (!team) return { text: `${name}, it's your turn.`, main: 'Roll' };
   const mate = G.players[team.mate].name;
   return team.last
-    ? { text: `${mate} is ready. ${name}, your turn to get ready, then roll.`, main: 'Roll dice' }
-    : { text: `${name}, get ready to roll. ${mate} gets ready next.`, main: 'Ready' };
+    ? { text: `${mate} is ready. ${name}, anything to do before you roll?`, main: 'Ready to roll' }
+    : { text: `${name}, anything to do before you roll? ${mate} gets ready next.`, main: 'Ready to roll' };
 }

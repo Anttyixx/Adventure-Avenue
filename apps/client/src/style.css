@@ -1937,7 +1937,8 @@ input[type='range'] {
   mask-image: linear-gradient(to bottom, transparent, #000 12px);
 }
 /* The full-size button, left of "Turn N": only on a turn whose entries are cut off (the
-   newest kept in view), and on the turn shown full size, where it goes back to the stack. */
+   newest kept in view, or, scrolled back, running into the column's faded bottom), and on the
+   turn shown full size, where it goes back to the stack. */
 .turn-full {
   display: none;
   flex: none;
@@ -1975,6 +1976,7 @@ input[type='range'] {
   height: 16px;
 }
 .log-panel.chromeless .turn-card.front:has(.turn-body.clamped) .turn-full,
+.log-panel.chromeless.browsing .turn-card.in-view.cut .turn-full,
 .log-panel.chromeless.full .turn-card.front .turn-full {
   display: grid;
 }

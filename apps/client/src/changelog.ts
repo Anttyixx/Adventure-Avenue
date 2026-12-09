@@ -35,6 +35,28 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-09-team-suits',
+    date: 'Dec 9, 2026',
+    title: 'Teams: shared suits and turns',
+    features: [
+      {
+        tag: 'rules',
+        title: 'Teams share suits and level up together',
+        text: 'Suits either teammate collects count for the whole team. With all four, the team goes up a level together, and the promotion pays 60% of a normal salary.',
+      },
+      {
+        tag: 'rules',
+        title: 'Take turns moving first',
+        text: 'Teammates swap who moves first every round. Each taps Ready to roll when done, then both dice roll and the one moving first picks a die. The game log records every step.',
+      },
+    ],
+    extras: [
+      'Venture cards say "team" in Teams games',
+      'Price hikes and closed shops count for the whole team',
+      'Full-size log button also on turns you scroll back to',
+    ],
+  },
+  {
     id: '2026-12-09-full-log',
     date: 'Dec 9, 2026',
     title: 'Read the whole turn',

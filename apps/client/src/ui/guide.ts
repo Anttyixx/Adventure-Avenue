@@ -15,6 +15,7 @@ import {
   BUILDABLE,
   buildingsLeft,
   CARD_LIST,
+  cardText,
   K,
   REEL_PRIZES,
   type CardKind,
@@ -75,7 +76,7 @@ export function guideModal(hud: Hud, G: GameState | null, initialTab?: Tab | 'ba
         : tab === 'stocks'
           ? stocks(G)
           : tab === 'venture'
-            ? ventureCards(easy)
+            ? ventureCards(easy, G)
             : tab === 'arcade'
               ? arcade()
               : plots(G)),
@@ -902,7 +903,7 @@ const KINDS: [CardKind, string][] = [
 ];
 
 /** The same card data drives the game and this reference, so descriptions stay in sync. */
-function ventureCards(easy: boolean): Node[] {
+function ventureCards(easy: boolean, G?: GameState | null): Node[] {
   let filter: CardKind | 'all' = 'all';
   const list = h('div', { class: 'gd-cards' });
   const chips = h('div', { class: 'gd-jump', role: 'group', 'aria-label': 'Show cards' });
@@ -931,7 +932,7 @@ function ventureCards(easy: boolean): Node[] {
                 card.std
                   ? h('span', { class: 'gd-tag' }, easy ? 'Not in Easy rules' : 'Standard rules')
                   : null,
-                h('p', null, card.text),
+                h('p', null, cardText(G ?? undefined, card)),
               ),
             ),
           ),

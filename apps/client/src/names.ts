@@ -8,6 +8,7 @@ import {
   netWorth,
   buildingName,
   squareFee,
+  feeBoost,
   type GameState,
   type Player,
   type Square,
@@ -156,7 +157,7 @@ export function squareInfo(G: GameState, sq: Square): string {
  */
 export function feeRaised(G: GameState, sq: Square): boolean {
   const owner = sq.owner >= 0 ? G.players[sq.owner] : null;
-  if (!owner || owner.boost <= 1) return false;
+  if (!owner || feeBoost(G, owner) <= 1) return false;
   return sq.t === 'shop' || (sq.t === 'plot' && !!sq.b && sq.b !== 'tax' && sq.b !== 'agency');
 }
 

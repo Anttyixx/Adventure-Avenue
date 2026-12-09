@@ -242,6 +242,12 @@ export interface GameState {
    * saves, whose teammates keep their own cash.
    */
   sharedCash?: boolean;
+  /**
+   * Teams games made since teammates share their suits: one set of suits and Suit Yourself cards
+   * and one level per team, kept the same on both teammates (see rules.ts `suitMates`); a team's
+   * promotion pays `K.teamPromotion` of a salary. Missing in older saves.
+   */
+  sharedSuits?: boolean;
   /** The vacant plot setting the game started with (older saves: undefined, treated as 'few'). */
   plots?: PlotSetting;
   target: number;

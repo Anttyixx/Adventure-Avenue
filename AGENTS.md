@@ -148,9 +148,14 @@ Requests refer to parts of the game by these names:
   (`Player.team` 0-2; up to six players, `maxSeats(mode)`); teammates share `Player.color`, and a team is chosen in setup by its color
   (`SeatConfig.team`, settled by `setup.ts` `teamColors`; the seat's team chip uses
   `nextTeamColor`). Teammates take turns together: both get ready first (`preRoll`'s `team`:
-  Ready, then Roll dice, with a `teamActive` event between), then `Game.teamRoll` rolls both dice
-  and the round's picker chooses one (`teamDice`; a person teamed with a CPU always moves first,
-  `setup.ts`, and always picks, `teamRoll`); the teammate's die waits in `Player.teamDie`.
+  both tap Ready to roll, with a `teamActive` event between), then `Game.teamRoll` rolls both dice
+  and the teammate moving first picks one (`teamDice`); teammates swap who moves first every round
+  (`rules.ts` `swapTeamLeads`, so `G.order` changes: never key anything on a team's first player
+  in `G.order`); the teammate's die waits in `Player.teamDie`. New teams games share suits and
+  levels (`G.sharedSuits`: change suits only through `giveSuit` / `giveWild`; a team promotion
+  pays `K.teamPromotion` of salary). Fee raises and closed shops count team-wide (`feeBoost`,
+  `shopsClosed`, never `owner.boost` / `isClosed(owner)` for an owner's shops); cards show team
+  wording through `cardText(G, card)` (`Card.teamText`).
   New teams games share money (`G.sharedCash`: one wallet kept equal on both teammates through
   `rules.ts` `wallet`, one net worth, `K.teamStartCash` 3,000G); every money move goes through
   `applyPayments`, so never change `cash` directly. They share property and stock too: use

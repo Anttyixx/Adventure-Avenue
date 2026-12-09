@@ -22,6 +22,8 @@ export const K = {
    * worth); a solo player starts with the same.
    */
   teamStartCash: 3000,
+  /** Teams sharing their suits: a team's promotion pays this share of a normal salary. */
+  teamPromotion: 0.6,
   /** The die has faces 1 to dieSides. */
   dieSides: 7,
   /** Random vacant plots per four-property district at game creation (Standard rules). */

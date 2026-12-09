@@ -13,12 +13,18 @@ import {
   isShopLike,
   netWorth,
   giveShares,
+  giveSuit,
+  giveWild,
+  allies,
+  teamMode,
+  wallet,
   ownedShops,
   ownedSquares,
+  ranking,
   salary,
   stockPrice,
 } from './rules';
-import type { Player, RuleSet } from './types';
+import type { GameState, Player, RuleSet } from './types';
 
 export interface Card {
   id: string;
@@ -26,10 +32,37 @@ export interface Card {
   number: number;
   title: string;
   text: string;
+  /**
+   * The card's text in teams mode, for cards that act on whole teams there ("every other team",
+   * "your team's shops"); `cardText` picks the right one.
+   */
+  teamText?: string;
   std?: boolean;
   /** What the card is about, for grouping in the Guide (no effect on play). Set it on new cards. */
   kind: CardKind;
   run(game: Game, p: Player): Promise<void>;
+}
+
+/** What card `c` says in this game: its team text in teams mode, if it has one. */
+export function cardText(G: GameState | undefined, c: Card): string {
+  return G && teamMode(G) && c.teamText ? c.teamText : c.text;
+}
+
+/**
+ * Teams mode: one player per side among `players` (a team sharing a wallet once, through its
+ * first member), so money handed to "every other team" reaches each team once.
+ */
+function onePerWallet(G: GameState, players: Player[]): Player[] {
+  const seen = new Set<string>();
+  return players.filter((q) => {
+    const key = wallet(G, q)
+      .map((m) => m.id)
+      .sort((a, b) => a - b)
+      .join();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 /** The Guide's venture card groups. */
@@ -126,11 +159,17 @@ const list: Card[] = [
     kind: 'cash',
     title: 'Party time',
     text: 'Give every other player 30G.',
+    teamText: 'Give every other team 30G.',
     run: async (g, p) => {
-      const others = g.G.players.filter((q) => q !== p && !q.bankrupt);
+      // Teams: every other team gets 30G once (a solo player is a team of one); never a teammate.
+      const team = teamMode(g.G);
+      const others = onePerWallet(
+        g.G,
+        g.G.players.filter((q) => !allies(g.G, q, p) && !q.bankrupt),
+      );
       for (const q of others) await g.pay(p, q, 30, 'Venture');
       await g.log(
-        `${p.name} gave everyone 30G.`,
+        team ? `${p.name} gave every other team 30G.` : `${p.name} gave everyone 30G.`,
         p.id,
         'money',
         others.map((q) => q.id),
@@ -155,11 +194,24 @@ const list: Card[] = [
     kind: 'cash',
     title: 'Charity',
     text: 'Give 10% of your cash to the player in last place.',
+    teamText: 'Give 10% of your cash to the team in last place.',
     run: async (g, p) => {
       // Last place counts the drawer too: a player already last (or tied for it) keeps the cash.
-      const q = g.last();
+      // Teams: the last team other than the drawer's own (never their teammate).
+      const team = teamMode(g.G);
+      const q = team
+        ? ranking(g.G)
+            .filter((r) => !allies(g.G, r, p))
+            .pop()
+        : g.last();
       if (!q || netWorth(g.G, q) >= netWorth(g.G, p)) {
-        await g.log(`${p.name} is already in last place, so nothing happens.`, p.id, 'card');
+        await g.log(
+          team
+            ? `${p.name}'s team is already in last place, so nothing happens.`
+            : `${p.name} is already in last place, so nothing happens.`,
+          p.id,
+          'card',
+        );
         return;
       }
       const amt = Math.floor(Math.max(0, p.cash) * 0.1);
@@ -255,17 +307,24 @@ const list: Card[] = [
     kind: 'fees',
     title: 'Odd or even',
     text: "Roll the die. Odd: your shops close. Even: everyone else's shops close.",
+    teamText: "Roll the die. Odd: your team's shops close. Even: every other team's shops close.",
     run: async (g, p) => {
       const n = rollDie(g.G);
       await g.emit({ type: 'roll', pid: p.id, value: n });
+      // Teams: "your" shops are the team's (closing the drawer closes the shops they share), and
+      // "everyone else" is every other team, never the teammate.
+      const team = teamMode(g.G);
       if (n % 2) p.closed = true;
-      else for (const q of g.G.players) if (q !== p) q.closed = true;
+      else for (const q of g.G.players) if (!allies(g.G, q, p)) q.closed = true;
       await g.log(
-        `${p.name} rolled a ${n}: ${n % 2 ? 'their' : "everyone else's"} shops close.`,
+        team
+          ? `${p.name} rolled a ${n}: ${n % 2 ? "their team's" : "every other team's"} shops close.`
+          : `${p.name} rolled a ${n}: ${n % 2 ? 'their' : "everyone else's"} shops close.`,
         p.id,
         'effect',
       );
-      const shut = n % 2 ? [p] : g.G.players.filter((q) => q !== p && !q.bankrupt);
+      const shut =
+        n % 2 ? (team ? wallet(g.G, p) : [p]) : g.G.players.filter((q) => !allies(g.G, q, p) && !q.bankrupt);
       await g.emit({ type: 'closed', pids: shut.map((q) => q.id) });
     },
   },
@@ -275,9 +334,17 @@ const list: Card[] = [
     kind: 'fees',
     title: 'Price hike',
     text: 'Your fees rise 30% until your next turn.',
+    teamText: "Your team's fees rise 30% until your next turn.",
     run: async (g, p) => {
+      // Teams sharing a wallet: the raise covers every shop the team shares (rules.ts feeBoost).
       p.boost = 1.3;
-      await g.log(`${p.name}'s fees are 30% higher until their next turn.`, p.id, 'effect');
+      await g.log(
+        teamMode(g.G)
+          ? `${p.name}'s team's fees are 30% higher until ${p.name}'s next turn.`
+          : `${p.name}'s fees are 30% higher until their next turn.`,
+        p.id,
+        'effect',
+      );
     },
   },
   {
@@ -298,12 +365,13 @@ const list: Card[] = [
     kind: 'suits',
     title: 'Free heart',
     text: 'Collect the heart suit. If you have it already, take 100G.',
+    teamText: 'Your team collects the heart suit. If it has it already, take 100G.',
     run: async (g, p) => {
       if (p.suits[1]) {
         await g.log(`${p.name} already had the heart, so they took 100G.`, p.id, 'money');
         await g.pay(null, p, 100, 'Venture');
       } else {
-        p.suits[1] = true;
+        giveSuit(g.G, p, 1);
         await g.emit({ type: 'suit', pid: p.id, suit: 1 });
         await g.log(`${p.name} collected the heart.`, p.id, 'suit');
       }
@@ -315,8 +383,9 @@ const list: Card[] = [
     kind: 'suits',
     title: 'Suit Yourself',
     text: 'Take a Suit Yourself card: it counts as any one missing suit.',
+    teamText: "Take a Suit Yourself card for your team: it counts as any one of your team's missing suits.",
     run: async (g, p) => {
-      p.wild++;
+      giveWild(g.G, p, 1);
       await g.emit({ type: 'suit', pid: p.id, suit: -1 });
       await g.log(`${p.name} took a Suit Yourself card.`, p.id, 'suit');
     },
@@ -327,6 +396,7 @@ const list: Card[] = [
     kind: 'suits',
     title: 'Sudden promotion',
     text: 'You are promoted on the spot. Your suits are discarded.',
+    teamText: "Your team is promoted on the spot. Your team's suits are discarded.",
     run: (g, p) => g.promote(p, false),
   },
   // Property deals
