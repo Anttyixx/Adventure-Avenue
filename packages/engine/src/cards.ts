@@ -334,13 +334,13 @@ const list: Card[] = [
     kind: 'fees',
     title: 'Price hike',
     text: 'Your fees rise 30% until your next turn.',
-    teamText: "Your team's fees rise 30% until your next turn.",
+    teamText: "Your team's fees rise 30% until your team's next turn.",
     run: async (g, p) => {
       // Teams sharing a wallet: the raise covers every shop the team shares (rules.ts feeBoost).
       p.boost = 1.3;
       await g.log(
         teamMode(g.G)
-          ? `${p.name}'s team's fees are 30% higher until ${p.name}'s next turn.`
+          ? `${p.name}'s team's fees are 30% higher until the team's next turn.`
           : `${p.name}'s fees are 30% higher until their next turn.`,
         p.id,
         'effect',
@@ -353,9 +353,14 @@ const list: Card[] = [
     kind: 'fees',
     title: 'Middleman',
     text: 'Earn 50% commission on every fee until your next turn.',
+    teamText: "Your team earns 50% commission on every fee until your team's next turn.",
     run: async (g, p) => {
       p.boon = Math.max(p.boon, 0.5);
-      await g.log(`${p.name} earns 50% commission on every fee until their next turn.`, p.id, 'effect');
+      await g.log(
+        `${p.name} earns 50% commission on every fee until their ${teamMode(g.G) ? "team's " : ''}next turn.`,
+        p.id,
+        'effect',
+      );
     },
   },
   // Suits

@@ -18,6 +18,9 @@ import {
   dominated,
   isClosed,
   shopsClosed,
+  teamMode,
+  teamBoon,
+  feeBoost,
   maxValue,
   teammate,
   netWorth,
@@ -1108,7 +1111,17 @@ export class Hud {
   }
   /** The players on card `key`, in turn order (two for a team card). */
   private cardMembers(key: number): number[] {
-    return this.G.order.filter((id) => this.cardKey(id) === key);
+    // By id, not turn order: teammates swap who moves first every round, and a card keeps their
+    // characters and names in the same places.
+    return this.G.order.filter((id) => this.cardKey(id) === key).sort((a, b) => a - b);
+  }
+  /**
+   * Team cards: the teammate who moves first in the team's turn (drawn big). Teammates swap leads
+   * only as a new round starts, so it never changes in the middle of the team's turn.
+   */
+  private cardLead(members: number[]): number {
+    const G = this.G;
+    return G.order.find((id) => members.includes(id) && !G.players[id].bankrupt) ?? members[0];
   }
   /** The net worth a card shows and ranks by: a team card, both teammates' added up. */
   private cardWorth(key: number): number {
@@ -1390,7 +1403,10 @@ export class Hud {
     el.style.setProperty('--pc', color);
     el.classList.toggle('active', members.includes(this.activePid) && !G.over);
     el.classList.toggle('team-card', team);
-    if (team) this.teamSide(el, key, members, pid);
+    // Teams: the first mover is drawn big; the name of whoever is acting lights up.
+    const lead = team ? this.cardLead(members) : pid;
+    const acting = members.includes(this.activePid) && !G.over ? this.activePid : -1;
+    if (team) this.teamSide(el, key, members, lead);
     el.classList.toggle('bankrupt', p.bankrupt);
     const tags: string[] = [];
     if (p.bankrupt) tags.push('Bankrupt');
@@ -1422,6 +1438,8 @@ export class Hud {
       p.cash,
       members,
       members.map((id) => G.players[id].name),
+      lead,
+      acting,
       members.map((id) => [G.players[id].boon, G.players[id].motelMoves ?? 0]),
     ]);
     if (this.cardSigs.get(key) === sig) return;
@@ -1446,7 +1464,7 @@ export class Hud {
     const nwEl = h('span', { class: 'nw' }, plain(prev.nw));
     const cashEl = h('span', { class: 'cash' }, plain(prev.cash));
     // A team card is named after its team ("Red Team"), with both teammates' names small under
-    // it, the featured one brighter; a solo player keeps their name and a "Solo" chip.
+    // it (always in the same order), the acting one brighter; a solo player keeps their name and a "Solo" chip.
     const extras = [
       ...(team
         ? [
@@ -1455,7 +1473,7 @@ export class Hud {
               { class: 'pc-mates' },
               ...members.flatMap((id, i) => [
                 i ? h('span', { class: 'amp' }, '&') : null,
-                h('span', { class: id === pid ? 'on' : '' }, G.players[id].name),
+                h('span', { class: id === acting ? 'on' : '' }, G.players[id].name),
               ]),
             ),
           ]
@@ -1580,9 +1598,9 @@ export class Hud {
   }
 
   /**
-   * A team card's characters, side by side in turn order: the featured teammate (`pid`) big, the
-   * other small. They stay on the card between redraws, so when the featured teammate changes
-   * one grows as the other shrinks (a CSS transition).
+   * A team card's characters, side by side in a fixed order (by id): the teammate moving first
+   * in the team's turn (`pid`) big, the other small. They stay on the card between redraws, so
+   * when the lead changes (a new round) one grows as the other shrinks (a CSS transition).
    */
   /**
    * Effects shown around the character on a player card: sparkles rising around it while a
@@ -1726,27 +1744,32 @@ export class Hud {
     const row = (icon: HTMLElement | string, text: string, kind = '') =>
       h('div', { class: `pg-row ${kind}` }, h('span', { class: 'pg-ico' }, icon), h('span', null, text));
     const rows: HTMLElement[] = [];
-    const until = 'until their next turn';
+    const G = this.G;
+    // Teams: effects belong to the whole team and last until the team's next turn.
+    const team = teamMode(G);
+    const until = team ? "until the team's next turn" : 'until their next turn';
+    const boon = team ? teamBoon(G, p) : p.boon;
+    const boost = team ? feeBoost(G, p) : p.boost;
     if (p.bankrupt) return [row(lineIcon('M6 6l12 12M18 6 6 18'), 'Bankrupt', 'bad')];
-    if (p.boon > 0) {
-      const boom = p.boon >= K.boom;
+    if (boon > 0) {
+      const boom = boon >= K.boom;
       rows.push(
         row(
           h('img', { src: boonIconURL(boom ? 'boom' : 'boon'), alt: '' }),
-          `${boom ? 'Boom' : 'Boon'}: earns ${Math.round(p.boon * 100)}% of every fee paid, ${until}`,
+          `${boom ? 'Boom' : 'Boon'}: earns ${Math.round(boon * 100)}% of every fee paid, ${until}`,
           'good',
         ),
       );
     }
-    if (p.boost > 1)
+    if (boost > 1)
       rows.push(
         row(
           lineIcon('M12 19V5M6 11l6-6 6 6'),
-          `Fees ${Math.round((p.boost - 1) * 100)}% higher ${until}`,
+          `Fees ${Math.round((boost - 1) * 100)}% higher ${until}`,
           'good',
         ),
       );
-    if (isClosed(p))
+    if (team ? shopsClosed(G, p) : isClosed(p))
       rows.push(row(lineIcon('M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3'), `Shops closed ${until}`, 'bad'));
     const saved = p.motelMoves ?? 0;
     if (saved > 0)

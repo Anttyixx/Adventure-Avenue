@@ -23,7 +23,8 @@ import {
   netWorth,
   wallet,
   ranking,
-  salary,
+  promotionPay,
+  teamBoon,
   squareFee,
   stockPrice,
   propertyValue,
@@ -88,15 +89,18 @@ export function playerOverview(G: GameState, p: Player, hooks: OverviewHooks): H
   const tags: HTMLElement[] = [];
   if (p.bankrupt) tags.push(h('span', { class: 'pv-tag bad' }, 'Bankrupt'));
   if (team ? shopsClosed(G, p) : isClosed(p)) tags.push(h('span', { class: 'pv-tag bad' }, 'Shops closed'));
-  if ((team ? feeBoost(G, p) : p.boost) > 1) tags.push(h('span', { class: 'pv-tag' }, 'Fees +30%'));
-  if (p.boon > 0) {
-    const boom = p.boon === K.boom;
+  const boost = team ? feeBoost(G, p) : p.boost;
+  if (boost > 1) tags.push(h('span', { class: 'pv-tag' }, `Fees +${Math.round((boost - 1) * 100)}%`));
+  // Teams: one commission for the team, the strongest either teammate holds.
+  const boon = team ? teamBoon(G, p) : p.boon;
+  if (boon > 0) {
+    const boom = boon >= K.boom;
     tags.push(
       h(
         'span',
         { class: 'pv-tag' },
         h('img', { src: boonIconURL(boom ? 'boom' : 'boon'), alt: '' }),
-        `${boom ? 'Boom' : 'Boon'} ${Math.round(p.boon * 100)}%`,
+        `${boom ? 'Boom' : 'Boon'} ${Math.round(boon * 100)}%`,
       ),
     );
   }
@@ -201,7 +205,7 @@ export function playerOverview(G: GameState, p: Player, hooks: OverviewHooks): H
               'span',
               { class: 'pv-promo', title: 'Collect all four suits, then reach the bank' },
               'Next promotion pays ',
-              h('b', null, fmt(salary(G, { ...p, level: p.level + 1 }))),
+              h('b', null, fmt(promotionPay(G, p))),
             ),
           ),
     ),

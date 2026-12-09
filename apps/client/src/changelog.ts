@@ -35,6 +35,24 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-09-team-effects',
+    date: 'Dec 9, 2026',
+    title: 'Teams: effects last for the team',
+    features: [
+      {
+        tag: 'rules',
+        title: 'Team effects last for the team',
+        text: "Closed shops, breaks, fee raises and commission belong to the whole team and end when the team's next turn starts, not one player's. A team earns one commission, the strongest either teammate has. Venture panels either teammate flips make line bonuses together.",
+      },
+      {
+        tag: 'better',
+        title: 'Steadier team cards',
+        text: "The big character on a team card is the teammate moving first, and it stays big for the team's whole turn. Names keep their places, and the acting player's name lights up.",
+      },
+    ],
+    extras: ['Shops that go up show the fee rise', "Team page shows the team's real promotion pay"],
+  },
+  {
     id: '2026-12-09-teams-plus',
     date: 'Dec 9, 2026',
     title: 'Teams: team pages and random teams',

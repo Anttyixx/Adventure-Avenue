@@ -16,7 +16,8 @@ import {
   K,
   PLAYER_COLORS,
   maxValue,
-  salary,
+  promotionPay,
+  teamMode,
   shopFee,
   stockPrice,
   type BuildingKey,
@@ -492,7 +493,7 @@ export function investAmountModal(hud: Hud, G: GameState, sqId: number, lim: num
         value: sq.value,
         fee: shopFee(G, sq),
         price: sq.d >= 0 ? stockPrice(G, sq.d) : 0,
-        salary: salary(G, owner),
+        salary: promotionPay(G, owner),
       };
       sq.value = before;
       return out;
@@ -515,7 +516,11 @@ export function investAmountModal(hud: Hud, G: GameState, sqId: number, lim: num
         G.rules === 'standard' && sq.d >= 0
           ? row(`${G.districts[sq.d].name} stock`, fmt(now.price), fmt(after.price))
           : '',
-        row('Your salary at the bank', fmt(now.salary), fmt(after.salary)),
+        row(
+          teamMode(G) ? "Your team's promotion pay" : 'Your salary at the bank',
+          fmt(now.salary),
+          fmt(after.salary),
+        ),
         h(
           'div',
           { class: `inv-row ${owner.cash - amount < 0 ? 'bad' : ''}` },

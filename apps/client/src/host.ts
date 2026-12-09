@@ -6,6 +6,8 @@ import {
   Game,
   SUITS,
   shopsClosed,
+  squareFee,
+  owns,
   goalWorth,
   teammate,
   allies,
@@ -1605,9 +1607,14 @@ export class HotSeat implements GameIO {
         const up = e.sqs.some((id) => G.nodes[id].value >= (this.values.get(id) ?? G.nodes[id].value));
         sound.play(up ? 'grow' : 'pay');
         for (const id of e.sqs) {
+          const sq = G.nodes[id];
+          const was = this.values.get(id) ?? sq.value;
+          // An owned shop shows how much its fee changed (what landing on it now costs more or
+          // less); an unowned one has no fee, so it shows the change in its value.
+          const fee = sq.owner >= 0 && squareFee(G, sq) > 0;
           board.ring(id, '#ffd166', true);
-          board.valueFx(id, G.nodes[id].value - (this.values.get(id) ?? G.nodes[id].value));
-          this.values.set(id, G.nodes[id].value);
+          board.valueFx(id, fee ? squareFee(G, sq) - squareFee(G, { ...sq, value: was }) : sq.value - was);
+          this.values.set(id, sq.value);
         }
         this.refresh();
         if (!this.passing && !this.checkpointArrival) await this.wait(T.value);
@@ -1738,7 +1745,8 @@ export class HotSeat implements GameIO {
       case 'closed': {
         hud.action('shops-closing', 'Shops are closing...', 'effect');
         this.refresh();
-        const shut = G.nodes.filter((sq) => e.pids.includes(sq.owner)).map((sq) => sq.id);
+        // Teams sharing property: a teammate's shops are the team's, so they close too.
+        const shut = G.nodes.filter((sq) => e.pids.some((pid) => owns(G, sq.owner, pid))).map((sq) => sq.id);
         // Each shutter plays its own short sound as it comes down (board.onGate).
         await board.closeShops(shut);
         break;
@@ -1746,7 +1754,7 @@ export class HotSeat implements GameIO {
       case 'opened': {
         hud.action('shops-opening', 'Shops are reopening...', 'effect');
         // In the background: no zoom out and no waiting; the gates roll up while play goes on.
-        const open = G.nodes.filter((sq) => e.pids.includes(sq.owner)).map((sq) => sq.id);
+        const open = G.nodes.filter((sq) => e.pids.some((pid) => owns(G, sq.owner, pid))).map((sq) => sq.id);
         board.openShops(open);
         this.refresh();
         break;

@@ -1225,7 +1225,7 @@ export class BoardView {
   private logFocusTimer = 0;
   private logFocus = 0;
 
-  /** A square's value changed: the tile swells and a +/- label floats up from it. */
+  /** A square's value or fee changed: the tile swells and a +/- label (`delta`) floats up from it. */
   valueFx(sqId: number, delta: number) {
     if (!this.G || !delta) return;
     const c = this.center(this.G.nodes[sqId]);

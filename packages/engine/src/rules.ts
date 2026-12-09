@@ -315,6 +315,14 @@ export function salary(G: GameState, p: Player): number {
   return K.salaryBase + K.salaryLevel * p.level + Math.floor(K.salaryShop * shops);
 }
 
+/**
+ * What `p`'s next promotion pays: a salary at their level now, or in teams games sharing suits
+ * `K.teamPromotion` of it (the team levels up together).
+ */
+export function promotionPay(G: GameState, p: Player): number {
+  return Math.floor(salary(G, p) * (suitMates(G, p).length > 1 ? K.teamPromotion : 1));
+}
+
 export function suitCount(p: Player): number {
   return p.suits.filter(Boolean).length;
 }
@@ -344,6 +352,21 @@ export function teamMode(G: GameState): boolean {
 export function teammate(G: GameState, p: Player): Player | undefined {
   if (!teamMode(G) || p.team == null) return undefined;
   return G.players.find((q) => q.id !== p.id && q.team === p.team);
+}
+
+/**
+ * The players whose "until your next turn" effects (closed shops, breaks, fee raises,
+ * commission) end when `p`'s turn starts: `p`, and in teams mode their teammate too, since a
+ * team's two turns are one team turn.
+ */
+export function turnMates(G: GameState, p: Player): Player[] {
+  const mate = teammate(G, p);
+  return mate ? [p, mate] : [p];
+}
+
+/** The commission rate `p`'s wallet earns: the strongest Boon or Boom among those sharing it. */
+export function teamBoon(G: GameState, p: Player): number {
+  return Math.max(...wallet(G, p).map((q) => (q.bankrupt ? 0 : q.boon)));
 }
 
 /** Teams mode, at each new round: teammates swap who moves first (and picks the team's die). */
@@ -475,6 +498,14 @@ export function vacate(sq: Square) {
   sq.b = null;
   sq.lv = 0;
   sq.toll = K.toll0;
+}
+
+/**
+ * The venture grid's panel owners with `pid`'s teammate's panels counted as `pid`'s (teams mode:
+ * a team's flipped panels make lines together). Outside teams mode, `owner` unchanged.
+ */
+export function teamPanels(G: GameState, owner: number[], pid: number): number[] {
+  return owner.map((o) => (o >= 0 && o !== pid && allies(G, o, pid) ? pid : o));
 }
 
 /** Longest straight line of `pid` through panel i of the 8x8 venture grid. */

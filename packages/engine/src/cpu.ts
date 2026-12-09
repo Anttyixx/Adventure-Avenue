@@ -29,6 +29,7 @@ import {
   investRoom,
   isShopLike,
   linesThrough,
+  teamPanels,
   market,
   maxValue,
   netWorth,
@@ -638,7 +639,9 @@ function cashSale(G: GameState, b: Brain, need: number): { d: number; n: number 
  * Where a CPU flips a venture panel: the free panel that best extends its own lines (a line of
  * 4+ pays now), with room to grow a line through it as a tiebreaker; random among equals.
  */
-function venturePick(G: GameState, pid: number, owner: number[]): number {
+function venturePick(G: GameState, pid: number, team: number[]): number {
+  // Teams: the teammate's panels count as its own (they make lines together).
+  const owner = teamPanels(G, team, pid);
   const free = owner.map((o, i) => (o < 0 ? i : -1)).filter((i) => i >= 0);
   const score = (i: number) => {
     const x0 = i % 8;

@@ -306,6 +306,65 @@ describe('teams mode', () => {
     expect(seen).toBeGreaterThan(0);
   });
 
+  it("closed shops and other until-next-turn effects belong to the team's turn", async () => {
+    const { G, game, events } = makeGame(
+      'standard',
+      (req) => (req.kind === 'preRoll' ? { act: 'roll' } : req.kind === 'teamDice' ? 0 : undefined),
+      7,
+      teams,
+    );
+    const first = game.current;
+    const mate = teammate(G, first)!;
+    // Left over from the team's last turn: the teammate's break and fee raise.
+    mate.onBreak = true;
+    mate.boost = 1.3;
+    mate.boon = 0.5;
+    await game.playTurn();
+    // The team's turn starting reopened the teammate's shops and ended their effects.
+    expect(events.find((e) => e.type === 'opened')).toMatchObject({ pids: [mate.id] });
+    expect(mate.boost).toBe(1);
+    expect(mate.boon).toBe(0);
+    // Closed during the team's turn: still closed on the teammate's own turn, which is the same
+    // team turn.
+    first.closed = true;
+    events.length = 0;
+    await game.playTurn();
+    expect(first.closed).toBe(true);
+    expect(events.some((e) => e.type === 'opened')).toBe(false);
+  });
+
+  it('a team earns one commission, the strongest either teammate holds', async () => {
+    const { G, game } = makeGame('standard', () => undefined, 5, teams);
+    const [a, rival, b] = G.players;
+    a.boon = 0.2;
+    b.boon = 0.5;
+    const sq = G.nodes.find((q) => q.t === 'shop')!;
+    sq.owner = G.players[3].id;
+    const before = a.cash;
+    await game.chargeFee(rival, sq, 100);
+    expect(a.cash - before).toBe(50);
+    expect(b.cash).toBe(a.cash);
+  });
+
+  it("teammates' venture panels make lines together for the line bonus", async () => {
+    const { G, game, events } = makeGame(
+      'standard',
+      (req) => (req.kind === 'venturePanel' ? 3 : undefined),
+      5,
+      teams,
+    );
+    const [a, , b] = G.players;
+    // Row 0: a, b, a, (pick), b — a line of five for the team.
+    G.vg.owner.fill(-1);
+    G.vg.owner[0] = a.id;
+    G.vg.owner[1] = b.id;
+    G.vg.owner[2] = a.id;
+    G.vg.owner[4] = b.id;
+    await game.venture(a);
+    const v = events.find((e) => e.type === 'venture');
+    expect(v).toMatchObject({ panel: 3, bonus: K.lineBonusPer * 5, line: 5 });
+  });
+
   it('logs both teammates getting ready to roll', async () => {
     const { G, game } = makeGame(
       'standard',

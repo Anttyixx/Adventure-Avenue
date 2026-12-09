@@ -170,8 +170,11 @@ Requests refer to parts of the game by these names:
   teams refuse them, with `barChip`), so teams never pass two players. Online, guests send `{ t: 'team' }` and the host settles every
   seat's `LobbySeat.team`. The tray is `ui/teamdice.ts`, the dice over heads `BoardView.teamDice`.
   Player cards are one per team (`Hud.cardKey`: the teammate with the lowest id); the card
-  features its active (or last active) teammate big and the other small (`Hud.featured`,
-  `teamSide`), with the team's net worth and rank. Info pages are one per team too (`Hud.infoKey`,
+  draws the teammate moving first in the team's turn big (`Hud.cardLead`, `teamSide`; members in
+  id order so nothing swaps places) and lights the acting teammate's name, with the team's net
+  worth and rank. "Until your next turn" effects (closed shops, breaks, fee raises, commission)
+  are the team's: they reset together at the start of the team's turn (`rules.ts` `turnMates`;
+  commission via `teamBoon`). Venture line bonuses count both teammates' panels (`teamPanels`). Info pages are one per team too (`Hud.infoKey`,
   `playerOverview` draws the team page). `G.target` is the team goal itself (setup's "Team Goal";
   `teamTarget` only suggests a first value), and `MatchOptions.randomTeams` deals players into the
   teams in `newGame` (own seeded generator). While a CPU or a friend online picks the team's die,

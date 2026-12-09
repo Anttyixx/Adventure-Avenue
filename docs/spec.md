@@ -528,7 +528,7 @@ visiting it, for an Estate Agency), the visitor may buy it for 5x value. The own
 the buyer.
 
 **Closed shops.** If the owner is on a break (Take-a-break, Estate Agency or a venture card), their
-shops and buildings charge nothing until the owner's next turn starts. They can still be **bought
+shops and buildings charge nothing until the owner's next turn starts (in Teams: the whole team's shops, until the team's next turn starts). They can still be **bought
 out**: landing on one charges no fee (and a building does nothing) but offers the 5x buyout as
 usual, and the closed owner still receives their 3x. Shops are open or closed with their owner, so
 a bought-out shop goes with its buyer: if the buyer's shops are open, its gate rolls up and it
@@ -820,7 +820,8 @@ On short screens the board shrinks to leave space for the action bar.
   flipped panel takes the player's color. When every panel is flipped, the grid resets.
 - **Line bonus:** after flipping, count each straight line (row, column and both diagonals) of the
   player's color through that panel. Every line of 4 to 7 pays 10G per panel; a full line of 8
-  pays 200G. The lines light up on the grid.
+  pays 200G. The lines light up on the grid. In Teams, panels either teammate flipped are the
+  team's (`teamPanels`), so they make lines together.
 - **Hidden information:** in the online build the server must hold the card assignments and reveal
   only the flipped one.
 - **Deck:** 30 cards; 7 marked Standard-only (stock cards) are excluded in Easy rules. Cards are data
@@ -864,7 +865,10 @@ player's next turn begins.
 | Change-of-suit   | Gives the current suit, then rotates                                                                                                                                                                  | Promotion                                                        |
 
 **Turn-start reset:** when a player's turn starts, their `onBreak`, `closed`, `boon` and `boost` are
-cleared. This is what makes "until your next turn" effects expire.
+cleared. This is what makes "until your next turn" effects expire. In Teams a team's two turns are
+one **team turn**: when the team's turn starts (the teammate moving first), both teammates' effects
+are cleared together (`turnMates`), and the teammate moving second clears nothing. So shops closed
+by either teammate stay closed until the team's next turn, not one player's.
 
 ## Arcade minigames
 
@@ -1376,12 +1380,13 @@ name plates, owned squares).
 
 **Team cards.** The player cards (bottom right) are **one card per team**, in the place of the
 team's first player in turn order (a solo player keeps a card of their own, with a "Solo" chip).
-A team card shows both teammates' characters side by side: the teammate taking their turn is full
-size and the other is smaller and a little faded; after the team's turn, the one who went last
-stays big until their teammate's turn. When the turn passes from one teammate to the other, one
-character grows as the other shrinks (a short springy motion). The card is named after the team's
-color ("Red Team"), with both teammates' names in small
-text under it ("Rosa & Milo"), the big teammate's name brighter and bold. The rest of the card is
+A team card shows both teammates' characters side by side, always in the same order (by player
+id): the teammate who **moves first in the team's turn** is full size and the other is smaller and
+a little faded. It stays that way through the team's whole turn; teammates swap who moves first
+as a new round starts, and then one character grows as the other shrinks (a short springy
+motion). The card is named after the team's color ("Red Team"), with both teammates' names in
+small text under it ("Rosa & Milo", always in the same order); the name of the teammate acting
+right now is brighter and bold (neither, when it's not the team's turn). The rest of the card is
 about the big teammate: their level, Boon or Boom, suits, tags and cash. The goal bar, the net worth and its place (1st, 2nd...)
 are the **team's** (both teammates added up; teams rank against each other). Tapping either
 character opens that teammate's page; in a stack, the active team's card is in front.
@@ -1397,6 +1402,13 @@ cards) comes into or out of the same cash. Money passing between teammates chang
 They also share **one net worth**: the team's cash, counted once, plus the team's property and
 stock. Both teammates' player pages show it, and its ring shows the team's cash, property and
 stock.
+
+**Shared effects.** "Until your next turn" effects are the team's: closed shops and breaks close
+every shop the team shares, a fee raise covers them all (the highest raise on the team counts, and
+Price Up builds on it), and a team earns **one** commission from Boon, Boom or Big commission, the
+strongest either teammate holds (`teamBoon`). They all end together when the team's next turn
+starts (see Turn-start reset). Player pages, the glance and log lines say "until the team's next
+turn".
 
 **Shared suits and levels.** Teammates also share their suits (`G.sharedSuits`, new teams games):
 a suit or Suit Yourself card either teammate collects is the team's, so both hold it. When either
@@ -1485,7 +1497,8 @@ the other team, and head for the bank when their team has reached the goal.
 
 **Cards that change shop values** (Hot spot, District festival, the Memory game's prizes and so
 on): the camera flies to the shops first (`value` event `look`), the value rise (or drop) plays
-on them there, then the camera comes back.
+on them there, then the camera comes back. On an owned shop the floating label shows how much its
+**fee** changed ("▲ +15G"); an unowned shop shows the change in its value.
 
 **Venture cards for teams.** Cards that act on a player's money, shops, fees or suits act on the
 whole team, and in teams games the card shows team wording (`Card.teamText`, `cardText`): Party
@@ -1992,7 +2005,8 @@ While View board has the pop-up out of the way, the screen is unlocked.
   the bar toward the goal (hovering or focusing it pops up "5,000G to go · 28% of the 7,000G goal",
   or "Reached the 7,000G goal: back to the bank to win!"); under the bar a quiet line with how much
   is still **to go** on the left ("5,000G to go", or a gold "Goal reached: get to the bank!") and
-  what the **next promotion pays** on the right; the **net worth breakdown** (an unfilled ring split into Cash,
+  what the **next promotion pays** on the right (`promotionPay`: a salary at the current level; in
+  Teams `K.teamPromotion` of it); the **net worth breakdown** (an unfilled ring split into Cash,
   Properties and Stock, the hovered or biggest part's share in its middle, with a legend of values
   and shares) and, once the game is over,
   **net worth over the game** (a line per round with the goal dashed; hover for each round's value;

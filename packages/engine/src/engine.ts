@@ -23,6 +23,10 @@ import {
   goalWorth,
   wallet,
   walletHead,
+  promotionPay,
+  teamBoon,
+  turnMates,
+  feeBoost,
   giveShares,
   owns,
   rivalOwned,
@@ -47,12 +51,12 @@ import {
   investRoom,
   lineBonus,
   linesThrough,
+  teamPanels,
   netWorth,
   nextSteps,
   ownedShops,
   ownedSquares,
   ranking,
-  salary,
   shopFee,
   squareFee,
   stockPrice,
@@ -247,18 +251,26 @@ export class Game {
       return;
     }
     // Turn-start reset: "until your next turn" effects expire. Closed shops reopen just after
-    // the turn starts, so it can be shown.
-    p.boon = 0;
-    p.boost = 1;
+    // the turn starts, so it can be shown. Teams: a team's two turns are one team turn, so the
+    // effects of both teammates expire together when the team's turn starts (the teammate moving
+    // second, who already holds their die, resets nothing).
+    const fresh = p.teamDie == null ? turnMates(G, p) : [];
+    for (const q of fresh) {
+      q.boon = 0;
+      q.boost = 1;
+    }
     // Sell-offs are counted per turn.
     const m = market(G);
     m.sold.fill(0);
     m.turnCut.fill(0);
     await this.emit({ type: 'turnStart', pid: p.id, round: G.round });
-    if (p.onBreak || p.closed) {
-      await this.emit({ type: 'opened', pids: [p.id] });
-      p.onBreak = false;
-      p.closed = false;
+    const reopen = fresh.filter((q) => q.onBreak || q.closed);
+    if (reopen.length) {
+      await this.emit({ type: 'opened', pids: reopen.map((q) => q.id) });
+      for (const q of reopen) {
+        q.onBreak = false;
+        q.closed = false;
+      }
     }
 
     // Teams: the first of the pair to move starts the team's turn. Each teammate gets ready in
@@ -627,7 +639,12 @@ export class Game {
   async raiseToll(p: Player, sq: Square) {
     sq.toll += K.tollStep;
     await this.emit({ type: 'value', sqs: [sq.id] });
-    const whose = sq.owner === p.id ? 'their' : `${this.G.players[sq.owner].name}'s`;
+    const whose =
+      sq.owner === p.id
+        ? 'their'
+        : allies(this.G, sq.owner, p)
+          ? "their team's"
+          : `${this.G.players[sq.owner].name}'s`;
     await this.log(`${p.name} passed ${whose} checkpoint. Its toll is now ${sq.toll}G.`, p.id, 'property');
   }
 
@@ -723,7 +740,7 @@ export class Game {
     const mates = suitMates(this.G, p);
     const team = mates.length > 1;
     if (useWilds) giveWild(this.G, p, -(4 - suitCount(p)));
-    const pay = Math.floor(salary(this.G, p) * (team ? K.teamPromotion : 1));
+    const pay = promotionPay(this.G, p);
     for (const q of mates) {
       q.level++;
       q.suits = [false, false, false, false];
@@ -777,7 +794,13 @@ export class Game {
         return this.rollAgain(p);
       case 'break':
         p.onBreak = true;
-        await this.log(`${p.name} takes a break: their shops close until their next turn.`, p.id, 'effect');
+        await this.log(
+          teamMode(G)
+            ? `${p.name} takes a break: their team's shops close until the team's next turn.`
+            : `${p.name} takes a break: their shops close until their next turn.`,
+          p.id,
+          'effect',
+        );
         await this.emit({ type: 'closed', pids: [p.id] });
         return;
       case 'boon':
@@ -785,15 +808,22 @@ export class Game {
         const rate = sq.t === 'boon' ? K.boon : K.boom;
         p.boon = Math.max(p.boon, rate);
         await this.log(
-          `${p.name} earns ${rate * 100}% commission on every fee until their next turn.`,
+          `${p.name} earns ${rate * 100}% commission on every fee until their ${teamMode(G) ? "team's " : ''}next turn.`,
           p.id,
           'effect',
         );
         return;
       }
       case 'hike':
-        p.boost = Math.round(p.boost * K.hike * 1000) / 1000;
-        await this.log(`${p.name}'s fees are 10% higher until their next turn.`, p.id, 'effect');
+        // Teams: the raise builds on the team's current one (fees use the highest on the team).
+        p.boost = Math.round(feeBoost(G, p) * K.hike * 1000) / 1000;
+        await this.log(
+          teamMode(G)
+            ? `${p.name}'s team's fees are 10% higher until the team's next turn.`
+            : `${p.name}'s fees are 10% higher until their next turn.`,
+          p.id,
+          'effect',
+        );
         return;
       case 'taxi':
         return this.taxi(p);
@@ -1021,8 +1051,10 @@ export class Game {
       }
     }
     for (const q of G.players) {
-      if (owns(G, q.id, payer.id) || q.bankrupt || q.boon <= 0) continue;
-      const com = Math.floor(fee * q.boon);
+      // Teams sharing a wallet earn one commission: the strongest either teammate holds.
+      const rate = teamBoon(G, q);
+      if (owns(G, q.id, payer.id) || !walletHead(G, q) || q.bankrupt || rate <= 0) continue;
+      const com = Math.floor(fee * rate);
       if (com > 0) {
         q.stats.commission += com;
         await this.pay(null, q, com, 'Commission');
@@ -1192,7 +1224,8 @@ export class Game {
     addStat(p, 'ventures', 1);
     const card = CARDS[G.vg.cards[panel]];
     // Every line of 4+ panels through the new one pays 10G per panel (a full line of 8 pays 200G).
-    const lines = linesThrough(G.vg.owner, panel, p.id);
+    // Teams: panels either teammate flipped are the team's, so they make lines together.
+    const lines = linesThrough(teamPanels(G, G.vg.owner, p.id), panel, p.id);
     const bonus = lines.reduce((s, l) => s + lineBonus(l.length), 0);
     await this.emit({
       type: 'venture',

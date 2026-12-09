@@ -6,6 +6,7 @@
  */
 import {
   netWorth,
+  squareFee,
   BUILDABLE,
   CPU_LEVELS,
   BUILT_IN_BOARDS,
@@ -117,12 +118,10 @@ const rnd = (n: number) => Math.floor(Math.random() * n);
  * are easy to find. Update this list with each change.
  */
 const RECENT = new Set([
-  'Team dice tray',
-  'Team dice tray (teammate watching)',
-  'Hot spot card (camera to the shop)',
   'Team cards (teams mode)',
+  "Teammate's turn (team cards)",
   'Team page (teams mode)',
-  'Teams setup',
+  'Hot spot card (camera to the shop)',
 ]);
 
 /**
@@ -694,7 +693,7 @@ export async function openLab(app: HTMLElement, section?: string) {
         refresh();
       }),
     );
-    // Teams mode: one card per team, the teammate taking their turn big, the other small.
+    // Teams mode: one card per team, the teammate moving first big, the acting one's name lit.
     let solo: { color: number; team?: number; cash: number }[] | null = null;
     row(
       s,
@@ -1580,7 +1579,12 @@ export async function openLab(app: HTMLElement, section?: string) {
         board.lookAt = board.frameSquares([sq.id]);
         await new Promise((r) => setTimeout(r, T.stockZoom));
         board.ring(sq.id, '#ffd166', true);
-        board.valueFx(sq.id, Math.round(sq.value * 0.4));
+        // An owned shop shows its fee rising; an unowned one its value.
+        const up = Math.round(sq.value * 0.4);
+        board.valueFx(
+          sq.id,
+          sq.owner >= 0 ? squareFee(G, { ...sq, value: sq.value + up }) - squareFee(G, sq) : up,
+        );
         await new Promise((r) => setTimeout(r, T.value));
         board.lookAt = null;
       }),
