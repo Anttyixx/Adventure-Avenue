@@ -456,7 +456,7 @@ export function rulesPanel(st: RuleSettings, edit?: (patch: Partial<RuleSettings
           'Team Style',
           'How teammates play together.',
           st.teamMoney === 'own'
-            ? 'Each keeps their own money, stock and suits; shops count for the team.'
+            ? "Each player owns their own money, shops, stock and suits; the team controls its players' shops."
             : `The team shares money (${fmt(K.teamStartCash)} to start), shops, stock and suits.`,
           seg(
             'Team Style',

@@ -1472,8 +1472,9 @@ stock" below applies. What stays the team's: teammates move together (both roll,
 picks a die) and never pay fees to each other (they may trade before the roll, including suits and Suit Yourself cards: see "Teammate trades"); the goal counts **both teammates' net
 worth added up**, and either wins for the team at the bank; "until the next turn" effects still
 end together at the start of the team's turn; venture line bonuses count both teammates' panels; a
-bankrupt player's team loses. **Districts:** a property is bought for the team but owned by whoever
-bought it: it shows the team's color (teammates share it), the buyer collects its fees, and only
+bankrupt player's team loses. **Districts:** properties are bought and owned by a player; a team
+**controls** a property when one of its players owns it. It shows the team's color (teammates
+share it), the owner collects its fees, and only
 they may invest in, renovate or auction it, but every property either teammate owns in a district
 counts toward that district for both (`districtCounts` in `rules.ts`): district counts, fees, max
 values and expansion, so teammates holding a district between them **dominate** it together (the
@@ -1821,6 +1822,9 @@ outline whole (`BOOM_SET = previous` restores the original, which is kept).
 
 **Rides.** Every jump straight to a square has its own animation and sound (`BoardView.travel`;
 the engine's warp event says what carried the player, which changes nothing in the game):
+
+In Partners teams the owner chip names the player who owns the shop, with the team that
+controls it on a line under it ("Red Team controls it", a dot in the team's color).
 
 - **Warp:** the player spins and stretches up into a beam of light in the warp's color, crosses
   unseen, and beams down at the other end (also the Home building's call).

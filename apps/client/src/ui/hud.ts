@@ -3502,7 +3502,15 @@ export class Hud {
         lines.push(row('Stock', `${fmt(stockPrice(G, sq.d))} a share`));
       // Teams: a teammate stops here free (it is the team's).
       if (owner && activeOwns && ownerTeam.length > 1 && active.id !== owner.id)
-        extra.push(h('p', { class: 'tt-info' }, `Your team's: ${active.name} stops here free.`));
+        extra.push(
+          h(
+            'p',
+            { class: 'tt-info' },
+            G.ownWallets
+              ? `Your team controls it: ${active.name} stops here free.`
+              : `Your team's: ${active.name} stops here free.`,
+          ),
+        );
       // Explain the effect for the active player, matching the fee or payout headline.
       if (sq.b && BUILDING_INFO[sq.b])
         extra.push(
@@ -3551,13 +3559,21 @@ export class Hud {
                   style: owner ? `--pc:${PLAYER_COLORS[owner.color]}` : '',
                 },
                 owner
-                  ? ownerTeam.length > 1
+                  ? ownerTeam.length > 1 && !G.ownWallets
                     ? [
                         ...ownerTeam.map((q) => h('img', { src: portraitURL(q.ch), alt: '', title: q.name })),
                         teamColorName(owner.color),
                       ]
                     : [h('img', { src: portraitURL(owner.ch), alt: '' }), owner.name]
                   : 'For sale',
+              )
+            : null,
+          // Partners: a player owns the shop; their team controls it.
+          property && owner && G.ownWallets && ownerTeam.length > 1
+            ? h(
+                'div',
+                { class: 'tt-control', style: `--pc:${PLAYER_COLORS[owner.color]}` },
+                `${teamColorName(owner.color)} controls it`,
               )
             : null,
         ),

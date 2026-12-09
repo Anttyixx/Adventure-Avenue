@@ -44,6 +44,11 @@ export const CHANGELOG: ChangelogEntry[] = [
         title: 'Clearer game settings',
         text: 'Each setting now says what it does, then what your choice means on its own line. Vacant Plots uses the same − and + buttons as the rest of the game.',
       },
+      {
+        tag: 'better',
+        title: 'Who owns a shop in Partners',
+        text: 'Pointing at a shop in a Partners game shows the player who owns it and the team that controls it.',
+      },
     ],
   },
   {

@@ -9127,6 +9127,23 @@ input[type='range'] {
   height: 18px;
   image-rendering: pixelated;
 }
+/* Partners: under the owner (the player who bought it), the team that controls it, with a dot in
+   the team's color. */
+.tt-control {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.tt-control::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--pc);
+}
 /* Teams: both teammates' faces before the team's name, the second tucked behind the first. */
 .tt-owner img + img {
   margin-left: -9px;

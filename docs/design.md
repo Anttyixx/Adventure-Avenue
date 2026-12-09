@@ -831,6 +831,8 @@ if (!(await ask(`Delete ${d.name}?`, 'Its 4 properties will be removed from the 
   Never repeat a number: a shop for sale shows only its price.
 - Then a plain sentence (`.tt-info`: what a building or special square does) and the district strip.
 
+Partners teams: under the owner chip (the buyer's face and name), `.tt-control` names the team that controls the shop ("Red Team controls it", 12px bold muted, an 8px dot in the team color). United teams keep the one team chip (both faces and the team name).
+
 ### 5.17b Board tiles (canvas)
 
 - Property tiles use the same two spots (`drawSquare` in `board.ts`): pictures stand on one base

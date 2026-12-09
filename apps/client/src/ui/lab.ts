@@ -117,7 +117,7 @@ const rnd = (n: number) => Math.floor(Math.random() * n);
  * Controls for UI elements that were just added or changed: they shake once and glow so they
  * are easy to find. Update this list with each change.
  */
-const RECENT = new Set(['Game setup', 'Teams setup', 'Game setup (friend joined)']);
+const RECENT = new Set(['Game setup', 'Teams setup', 'Game setup (friend joined)', 'Tooltip: Partners shop']);
 
 /**
  * Which board the lab plays on: Town with portal links (square, the default) or Twin Lakes (hex),
@@ -1498,6 +1498,25 @@ export async function openLab(app: HTMLElement, section?: string) {
       boardBtn('Tooltip: owned shop', () => {
         const sq = G.nodes.find((n) => n.t === 'shop' && n.owner >= 0) ?? G.nodes[0];
         hud.showTooltip(sq.id, window.innerWidth / 2, window.innerHeight / 2);
+      }),
+      boardBtn('Tooltip: Partners shop', () => {
+        // An owned shop drawn as if its owner and the next player were Partners teammates: the
+        // owner's chip, then the team that controls it. The game goes back to how it was.
+        const sq = G.nodes.find((n) => n.t === 'shop' && n.owner >= 0) ?? G.nodes[0];
+        const o = G.players[Math.max(0, sq.owner)];
+        const mate = G.players[(o.id + 1) % G.players.length];
+        const keep = { mode: G.mode, own: G.ownWallets, teams: G.players.map((p) => p.team) };
+        G.mode = 'teams';
+        G.ownWallets = true;
+        G.players.forEach((p, i) => (p.team = p === o || p === mate ? 0 : 1 + (i % 2)));
+        try {
+          hud.showTooltip(sq.id, window.innerWidth / 2, window.innerHeight / 2);
+        } finally {
+          G.mode = keep.mode;
+          if (keep.own) G.ownWallets = true;
+          else delete G.ownWallets;
+          G.players.forEach((p, i) => (p.team = keep.teams[i]));
+        }
       }),
       ...([true, false] as const).map((up) =>
         boardBtn(up ? 'Stock rise' : 'Stock fall', async () => {
