@@ -1374,7 +1374,11 @@ Teams Game" (joined players see "Joined Teams Game"), its settings start with a 
 (**As set** / **Random**, with a note on how teams work), its goal reads "Team Goal", and the seat
 bar groups its slots by team. **Random** deals the players into the teams at random as the game
 starts (`MatchOptions.randomTeams`, seeded, so online games agree): the number of teams and their
-sizes stay as arranged in the seat bar, only who is on which team changes. A normal game shows none of these. To change mode, go Back and press Play again.
+sizes stay as arranged in the seat bar, only who is on which team changes. The host also has a
+**Random Teams** button over Ready (in place of the status line, which stays for screen readers):
+it deals everyone into new teams right away, keeping each team's size and making the teammates
+differ from before where they can, and everyone (joined friends too) must tap Ready again, so
+nobody starts with teams they didn't see. Tap it again for another deal. A normal game shows none of these. To change mode, go Back and press Play again.
 
 A team is the players who share a **team color**: at most **2 players** on a team and at most
 **3 teams**, so a team may also be one player on their own (2 to 6 players in all: teams games

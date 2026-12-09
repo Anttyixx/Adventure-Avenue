@@ -92,6 +92,7 @@ export type SetupRoom = Pick<
   | 'setSettings'
   | 'setStarting'
   | 'setSeatTeam'
+  | 'clearReady'
   | 'kick'
   | 'onChange'
   | 'seatConfigs'
@@ -1595,12 +1596,63 @@ export function setupScreen(
       },
       allReady ? '✓ Ready' : 'Ready',
     );
+    // Teams: the host's Random Teams button, in the status line's place.
+    const shuffle = teams
+      ? h(
+          'button',
+          {
+            class: 'btn sb-shuffle',
+            disabled: rows.length < 2,
+            title: 'Deal everyone into new teams (the team sizes stay). Everyone taps Ready again.',
+            onclick: () => shuffleTeams(rows),
+          },
+          'Random Teams',
+        )
+      : null;
     return seatBar(
       groups,
       ready,
       statusEl,
       mover ? swapHint(mover.bar.level ? 'the bot' : mover.bar.name, finish) : null,
+      shuffle,
     );
+  };
+  /**
+   * Teams: deal the players into the teams at random, keeping each team's size, so the teams come
+   * out different where they can. Everyone must tap Ready again.
+   */
+  const shuffleTeams = (rows: { key: string; seat: number }[]) => {
+    const teams = teamsNow();
+    const colors = rows.map((r) => teams[r.seat]);
+    /** Who is with whom (colors aside), to tell a new deal from the old one. */
+    const together = (cs: number[]) =>
+      [...new Set(cs)]
+        .map((c) =>
+          rows
+            .filter((_, i) => cs[i] === c)
+            .map((r) => r.key)
+            .sort()
+            .join('+'),
+        )
+        .sort()
+        .join('|');
+    const before = together(colors);
+    let next = colors;
+    for (let tries = 0; tries < 30; tries++) {
+      const deal = [...colors];
+      for (let i = deal.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deal[i], deal[j]] = [deal[j], deal[i]];
+      }
+      // A deal with the same teammates is only taken if no other can be found (solo teams).
+      if (deal.some((c, i) => c !== colors[i])) next = deal;
+      if (together(deal) !== before) break;
+    }
+    swapFrom = null;
+    for (const x of people) x.ready = false;
+    setTeams(rows.map((r, i) => [r.seat, next[i]] as [number, number]));
+    room?.clearReady();
+    draw();
   };
 
   const leaveRoom = () => {

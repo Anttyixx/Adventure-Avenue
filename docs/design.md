@@ -1021,7 +1021,10 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
   player, a free slot on another team is a button showing a muted "Move here" that turns gold on
   hover, and others are plain). New players pop in (`.arrive`, .32s scale/rise). Right: `.sb-side` (140px; 104
   on phones): the status line (`.su-status`, centered, muted 12px; green when starting, red when
-  blocked) over the **Ready** button `.sb-go` (Lilita 20px, full width: the action bar's gold
+  blocked; in a teams game the host sees the **Random Teams** button `.sb-shuffle` in its place,
+  the line kept for screen readers: navy 88%, 2px `--glass-line` border, 12px radius, Lilita 15px
+  (12px on phones), gold border and 12% gold tint on hover) over the **Ready** button `.sb-go`
+  (Lilita 20px, full width: the action bar's gold
   main button, 12px radius, 3px `#c98f12` lip and the sweeping light `ab-sweep`; green "✓ Ready" with a darker green
   lip when on). The + opens `popMenu` (`.sb-menu`: a rounded rectangle centered over the slot, 10px above the
   seat bar, in the bar's gradient, 2px line and ring, 20px corners and 8px padding around

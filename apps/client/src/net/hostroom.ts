@@ -251,6 +251,12 @@ export class HostRoom implements GameLink {
     this.changed();
   }
 
+  /** Joined players must say Ready again (the host shuffled the teams, say). */
+  clearReady() {
+    for (const seat of this.seats) if (seat.kind === 'remote') seat.ready = false;
+    this.changed();
+  }
+
   /** A joined player says they are ready to start (or not any more). */
   private setReady(seat: Seat, ready: unknown) {
     if (this.started) return;

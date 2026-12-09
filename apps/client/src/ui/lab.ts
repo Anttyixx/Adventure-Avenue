@@ -2604,6 +2604,10 @@ export async function openLab(app: HTMLElement, section?: string) {
             if (seats[i]) seats[i].team = team;
             listeners.forEach((f) => f());
           },
+          clearReady() {
+            for (const x of seats) if (x.kind === 'remote') x.ready = false;
+            listeners.forEach((f) => f());
+          },
           configure(locals: LocalSeat[], bots: LocalSeat[]) {
             seats = [
               ...locals.map((l, i) => ({

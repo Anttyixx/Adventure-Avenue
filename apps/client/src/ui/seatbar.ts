@@ -189,13 +189,16 @@ function emptySlot(e: BarEmpty): HTMLElement {
 
 /**
  * The bar: the slot groups, then the Ready button (null: none, e.g. a reopened game) with the
- * status line over it. `hint` replaces both (swap mode: what to tap, with Cancel).
+ * status line over it. `hint` replaces both (swap mode: what to tap, with Cancel). `action` (the
+ * host's Random Teams button) takes the status line's place on screen; the line stays for screen
+ * readers.
  */
 export function seatBar(
   groups: BarGroup[],
   ready: HTMLElement | null,
   status: Node,
   hint?: Node | null,
+  action?: HTMLElement | null,
 ): HTMLElement {
   const filled = new Set(groups.filter((g) => g.filled && g.color).map((g) => g.color!));
   const keys = new Set(groups.flatMap((g) => g.slots.flatMap((s) => ('empty' in s ? [] : [s.key]))));
@@ -208,7 +211,7 @@ export function seatBar(
     if (added > gone) sound.play('join');
     else if (gone > added) sound.play('leave');
   }
-  const bar = build(groups, ready, status, hint);
+  const bar = build(groups, ready, status, hint, action);
   filledBefore = filled;
   keysBefore = keys;
   // Once the caller has put it in place.
@@ -216,7 +219,13 @@ export function seatBar(
   return bar;
 }
 
-function build(groups: BarGroup[], ready: HTMLElement | null, status: Node, hint?: Node | null) {
+function build(
+  groups: BarGroup[],
+  ready: HTMLElement | null,
+  status: Node,
+  hint?: Node | null,
+  action?: HTMLElement | null,
+) {
   return h(
     'div',
     { class: `seat-bar glass ${groups.length > 1 ? 'teams' : ''}`, role: 'group', 'aria-label': 'Players' },
@@ -237,7 +246,18 @@ function build(groups: BarGroup[], ready: HTMLElement | null, status: Node, hint
       ),
     ),
     // While swapping, the note and its Cancel take the status line's and Ready's place.
-    h('div', { class: 'sb-side' }, ...(hint ? [hint] : [h('div', { class: 'sb-status' }, status), ready])),
+    h(
+      'div',
+      { class: 'sb-side' },
+      ...(hint
+        ? [hint]
+        : [
+            action
+              ? h('div', { class: 'sb-status has-action' }, h('div', { class: 'sr-only' }, status), action)
+              : h('div', { class: 'sb-status' }, status),
+            ready,
+          ]),
+    ),
   );
 }
 
