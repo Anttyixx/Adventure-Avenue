@@ -1165,6 +1165,10 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
   panel runs from `--top-free` to 10px above the bottom (over the player cards), only the front
   turn shows (no strips, no float), and its body fills the card and scrolls (`overflow-y: auto`, no
   fade mask). The scroll is kept across redraws (`logFullScroll`; null: pinned to the newest).
+  Opening animates (`Hud.toggleLogFull`, `T.logFull` 420ms, `cubic-bezier(0.2, 0.8, 0.2, 1)`): the
+  card's `clip-path` starts cut to the turn's old box in the stack and opens out to the whole card
+  (content never scales); closing slides the turn from the full card's corner into its place
+  (translate + scale 1.02, opacity 0.6 → 1, 80% of the time). Reduced motion: no animation.
 - **Team turn cards** (Teams): a team's two turns are one `.turn-card` (`turnKey`): the header
   (`.turn-head.team`) shows the first teammate's character, the second's beside it at 20x23 and
   6px tucked in, and the team's name; a normal entry (`.log-pass`, move icon) "The turn passes to

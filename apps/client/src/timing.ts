@@ -124,6 +124,8 @@ export const TIMING = {
   cardStack: 504,
   /** The wait between one card and the next as they gather or fan out (a ripple). */
   cardStackStagger: 26,
+  /** A game log turn opening out to full size (closing takes 80% of it). */
+  logFull: 420,
   /** Banners (the round chip, whose turn it is) gliding up when the one above them leaves. */
   bannerShift: 360,
   /** A stack tapped open into a list: how long it stays open. */

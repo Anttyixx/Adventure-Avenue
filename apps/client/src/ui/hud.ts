@@ -2601,10 +2601,49 @@ export class Hud {
 
   /** Show turn `key` full size, or (tapped on the full-size turn) go back to the stack. */
   private toggleLogFull(key: string) {
-    this.logFull = this.logFull === key ? null : key;
+    const card = () => this.logBox.querySelector<HTMLElement>(`.turn-card[data-key="${CSS.escape(key)}"]`);
+    const from = card()?.getBoundingClientRect();
+    const opening = this.logFull !== key;
+    this.logFull = opening ? key : null;
     // Opened at its newest entries.
     this.logFullScroll = null;
     this.renderLog(true);
+    const el = card();
+    if (!from || !el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const to = el.getBoundingClientRect();
+    if (opening) {
+      // The turn grows out of its place in the stack into the full-size card: the card is cut
+      // down to where the turn was, then the cut opens out to its whole size.
+      const inset = (t: number, r: number, b: number, l: number) =>
+        `inset(${Math.max(0, t)}px ${Math.max(0, r)}px ${Math.max(0, b)}px ${Math.max(0, l)}px round 14px)`;
+      el.animate(
+        [
+          {
+            clipPath: inset(
+              from.top - to.top,
+              to.right - from.right,
+              to.bottom - from.bottom,
+              from.left - to.left,
+            ),
+          },
+          { clipPath: inset(0, 0, 0, 0) },
+        ],
+        { duration: T.logFull, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
+      );
+    } else {
+      // Back to the stack: the turn slides from where the full-size card's top was into its
+      // place, settling in.
+      el.animate(
+        [
+          {
+            transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(1.02)`,
+            opacity: 0.6,
+          },
+          { transform: 'none', opacity: 1 },
+        ],
+        { duration: T.logFull * 0.8, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
+      );
+    }
   }
   /** The full-size turn's scroll, kept across redraws (null: at its newest entries). */
   private logFullScroll: number | null = null;
