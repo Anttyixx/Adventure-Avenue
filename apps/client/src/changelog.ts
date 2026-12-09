@@ -44,6 +44,11 @@ export const CHANGELOG: ChangelogEntry[] = [
         title: 'Boards in a column',
         text: 'In game setup the boards now scroll up and down on the left, with the settings on the right, on phones too. Swipe, scroll the mouse wheel or tap the board above or below to change it.',
       },
+      {
+        tag: 'better',
+        title: 'Clearer game settings',
+        text: 'Each setting now has its own card, one per row, with a name, a short line on what it does and bigger buttons. When they don’t all fit, a slim gold scroll line shows where you are.',
+      },
     ],
   },
   {

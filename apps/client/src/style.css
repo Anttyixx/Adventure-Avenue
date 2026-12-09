@@ -15224,17 +15224,6 @@ div.sl-inline label {
   max-height: 100%;
 }
 
-/* The winning goal's digit picker, a size smaller here. */
-.su-rule .dg-face {
-  width: 34px;
-  height: 40px;
-  font-size: 24px;
-}
-.su-rule .dg-arrow {
-  width: 34px;
-  height: 20px;
-}
-
 /* A bot's difficulty chip, in the Ready chip's place: the same pill, outlined and lettered in the
    level's color (Easy green, Normal blue, Hard orange, Master purple). Tapping it moves to the
    next level. */
@@ -15312,64 +15301,147 @@ button.seat-level:active {
   white-space: nowrap;
 }
 
-/* Game settings: every option shown at once, in two columns: rule set and stocks, then the
-   winning goal and vacant plots (teams games add a note on teams across the top). */
+/* Game settings: one card per setting, one per row, in a list that scrolls inside the panel
+   (start.ts rulesPanel) beside a slim scroll line (scrollLine). Each card is an inset box with the
+   setting's name (Lilita), a short muted line on what it does (the current choice's meaning in
+   lighter text) and its control. Where the list is wide enough the text sits left and the control
+   right; narrower, the control goes under the text and spans the card. */
+.su-rules-box {
+  display: flex;
+  gap: 10px;
+  min-height: 0;
+}
 .su-rules {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-areas:
-    'rules stocks'
-    'goal plots';
-  gap: 14px 16px;
-}
-.su-rules.teams {
-  grid-template-areas:
-    'mode mode'
-    'rules stocks'
-    'goal plots';
-}
-.su-r-mode {
-  grid-area: mode;
-}
-/* Teams games: how teams work, in the settings' top row (it stays on phones, where hints hide). */
-.su-teams-note {
-  margin: 0;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.35;
-}
-.su-r-rules {
-  grid-area: rules;
-}
-.su-r-stocks {
-  grid-area: stocks;
-}
-.su-r-goal {
-  grid-area: goal;
-}
-.su-r-plots {
-  grid-area: plots;
-}
-/* The settings' choice pills: a border one step thicker than other pills. */
-.su-rule .seg-btn {
-  border-width: 2px;
-}
-.su-rule {
+  container: su-rules / inline-size;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.su-rules::-webkit-scrollbar {
+  display: none;
+}
+.su-set {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--glass-line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+}
+.su-set-text {
   min-width: 0;
 }
-.su-rule .opt-label {
-  margin-bottom: 2px;
+.su-set-title {
+  margin: 0;
+  font: 400 17px/1.15 var(--head);
+  color: var(--text);
 }
-.su-rule .hint {
-  font-size: 12px;
+.su-set-about {
+  margin: 3px 0 0;
+  font-size: 13px;
   line-height: 1.35;
+  color: var(--muted);
 }
-.su-rule .digits {
+.su-set-now {
+  color: #d4dced;
+}
+.su-set-ctl {
+  min-width: 0;
+}
+/* The choice pills share the control's width, a border one step thicker than other pills. */
+.su-set .seg {
+  flex-wrap: nowrap;
+}
+.su-set .seg-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-width: 2px;
+  font: 400 15px/1 var(--head);
+  white-space: nowrap;
+}
+.su-set .seg-btn:not(.on):not(:disabled):hover {
+  border-color: var(--accent);
+}
+/* Vacant plots' cycler spans the control too: the arrows at its ends, the value between. */
+.su-set .su-cycle {
+  display: flex;
+  width: 100%;
+}
+.su-set .su-cycle-value {
+  flex: 1 1 auto;
+  min-width: 0;
+  font: 400 15px/20px var(--head);
+}
+/* The goal's digit picker, a size smaller here. */
+.su-set .digits {
   justify-content: flex-start;
   margin: 0;
+}
+.su-set .dg-face {
+  width: 34px;
+  height: 40px;
+  font-size: 24px;
+}
+.su-set .dg-arrow {
+  width: 34px;
+  height: 20px;
+}
+@container su-rules (min-width: 360px) {
+  .su-set {
+    grid-template-columns: minmax(0, 1fr) 180px;
+    align-items: center;
+    column-gap: 12px;
+  }
+  .su-set .digits {
+    justify-content: flex-end;
+  }
+}
+@container su-rules (min-width: 440px) {
+  .su-set {
+    grid-template-columns: minmax(0, 1fr) 220px;
+    column-gap: 16px;
+  }
+}
+/* The settings' scroll line: like the board carousel's position line (6px, white 14%, a gold bar
+   with a soft glow), as tall as the list; hidden when everything fits. */
+.su-sline {
+  position: relative;
+  flex: none;
+  width: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  cursor: pointer;
+}
+.su-sline::before {
+  content: '';
+  position: absolute;
+  inset: 0 -7px;
+}
+.su-sline.off {
+  display: none;
+}
+.su-sline-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 0 6px rgba(255, 209, 102, 0.6);
+  cursor: grab;
+  touch-action: none;
+}
+.su-sline.drag .su-sline-bar {
+  cursor: grabbing;
 }
 /* The join code chip in the top bar: tap to share or copy the invite. */
 .su-code {
@@ -15521,9 +15593,10 @@ button.char-btn:hover img {
   overflow: hidden;
 }
 .su.layout-tabs .su-main > .rules-panel {
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
+  overflow: hidden;
+}
+.su.layout-tabs .su-main > .rules-panel > .su-rules-box {
+  flex: 1 1 auto;
 }
 /* Side by side, filling the room (phones and small windows, `layout-fill`): both panels as tall
    as the room between the top bar and the seat bar; the board column's pictures fit into it
@@ -15536,7 +15609,7 @@ button.char-btn:hover img {
 .su.layout-fill .su-main > .setup-panel {
   min-height: 0;
 }
-/* Phones: the board column a little narrower, so the settings' two columns keep their room. */
+/* Phones: the board column a little narrower, so the settings keep their room. */
 @media (max-height: 500px) {
   .su.layout-side.layout-fill .su-main {
     grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
@@ -15547,7 +15620,7 @@ button.char-btn:hover img {
   .su.layout-fill .su-cycle-value {
     min-width: 64px;
     padding: 3px 8px;
-    font-size: 12px;
+    font-size: 13px;
   }
   .su.layout-fill .su-cycle-btn {
     width: 26px;
@@ -15560,9 +15633,10 @@ button.char-btn:hover img {
   overflow: hidden;
 }
 .su.layout-fill .su-main > .rules-panel {
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
+  overflow: hidden;
+}
+.su.layout-fill .su-main > .rules-panel > .su-rules-box {
+  flex: 1 1 auto;
 }
 /* Upright windows with room for both: Board on top of Game Settings, as wide as the room left of
    the player cards (start.ts scales the panels down when that room is narrow), centered up and
@@ -15601,14 +15675,10 @@ button.char-btn:hover img {
   .su {
     --thumb-h: 96px;
   }
-  .su-rules {
-    gap: 8px 14px;
-  }
 }
 /* Landscape phones: the map and the settings side by side, filling the room between the top bar
-   and the dock, so everything is on screen at once. The map picture shrinks to the room left;
-   the settings drop their hints and use smaller buttons, and only scroll inside their own panel
-   if a very short phone still can't fit them. */
+   and the dock. The map picture shrinks to the room left; the settings' cards get a size smaller
+   and scroll inside their panel. */
 @media (max-height: 500px) and (min-width: 540px) {
   .su-main {
     padding: 2px 8px 6px;
@@ -15621,13 +15691,12 @@ button.char-btn:hover img {
   .su-main .setup-panel h3 {
     font-size: 21px;
   }
-  .su-main .rules-panel {
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
-  }
+  .su-main .rules-panel,
   .su-main .board-panel {
     overflow: hidden;
+  }
+  .su-main .rules-panel > .su-rules-box {
+    flex: 1 1 auto;
   }
 
   .su {
@@ -15649,32 +15718,31 @@ button.char-btn:hover img {
   }
 
   .su-rules {
-    gap: 6px 12px;
+    gap: 6px;
   }
-  .su-rule {
-    gap: 3px;
+  .su-set {
+    gap: 6px;
+    padding: 7px 10px;
   }
-  .su-rule .hint {
-    display: none;
+  .su-set-title {
+    font-size: 15px;
   }
-  .su-rule .opt-label {
-    font-size: 11px;
-    margin: 0;
-  }
-  .su-rule .seg {
-    gap: 4px;
-  }
-  .su-rule .seg-btn {
-    min-height: 26px;
-    padding: 2px 9px;
+  .su-set-about {
+    margin-top: 2px;
     font-size: 12px;
+    line-height: 1.3;
   }
-  .su-rule .dg-face {
+  .su-set .seg-btn {
+    min-height: 30px;
+    padding: 4px 8px;
+    font-size: 13px;
+  }
+  .su-set .dg-face {
     width: 26px;
     height: 28px;
     font-size: 17px;
   }
-  .su-rule .dg-arrow {
+  .su-set .dg-arrow {
     width: 26px;
     height: 14px;
   }
@@ -15684,11 +15752,6 @@ button.char-btn:hover img {
 @media (max-height: 360px) and (min-width: 540px) {
   .su-top {
     padding-top: 4px;
-  }
-
-  .su-rule .seg-btn {
-    padding: 2px 7px;
-    font-size: 11px;
   }
 }
 /* One panel at a time: the board picture may use the extra height (its width still limits it;

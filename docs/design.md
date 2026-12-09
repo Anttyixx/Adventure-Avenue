@@ -883,9 +883,9 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
   the card grid pop-up (5.9): each card has an 86px grass picture of characters on discs in player
   colors (Normal: four colors; Teams: two pairs of one color with "vs"), a Lilita 18px title and
   a 12px muted line; hover or focus lifts it 2px.
-- **Teams row** in the rules panel (`.su-r-mode`, teams games only): a "Teams" choice row
-  (**As set** / **Random**, `seg`) across the top, with a muted 12px line explaining the team
-  chips or the random deal (it stays on phones).
+- **Teams card** in the rules panel (`.su-set-mode`, teams games only): the first setting card,
+  "Teams", with **As set** / **Random** (`seg`) and a line on what teammates share, then how the
+  teams are made (by the team chips or dealt at random).
 - **Dice tray** (`ui/teamdice.ts`, inside the action bar as a rich prompt): the question centered
   above `.team-tray`, two bare `.team-die` buttons (no box, border or label; 22px apart), each
   holding the board's die as a 46px vector image (`rolledDie`, `.rolled-die`: the same shape,
@@ -940,11 +940,29 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
   panels under the seat bar. The tab choice is kept between redraws. Under 520px wide the
   title is 22px, Sound is icon-only and the code chip drops its "Copy link" text. Panel headings are title case, Lilita 28px (21px on phones):
   "Board" and "Game Settings"; screen titles too ("New Game"). The settings' `.seg-btn` pills have
-  2px borders (one step up from 1px). The Board panel has no tool chips. Settings are two
-  columns (`.su-rules`, 14/16px gaps): rule set and stocks, then goal and vacant plots. Vacant plots is a cycler (`cycler()`, `.su-cycle`): the value
-  in a gold-outlined pill (2px, gold 12% fill, min 96px) between two 32px gold round arrow buttons
-  (`.su-cycle-btn`, 3px drop shadow, pressed 2px down) that loop through the amounts; read-only
-  shows the pill alone.
+  2px borders (one step up from 1px). The Board panel has no tool chips.
+- **Setting cards** (`rulesPanel`, `setting()`): the settings are a column of cards, one setting
+  per card, one per row, never two side by side (`.su-rules`, 8px apart; 6px on phones). Each
+  `.su-set` is an inset box (white 5%, 1px `--glass-line` border, radius 10, padding 10/12px;
+  7/10px on phones) holding the name (`.su-set-title`, Lilita 17px, `--text`; 15px on phones), a
+  muted 13px line on what the setting does (`.su-set-about`; 12px on phones) ending in what the
+  current choice means in lighter `#d4dced` (`.su-set-now`), and the control (`.su-set-ctl`). The
+  list is a size container: from 360px wide the text sits left and the control right (a 180px
+  column, 220px from 440px), vertically centered; narrower, the control goes under the text at
+  full width. Choice pills (`.seg`) share the control's width (Lilita 15px, 36px tall, 2px
+  border, gold border on hover; 13px / 30px on phones, `aria-pressed`). Vacant plots is a cycler
+  (`cycler()`, `.su-cycle`) spanning the control: the value in a gold-outlined pill (2px, gold
+  12% fill, Lilita 15px) between two 32px gold round arrow buttons (`.su-cycle-btn`, 3px drop
+  shadow, pressed 2px down; 26px on phones) that loop through the amounts; read-only shows the
+  pill alone. The goal's digit picker is a size smaller (34 x 40px faces; 26 x 28px on phones),
+  right-aligned beside the text.
+- **Settings scroll line** (`scrollLine()`, `.su-sline`): when the cards don't fit the panel
+  (filled and one-at-a-time layouts), `.su-rules` scrolls (native scroll bar hidden) beside a
+  line drawn like the carousel's position line: 6px wide, white 14%, the list's full height,
+  10px right of the cards, with a gold `.su-sline-bar` (soft glow, at least 18px, the visible
+  share of the list tall) that follows the scroll. Drag the bar, tap the track (smooth scroll
+  there) or use the wheel over it; hidden (`.off`) when everything fits. The list keeps its
+  scroll position across redraws and re-fits (`setupFrame` `rulesScroll`).
 - **Map carousel** (`mapCarousel()`, vertical): `.mapcar-wrap.vertical` holds a row
   (`.mapcar-stage`: the column and, 12px right of it, the position line) and under it the chosen
   board's `.mapcar-name` (one line, the name ellipsized, Lilita 24px; a purple "My board"

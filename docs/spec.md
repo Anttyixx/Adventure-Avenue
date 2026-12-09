@@ -1299,8 +1299,14 @@ headings are large.
   the game is played on this device.
 - **Target net worth:** 5,000G by default; arrows on each digit set any amount in 1,000G steps from
   1,000G to 90,000G (like the share picker); no Min or Max buttons.
-- **Game settings** are all shown at once, in two columns: Rule Set and Stocks, then Winning Goal
-  and Vacant Plots, each with a one-line hint. Their choice pills have a slightly thicker outline.
+- **Game settings** are a list of cards, one setting per card and one card per row: Teams (teams
+  games only), Rule Set, Winning Goal (Team Goal), Stocks and Vacant Plots (the last two with the
+  Standard rules only). Each card has the setting's name, a short line on what it does followed by
+  what the current choice means, and its control (choice pills, the goal's digits or the plots'
+  arrows): beside the text where the panel is wide enough, under it otherwise. When the cards
+  don't fit, the list scrolls inside the panel beside a slim scroll line like the board
+  carousel's (a gold bar on a faint track: drag it or tap the track); the line hides when
+  everything fits, and the list keeps its place when a setting changes.
 - **Vacant Plots:** the amount (None, A few, Some, A lot, All) between two gold arrows that cycle
   through them, looping. Joined players see the amount only.
 - **Round limit:** no longer offered: games have no round limit (older saved options with one are

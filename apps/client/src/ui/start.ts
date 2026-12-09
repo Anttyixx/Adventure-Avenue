@@ -283,8 +283,8 @@ const cleanTarget = (v: number) =>
   K.defaultTarget;
 
 /**
- * A row of choices. Without `set` it only shows the current one (a joined player's view).
- * `off` greys out choices that can't be picked right now.
+ * A row of choices sharing the width. Without `set` it only shows the current one (a joined
+ * player's view). `off` greys out choices that can't be picked right now.
  */
 function seg<T>(
   label: string,
@@ -296,21 +296,17 @@ function seg<T>(
 ) {
   return h(
     'div',
-    { class: 'opt' },
-    h('div', { class: 'opt-label' }, label),
-    h(
-      'div',
-      { class: `seg ${set ? '' : 'ro'}` },
-      ...values.map((v) =>
-        h(
-          'button',
-          {
-            class: `seg-btn ${v === cur ? 'on' : ''}`,
-            disabled: !set || !!off?.(v),
-            onclick: () => set?.(v),
-          },
-          text(v),
-        ),
+    { class: `seg ${set ? '' : 'ro'}`, role: 'group', 'aria-label': label },
+    ...values.map((v) =>
+      h(
+        'button',
+        {
+          class: `seg-btn ${v === cur ? 'on' : ''}`,
+          'aria-pressed': String(v === cur),
+          disabled: !set || !!off?.(v),
+          onclick: () => set?.(v),
+        },
+        text(v),
       ),
     ),
   );
@@ -325,30 +321,113 @@ function cycler<T>(label: string, values: T[], cur: T, text: (v: T) => string, s
   const step = (d: number) => set?.(values[(i + d + values.length) % values.length]);
   return h(
     'div',
-    { class: 'opt' },
-    h('div', { class: 'opt-label' }, label),
-    h(
-      'div',
-      { class: `su-cycle ${set ? '' : 'ro'}` },
-      set
-        ? h(
-            'button',
-            { class: 'su-cycle-btn', 'aria-label': `Previous: ${label}`, onclick: () => step(-1) },
-            '‹',
-          )
-        : null,
-      h('output', { class: 'su-cycle-value', 'aria-live': 'polite' }, text(cur)),
-      set
-        ? h('button', { class: 'su-cycle-btn', 'aria-label': `Next: ${label}`, onclick: () => step(1) }, '›')
-        : null,
-    ),
+    { class: `su-cycle ${set ? '' : 'ro'}` },
+    set
+      ? h(
+          'button',
+          { class: 'su-cycle-btn', 'aria-label': `Previous: ${label}`, onclick: () => step(-1) },
+          '‹',
+        )
+      : null,
+    h('output', { class: 'su-cycle-value', 'aria-live': 'polite' }, text(cur)),
+    set
+      ? h('button', { class: 'su-cycle-btn', 'aria-label': `Next: ${label}`, onclick: () => step(1) }, '›')
+      : null,
   );
 }
 
 /**
- * The rules panel, in one column: rule set, target net worth (arrows on each digit, in 1,000G
- * steps), stocks and vacant plots (arrows cycle through the amounts). Without `edit` everything is
- * shown but locked.
+ * One setting's card: its name, a short line on what it does (`about`, then what the current
+ * choice means in `now`) and its control. Each setting is its own card, one per row.
+ */
+function setting(key: string, title: string, about: string, now: string, control: HTMLElement) {
+  return h(
+    'div',
+    { class: `su-set su-set-${key}`, role: 'group', 'aria-label': title },
+    h(
+      'div',
+      { class: 'su-set-text' },
+      h('h4', { class: 'su-set-title' }, title),
+      h(
+        'p',
+        { class: 'su-set-about' },
+        about,
+        now ? ' ' : '',
+        now ? h('span', { class: 'su-set-now' }, now) : null,
+      ),
+    ),
+    h('div', { class: 'su-set-ctl' }, control),
+  );
+}
+
+/**
+ * A slim scroll line beside `list` (a box that scrolls up and down), drawn like the board
+ * carousel's position line: a faint track with a gold bar showing which part of the list is in
+ * view. Drag the bar or tap the track to scroll; the line hides when everything fits.
+ */
+function scrollLine(list: HTMLElement): HTMLElement {
+  const bar = h('div', { class: 'su-sline-bar' });
+  const line = h('div', { class: 'su-sline off', 'aria-hidden': 'true' }, bar);
+  /** The bar's height and the room it moves in (CSS px of the line). */
+  const sizes = () => {
+    const track = line.clientHeight;
+    const barH = Math.max(18, (track * list.clientHeight) / Math.max(1, list.scrollHeight));
+    return { track, barH, range: Math.max(1, list.scrollHeight - list.clientHeight) };
+  };
+  const paint = () => {
+    const over = list.scrollHeight > list.clientHeight + 1;
+    line.classList.toggle('off', !over);
+    if (!over) return;
+    const { track, barH, range } = sizes();
+    bar.style.height = `${barH}px`;
+    bar.style.top = `${((track - barH) * list.scrollTop) / range}px`;
+  };
+  list.addEventListener('scroll', paint, { passive: true });
+  const watch = new ResizeObserver(paint);
+  watch.observe(list);
+  for (const child of Array.from(list.children)) watch.observe(child);
+  // Dragging the bar moves the list as far as the bar goes.
+  bar.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    bar.setPointerCapture(e.pointerId);
+    line.classList.add('drag');
+    const y0 = e.clientY;
+    const top0 = list.scrollTop;
+    const { track, barH, range } = sizes();
+    // The line is zoomed with the panels: client pixels per CSS pixel.
+    const k = line.getBoundingClientRect().height / Math.max(1, track);
+    const move = (ev: PointerEvent) => {
+      list.scrollTop = top0 + ((ev.clientY - y0) / k) * (range / Math.max(1, track - barH));
+    };
+    const up = () => {
+      line.classList.remove('drag');
+      bar.removeEventListener('pointermove', move);
+      bar.removeEventListener('pointerup', up);
+      bar.removeEventListener('pointercancel', up);
+    };
+    bar.addEventListener('pointermove', move);
+    bar.addEventListener('pointerup', up);
+    bar.addEventListener('pointercancel', up);
+  });
+  // Tapping the track brings that part of the list into view.
+  line.addEventListener('click', (e) => {
+    if (e.target === bar) return;
+    const r = line.getBoundingClientRect();
+    const f = Math.min(1, Math.max(0, (e.clientY - r.top) / Math.max(1, r.height)));
+    list.scrollTo({ top: f * (list.scrollHeight - list.clientHeight), behavior: 'smooth' });
+  });
+  // The wheel over the line scrolls the list too.
+  line.addEventListener('wheel', (e) => (list.scrollTop += e.deltaY), { passive: true });
+  requestAnimationFrame(paint);
+  return line;
+}
+
+/**
+ * The rules panel: one card per setting, one per row (teams games start with how teams are made),
+ * then rule set, the goal (arrows on each digit, in 1,000G steps), stocks and vacant plots
+ * (arrows cycle through the amounts). The cards scroll inside the panel beside a slim scroll line
+ * when they don't fit. Without `edit` everything is shown but locked.
  */
 export function rulesPanel(st: RuleSettings, edit?: (patch: Partial<RuleSettings>) => void): HTMLElement {
   const target = digitPicker({
@@ -364,110 +443,96 @@ export function rulesPanel(st: RuleSettings, edit?: (patch: Partial<RuleSettings
   });
   const standard = st.rules === 'standard';
   const teams = st.mode === 'teams';
+  const list = h(
+    'div',
+    { class: 'su-rules' },
+    // Teams games say how teams are made (the mode itself was picked before setup opened).
+    teams
+      ? setting(
+          'mode',
+          'Teams',
+          'Teammates share money (3,000G to start), shops, stock and suits.',
+          // How to arrange teams only for the host setting up.
+          st.randomTeams
+            ? 'Players are shuffled into the teams as the game starts.'
+            : edit
+              ? 'Up to 3 teams of 1 or 2: tap + in a team to add to it.'
+              : 'Teams of 1 or 2, as the host sets them.',
+          seg(
+            'Teams',
+            [false, true],
+            !!st.randomTeams,
+            (v) => (v ? 'Random' : 'As set'),
+            edit && ((v) => edit({ randomTeams: v })),
+          ),
+        )
+      : null,
+    setting(
+      'rules',
+      'Rule Set',
+      'How much there is to the game.',
+      standard
+        ? 'Districts, vacant plots and the stock market.'
+        : 'Rows of connected shops, no plots or stocks.',
+      seg(
+        'Rule Set',
+        ['standard', 'easy'] as RuleSet[],
+        st.rules,
+        (v) => (v === 'standard' ? 'Standard' : 'Easy'),
+        edit && ((v) => edit({ rules: v })),
+      ),
+    ),
+    setting(
+      'goal',
+      teams ? 'Team Goal' : 'Winning Goal',
+      teams ? 'The net worth to reach together,' : 'The net worth to reach,',
+      'then get back to the bank to win.',
+      target.el,
+    ),
+    standard
+      ? setting(
+          'stocks',
+          'Stocks',
+          'How share prices move.',
+          st.stocks === 'dynamic'
+            ? `Buying lifts prices; selling ${K.sellOff}+ shakes a district.`
+            : 'Trading 10+ shares at once moves the price 10%.',
+          seg(
+            'Stocks',
+            ['dynamic', 'classic'] as StockSystem[],
+            st.stocks,
+            (v) => (v === 'dynamic' ? 'Dynamic' : 'Classic'),
+            edit && ((v) => edit({ stocks: v })),
+          ),
+        )
+      : null,
+    standard
+      ? setting(
+          'plots',
+          'Vacant Plots',
+          'Empty properties the buyer picks a building for.',
+          st.plots === 'all'
+            ? 'Every property starts as a plot.'
+            : st.plots === 'none'
+              ? 'No property starts as a plot.'
+              : K.plotsPerDistrict[st.plots] === 1
+                ? '1 of the 4 properties in each district starts as a plot.'
+                : `${K.plotsPerDistrict[st.plots]} of the 4 properties in each district start as plots.`,
+          cycler(
+            'Vacant Plots',
+            ['none', 'few', 'some', 'lot', 'all'] as PlotSetting[],
+            st.plots,
+            (v) => PLOT_LABEL[v],
+            edit && ((v) => edit({ plots: v })),
+          ),
+        )
+      : null,
+  );
   return h(
     'section',
     { class: 'setup-panel glass rules-panel' },
     h('h3', null, 'Game Settings'),
-    h(
-      'div',
-      { class: `su-rules ${teams ? 'teams' : ''}` },
-      // Teams games say how teams work (the mode itself was picked before setup opened).
-      teams
-        ? h(
-            'div',
-            { class: 'su-rule su-r-mode' },
-            // Teams as arranged in the seat bar, or dealt at random as the game starts.
-            seg(
-              'Teams',
-              [false, true],
-              !!st.randomTeams,
-              (v) => (v ? 'Random' : 'As set'),
-              edit && ((v) => edit({ randomTeams: v })),
-            ),
-            h(
-              'p',
-              { class: 'su-teams-note' },
-              // How to arrange teams only for the host setting up; everyone reads how teams play.
-              `${
-                st.randomTeams
-                  ? 'Players are shuffled into the teams as the game starts (the team sizes stay). '
-                  : edit
-                    ? 'Up to 3 teams of 1 or 2: tap + in a team to add to it, or a character to move them. '
-                    : 'Teams of 1 or 2. '
-              }Teammates share their money (3,000G to start), shops, stock and suits.`,
-            ),
-          )
-        : null,
-      h(
-        'div',
-        { class: 'su-rule su-r-rules' },
-        seg(
-          'Rule Set',
-          ['standard', 'easy'] as RuleSet[],
-          st.rules,
-          (v) => (v === 'standard' ? 'Standard' : 'Easy'),
-          edit && ((v) => edit({ rules: v })),
-        ),
-        h(
-          'p',
-          { class: 'hint' },
-          standard
-            ? 'Districts, vacant plots and the stock market.'
-            : 'Rows of connected shops, no plots or stocks.',
-        ),
-      ),
-      h(
-        'div',
-        { class: 'su-rule opt target-opt su-r-goal' },
-        h('div', { class: 'opt-label' }, teams ? 'Team Goal' : 'Winning Goal'),
-        target.el,
-        h(
-          'p',
-          { class: 'hint' },
-          teams ? 'Reach it together, then return to the bank.' : 'Reach it, then return to the bank.',
-        ),
-      ),
-      standard
-        ? h(
-            'div',
-            { class: 'su-rule su-r-stocks' },
-            seg(
-              'Stocks',
-              ['dynamic', 'classic'] as StockSystem[],
-              st.stocks,
-              (v) => (v === 'dynamic' ? 'Dynamic' : 'Classic'),
-              edit && ((v) => edit({ stocks: v })),
-            ),
-            h(
-              'p',
-              { class: 'hint' },
-              st.stocks === 'dynamic'
-                ? `Buying lifts prices; selling ${K.sellOff}+ shakes a district.`
-                : 'Trading 10+ shares at once moves the price 10%.',
-            ),
-          )
-        : null,
-      standard
-        ? h(
-            'div',
-            { class: 'su-rule su-r-plots' },
-            cycler(
-              'Vacant Plots',
-              ['none', 'few', 'some', 'lot', 'all'] as PlotSetting[],
-              st.plots,
-              (v) => PLOT_LABEL[v],
-              edit && ((v) => edit({ plots: v })),
-            ),
-            h(
-              'p',
-              { class: 'hint' },
-              st.plots === 'all'
-                ? 'Every property starts as a vacant plot.'
-                : `${K.plotsPerDistrict[st.plots]} of each district's 4 properties start as plots.`,
-            ),
-          )
-        : null,
-    ),
+    h('div', { class: 'su-rules-box' }, list, scrollLine(list)),
   );
 }
 
@@ -686,6 +751,8 @@ export function setupFrame() {
   const scroll = h('div', { class: 'su-scroll' }, wrap);
   /** Which panel shows when only one fits (kept between redraws). */
   let tab: 'board' | 'rules' = 'board';
+  /** How far the settings' list is scrolled (kept between redraws). */
+  let rulesScroll = 0;
   /**
    * Put the Board and Game Settings panels in the middle. Where only one fits, two chips above it
    * (under the title) pick which; see `fit` for when.
@@ -706,6 +773,12 @@ export function setupFrame() {
     wrap.append(h('div', { class: 'su-tabs', role: 'tablist' }, chips.board, chips.rules), board, rules);
     paint();
     fit();
+    // Settings redraw on every change: the new list opens where the old one was scrolled to.
+    const list = rules.querySelector<HTMLElement>('.su-rules');
+    if (list) {
+      list.scrollTop = rulesScroll;
+      list.addEventListener('scroll', () => (rulesScroll = list.scrollTop), { passive: true });
+    }
   };
   const el = h(
     'div',
@@ -734,6 +807,13 @@ export function setupFrame() {
    * works the same in every browser.
    */
   const fit = () => {
+    // Fitting resizes the panels for a moment: keep where the settings' list was scrolled to.
+    const list = wrap.querySelector<HTMLElement>('.su-rules');
+    const scrolled = list?.scrollTop ?? 0;
+    fitNow();
+    if (list) list.scrollTop = scrolled;
+  };
+  const fitNow = () => {
     if (!el.isConnected) return;
     const W = innerWidth;
     const H = innerHeight;
