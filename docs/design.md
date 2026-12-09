@@ -880,7 +880,12 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
   under 760px wide or 500px tall just "Red", `.short-name`); under it, in place of the team chip,
   `.pc-mates` lists both teammates (fixed order) in muted 11px 600 with "&" between, the one
   acting right now in `--text` 800 (none outside the team's turn). Level, suits and cash follow the featured teammate; goal bar, rank and net worth
-  are the team's.
+  are the team's. **Partners** (`G.ownWallets`): no `.pc-mates`; instead a `.pc-row.pc-top.pc-mate`
+  per teammate (id order): `.lvl`, the name (`nameText`, Lilita 15px, `flex: 1 1 0`, at least 30px,
+  sliding when long), the cash (`.m-cash`: 15px coin and Lilita 15.75px `--good`, right-aligned in
+  at least 60px so both rows' cash line up) and 20px suits (1px apart) on the right; the acting
+  row full, the other (`.off`) at 62% opacity. The money row's left holds the team name
+  (`.pname.team-name`) instead of cash. Each row's cash counts up and flashes on its own.
 - **New game pop-up** (`pickMode` in `ui/menu.ts`, `.mode-pick`): opened by Play on the main
   menu, a pop-up (Cancel in its head) holding a two-column card grid (`.mode-cards`), built like
   the card grid pop-up (5.9): each card has an 86px grass picture of characters on discs in player

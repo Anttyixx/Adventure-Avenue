@@ -506,7 +506,7 @@ export class Hud {
   /** Extra space covered on the left (e.g. the UI Lab panel). */
   leftInset = 0;
   /** What each card last showed (by card: see `cardKey`), and whose cash it was. */
-  private shown = new Map<number, { nw: number; cash: number; pid: number }>();
+  private shown = new Map<number, { nw: number; cash: number; pid: number; mates?: number[] }>();
   private ranks = new Map<number, number>();
   /** Money popups currently floating beside each card (to stack them). */
   private pops = new Map<number, number>();
@@ -1421,6 +1421,10 @@ export class Hud {
       ? `${team && mate ? `${p.name} & ${mate.name}` : p.name} can win! Get to the bank.`
       : '';
     const rank = this.ranks.get(key);
+    // Partners (each teammate's own money and suits): a row per teammate, laid out like a normal
+    // card's top row (level, name and cash on the left, suits on the right), the team's name at
+    // the bottom left in the cash's place.
+    const split = team && !!G.ownWallets && members.length > 1;
     // Only rebuild the card when something on it changed: rebuilding restarts its animations
     // (the hopping suits) and reloads its images, which makes the card twitch.
     const sig = JSON.stringify([
@@ -1441,6 +1445,15 @@ export class Hud {
       lead,
       acting,
       members.map((id) => [G.players[id].boon, G.players[id].motelMoves ?? 0]),
+      // Partners: every teammate's own row.
+      split
+        ? members.map((id) => [
+            G.players[id].level,
+            G.players[id].suits,
+            G.players[id].wild,
+            G.players[id].cash,
+          ])
+        : 0,
     ]);
     if (this.cardSigs.get(key) === sig) return;
     // Stack: when the cash or net worth of a card behind the front one changes (on someone
@@ -1463,10 +1476,52 @@ export class Hud {
     for (const c of [...el.children]) if (c !== keep) c.remove();
     const nwEl = h('span', { class: 'nw' }, plain(prev.nw));
     const cashEl = h('span', { class: 'cash' }, plain(prev.cash));
+    // Partners: each teammate's cash counts up from what their row showed last.
+    const mateWas = members.map((id, i) => was?.mates?.[i] ?? G.players[id].cash);
+    const mateCash = members.map((id) => (id === p.id ? cashEl : h('span', { class: 'cash' })));
+    if (split) mateCash.forEach((c, i) => (c.textContent = plain(mateWas[i])));
+    const suitsOf = (q: Player) =>
+      h(
+        'span',
+        {
+          class: `suits ${canPromote(q) && !q.bankrupt ? 'ready' : ''}`,
+          title: canPromote(q) ? 'All four suits: back to the bank to level up!' : null,
+        },
+        q.wild
+          ? h(
+              'span',
+              { class: 'wild', title: `${q.wild} Suit Yourself card${q.wild > 1 ? 's' : ''}` },
+              h('img', { src: wildIconURL(), alt: 'Wild' }),
+              q.wild > 1 ? h('span', { class: 'wild-n' }, `x${q.wild}`) : null,
+            )
+          : null,
+        ...SUITS.map((_, i) => h('img', { src: suitIconURL(i, q.suits[i]), alt: SUITS[i] })),
+      );
+    const mateRows = split
+      ? members.map((id, i) => {
+          const q = G.players[id];
+          return h(
+            'div',
+            {
+              class: `pc-row pc-top pc-mate ${acting < 0 ? '' : id === acting ? 'on' : 'off'}`,
+              'data-pid': String(id),
+            },
+            h('span', { class: 'lvl', title: `Level ${q.level}` }, `Lv ${q.level}`),
+            nameText(q.name, 'mate-name'),
+            h(
+              'span',
+              { class: 'm-cash', title: `${q.name}'s cash` },
+              h('span', { class: 'gc', 'aria-hidden': 'true' }),
+              mateCash[i],
+            ),
+            suitsOf(q),
+          );
+        })
+      : null;
     // A team card is named after its team ("Red Team"), with both teammates' names small under
     // it (always in the same order), the acting one brighter; a solo player keeps their name and a "Solo" chip.
     const extras = [
-      ...(team
+      ...(team && !split
         ? [
             h(
               'span',
@@ -1477,7 +1532,7 @@ export class Hud {
               ]),
             ),
           ]
-        : p.team != null
+        : p.team != null && !team
           ? [teamChip(p.color, mateLabel(G, p))]
           : []),
       ...tags.map((t) => h('span', { class: 'tag' }, t)),
@@ -1498,31 +1553,34 @@ export class Hud {
       h(
         'div',
         { class: 'pc-main' },
-        h(
-          'div',
-          { class: 'pc-row pc-top' },
-          h('span', { class: 'lvl', title: `Level ${p.level}` }, `Lv ${p.level}`),
-          team
-            ? nameText(teamColorName(p.color), 'pname team-name')
-            : nameText(p.name, `pname ${p.name.length > 7 ? 'long' : ''}`),
-          // Suits (and wild cards) at the top right; they drop below a very long name.
-          h(
-            'span',
-            {
-              class: `suits ${canPromote(p) && !p.bankrupt ? 'ready' : ''}`,
-              title: canPromote(p) ? 'All four suits: back to the bank to level up!' : null,
-            },
-            p.wild
-              ? h(
-                  'span',
-                  { class: 'wild', title: `${p.wild} Suit Yourself card${p.wild > 1 ? 's' : ''}` },
-                  h('img', { src: wildIconURL(), alt: 'Wild' }),
-                  p.wild > 1 ? h('span', { class: 'wild-n' }, `x${p.wild}`) : null,
-                )
-              : null,
-            ...SUITS.map((_, i) => h('img', { src: suitIconURL(i, p.suits[i]), alt: SUITS[i] })),
-          ),
-        ),
+        ...(mateRows ?? []),
+        mateRows
+          ? null
+          : h(
+              'div',
+              { class: 'pc-row pc-top' },
+              h('span', { class: 'lvl', title: `Level ${p.level}` }, `Lv ${p.level}`),
+              team
+                ? nameText(teamColorName(p.color), 'pname team-name')
+                : nameText(p.name, `pname ${p.name.length > 7 ? 'long' : ''}`),
+              // Suits (and wild cards) at the top right; they drop below a very long name.
+              h(
+                'span',
+                {
+                  class: `suits ${canPromote(p) && !p.bankrupt ? 'ready' : ''}`,
+                  title: canPromote(p) ? 'All four suits: back to the bank to level up!' : null,
+                },
+                p.wild
+                  ? h(
+                      'span',
+                      { class: 'wild', title: `${p.wild} Suit Yourself card${p.wild > 1 ? 's' : ''}` },
+                      h('img', { src: wildIconURL(), alt: 'Wild' }),
+                      p.wild > 1 ? h('span', { class: 'wild-n' }, `x${p.wild}`) : null,
+                    )
+                  : null,
+                ...SUITS.map((_, i) => h('img', { src: suitIconURL(i, p.suits[i]), alt: SUITS[i] })),
+              ),
+            ),
         extras.length ? h('div', { class: 'pc-row' }, ...extras) : null,
         // Progress toward the target net worth.
         h(
@@ -1536,13 +1594,16 @@ export class Hud {
         h(
           'div',
           { class: 'pc-row money' },
-          // A coin in front of the cash, the player's place in front of their net worth.
-          h(
-            'span',
-            { class: 'm-cash', title: team ? (G.sharedCash ? 'Team cash' : `${p.name}'s cash`) : 'Cash' },
-            h('span', { class: 'gc', 'aria-hidden': 'true' }),
-            cashEl,
-          ),
+          // A coin in front of the cash, the player's place in front of their net worth (Partners:
+          // the team's name in the cash's place; each teammate's cash is on their row).
+          split
+            ? nameText(teamColorName(p.color), 'pname team-name')
+            : h(
+                'span',
+                { class: 'm-cash', title: team ? (G.sharedCash ? 'Team cash' : `${p.name}'s cash`) : 'Cash' },
+                h('span', { class: 'gc', 'aria-hidden': 'true' }),
+                cashEl,
+              ),
           h(
             'span',
             { class: 'm-nw', title: team ? 'Team net worth' : 'Net worth' },
@@ -1580,21 +1641,29 @@ export class Hud {
             () => {},
           );
       }
-      const suitImgs = el.querySelectorAll<HTMLElement>('.suits > img');
+      const suitImgs = (el.querySelector(`.pc-mate[data-pid="${pid}"]`) ?? el).querySelectorAll<HTMLElement>(
+        '.suits > img',
+      );
       if (memo.pid === pid)
         p.suits.forEach((got, i) => got && !memo.suits[i] && suitImgs[i]?.classList.add('got'));
       if (memo.rank != null && rank != null && memo.rank !== rank)
         el.querySelector('.rank')?.classList.add('bump');
-      if (delta && known) cashEl.classList.add(delta > 0 ? 'flash-up' : 'flash-down');
+      if (split)
+        members.forEach((id, i) => {
+          const d = G.players[id].cash - mateWas[i];
+          if (d && known) mateCash[i].classList.add(d > 0 ? 'flash-up' : 'flash-down');
+        });
+      else if (delta && known) cashEl.classList.add(delta > 0 ? 'flash-up' : 'flash-down');
     }
     const animate = () => {
       if (delta && known && el.isConnected) this.moneyPop(el, key, delta);
       countUp(nwEl, prev.nw, nw, plain);
-      countUp(cashEl, prev.cash, p.cash, plain);
+      if (split) members.forEach((id, i) => countUp(mateCash[i], mateWas[i], G.players[id].cash, plain));
+      else countUp(cashEl, prev.cash, p.cash, plain);
     };
     if (rising) setTimeout(animate, T.cardStack);
     else animate();
-    this.shown.set(key, { nw, cash: p.cash, pid });
+    this.shown.set(key, { nw, cash: p.cash, pid, mates: members.map((id) => G.players[id].cash) });
   }
 
   /**

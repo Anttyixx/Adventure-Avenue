@@ -117,7 +117,7 @@ const rnd = (n: number) => Math.floor(Math.random() * n);
  * Controls for UI elements that were just added or changed: they shake once and glow so they
  * are easy to find. Update this list with each change.
  */
-const RECENT = new Set(['Teams setup', 'Game setup']);
+const RECENT = new Set(['Team cards (Partners)']);
 
 /**
  * Which board the lab plays on: Town with portal links (square, the default) or Twin Lakes (hex),
@@ -690,36 +690,39 @@ export async function openLab(app: HTMLElement, section?: string) {
     );
     // Teams mode: one card per team, the teammate moving first big, the acting one's name lit.
     let solo: { color: number; team?: number; cash: number }[] | null = null;
+    /** Teams mode on (a card per team) or back off. */
+    const teamsOn = () => {
+      if (solo) {
+        // Back to everyone for themselves.
+        G.players.forEach((p, i) => Object.assign(p, solo![i]));
+        G.mode = 'normal';
+        delete G.sharedCash;
+        delete G.ownWallets;
+        solo = null;
+      } else {
+        solo = G.players.map((p) => ({ color: p.color, team: p.team, cash: p.cash }));
+        // Teammates side by side in turn order: 1st & 2nd, 3rd & 4th, then a solo player.
+        G.mode = 'teams';
+        G.order.forEach((id, i) => {
+          const p = G.players[id];
+          p.team = Math.floor(i / 2);
+          p.color = G.players[G.order[i - (i % 2)]].color;
+          // Teammates share one wallet: the first's cash.
+          p.cash = G.players[G.order[i - (i % 2)]].cash;
+        });
+        G.sharedCash = true;
+      }
+      refresh();
+      hud.tick(solo ? 'Teams mode: a card per team.' : 'Back to a card per player.');
+    };
     row(
       s,
-      btn('Team cards (teams mode)', () => {
-        if (solo) {
-          // Back to everyone for themselves.
-          G.players.forEach((p, i) => Object.assign(p, solo![i]));
-          G.mode = 'normal';
-          delete G.sharedCash;
-          delete G.ownWallets;
-          solo = null;
-        } else {
-          solo = G.players.map((p) => ({ color: p.color, team: p.team, cash: p.cash }));
-          // Teammates side by side in turn order: 1st & 2nd, 3rd & 4th, then a solo player.
-          G.mode = 'teams';
-          G.order.forEach((id, i) => {
-            const p = G.players[id];
-            p.team = Math.floor(i / 2);
-            p.color = G.players[G.order[i - (i % 2)]].color;
-            // Teammates share one wallet: the first's cash.
-            p.cash = G.players[G.order[i - (i % 2)]].cash;
-          });
-          G.sharedCash = true;
-        }
-        refresh();
-        hud.tick(solo ? 'Teams mode: a card per team.' : 'Back to a card per player.');
-      }),
+      btn('Team cards (teams mode)', () => teamsOn()),
       // A team's page (tapping a teammate on a team card): turn on teams mode first.
       // Teams where each teammate keeps their own money, shops and suits (the Partners team style).
       btn('Team cards (Partners)', () => {
-        if (G.mode !== 'teams') return hud.tick('Tap "Team cards (teams mode)" first.');
+        // Turns teams mode on first when it is off.
+        if (G.mode !== 'teams') teamsOn();
         if (G.ownWallets) {
           delete G.ownWallets;
           G.sharedCash = true;

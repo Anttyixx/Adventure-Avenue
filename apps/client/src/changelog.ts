@@ -35,6 +35,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-09-partners-cards',
+    date: 'Dec 9, 2026',
+    title: 'Partners player cards',
+    features: [
+      {
+        tag: 'better',
+        title: 'See both partners on the card',
+        text: 'In Partners teams, the player card shows a row for each teammate: their level, name and cash on the left, their suits on the right. The team’s name and net worth sit along the bottom.',
+      },
+    ],
+  },
+  {
     id: '2026-12-09-partners-shops',
     date: 'Dec 9, 2026',
     title: 'Partners shops',

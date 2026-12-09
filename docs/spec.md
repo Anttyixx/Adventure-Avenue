@@ -1420,6 +1420,13 @@ right now is brighter and bold (neither, when it's not the team's turn). The res
 about the big teammate: their level, Boon or Boom, suits, tags and cash. The goal bar, the net worth and its place (1st, 2nd...)
 are the **team's** (both teammates added up; teams rank against each other). Tapping either
 character opens that teammate's page; in a stack, the active team's card is in front.
+**Partners** team cards (each teammate keeps their own things) show **a row per teammate** in
+place of the name rows, laid out like a normal card's top row: their level and name on the left
+with their own cash beside it, their suits (and Suit Yourself cards) on the right. The acting
+teammate's row is full strength and the other a little dimmer (both full outside the team's
+turn); a name too long for its room slides back and forth. The team's name ("Red Team") sits at
+the bottom left, in the cash's usual place, with the team's net worth and rank at the bottom
+right. The card is about the same height as a United team's.
 
 **Goal.** The goal picked in setup ("Team Goal") is every team's goal. Teams games remember their
 own goal apart from normal games' (the first time, it starts at `K.teamGoal`, 1.8, times the

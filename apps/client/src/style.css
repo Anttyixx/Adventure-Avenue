@@ -1536,6 +1536,60 @@ input[type='range'] {
   color: #c9a7ff;
   margin-left: 1px;
 }
+/* Partners (teams keeping their own money): a row per teammate, like a normal card's top row:
+   level, name and cash on the left, suits on the right. The acting teammate's row is full
+   strength, the other a little dimmer; with neither acting both are full. A name too long for
+   its room slides back and forth (.name-fit), so the row always fits. */
+.pc-mate {
+  flex-wrap: nowrap;
+  gap: 5px;
+  min-width: 0;
+  transition: opacity 0.3s;
+}
+.pc-mate.off {
+  opacity: 0.62;
+}
+.pc-mate .mate-name {
+  /* The name takes the free room, so both rows' cash and suits line up in columns. */
+  flex: 1 1 0;
+  /* Always room for a few letters (the rest slides into view). */
+  min-width: 30px;
+  font-family: var(--head);
+  font-size: 15px;
+}
+.pc-mate .m-cash {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  min-width: 60px;
+}
+.pc-mate .m-cash .gc {
+  width: 15px;
+  height: 15px;
+  margin-left: 0;
+}
+.pc-mate .cash {
+  font-variant-numeric: tabular-nums;
+  font-family: var(--head);
+  font-size: 15.75px;
+  color: var(--good);
+}
+.pc-mate .suits {
+  gap: 1px;
+}
+.pc-mate .suits img {
+  width: 20px;
+  height: 20px;
+}
+.pc-mate .wild {
+  margin-right: 1px;
+}
+.pc-main .money .team-name {
+  flex: 1 1 auto;
+  min-width: 0;
+}
 /* Teams mode: the teammates' names under the team name; the featured one (big on the card) is
    brighter and bold. */
 .pc-mates {
