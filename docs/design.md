@@ -891,9 +891,10 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
   name in their color and "Yours" / "Milo's" in muted 11px. The selected die is gold (accent
   border, 12% gold fill, soft gold glow) and lifts 3px; reduced motion drops the lift. The gold
   **Go** button sits beside the tray.
-- **Board while choosing**: the picker's squares glow gold (`TEAM_PICK_GLOW`, `#ffd166`) with pins
-  (`setChoices`), the teammate's glow the classic white (`TEAM_MATE_GLOW`) with rings but no pins
-  (`BoardView.secondGlow`).
+- **Board while choosing**: the picker's squares glow as usual (tint, pins and outline glow in
+  their color, `setChoices`) but their pulsing outline and spreading rings are gold
+  (`TEAM_PICK_RING`, `#ffd166`, `setChoices` `ring`); the teammate's squares keep the classic
+  white rings, with no pins (`BoardView.secondGlow`).
 - **Dice hand-off**: once both teammates rolled, the dice over their heads pop away
   (`BoardView.popTeamDice`: swell to 1.2x in the first 30%, then shrink to nothing and fade,
   `T.teamDiePop` 360ms) and the tray's dice pop in (scale 0 to 1, a springy overshoot, 420ms, the

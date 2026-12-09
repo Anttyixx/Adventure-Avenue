@@ -1444,7 +1444,7 @@ Equal dice skip the choice ("Rosa and Milo both move 3."). The dice tray (action
 question ("Rosa, pick your die. Milo gets the other.") above the two dice, each ringed in its
 roller's color with their name underneath and "Yours" / "Milo's" below that; it starts on the die
 the picker rolled. Tapping (or hovering) a die lights the board: where the picker could stop
-glows gold with pins, where the teammate could stop glows in the classic white (without pins), and the
+glows as usual (pins in their color) with gold pulsing rings, where the teammate could stop glows with the classic white rings (without pins), and the
 camera frames both teammates and every square either could reach. Tapping the selected die again
 or **Go** confirms. Both dice pop out of the action bar and pop back in beside the head of
 the teammate holding each one (when a CPU picks, the dice pop off the board and back in the same

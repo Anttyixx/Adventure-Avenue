@@ -47,7 +47,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       {
         tag: 'better',
         title: 'Gold for yours, white for theirs',
-        text: 'While picking a die, the squares you could reach glow gold and your teammate’s glow white. A player teamed with a bot is always the one in charge of the roll.',
+        text: 'While picking a die, the squares you could reach pulse with gold rings and your teammate’s with white ones. A player teamed with a bot is always the one in charge of the roll.',
       },
       {
         tag: 'better',

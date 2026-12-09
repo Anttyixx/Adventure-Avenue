@@ -237,6 +237,11 @@ export class BoardView {
   // Highlights for choices
   glow: number[] = [];
   glowColor = '#fff';
+  /**
+   * The outline and spreading rings of the choice squares (`setChoices` `ring`): white, except
+   * gold for the picker's squares while a team chooses its dice.
+   */
+  glowRing = '#ffffff';
   /** Text shown in a pill over choice squares (e.g. "Invest up to 250G"). */
   choiceLabels = new Map<number, string>();
   /** A label's border color, where it differs from the choice color (a trade: the owner's). */
@@ -1690,10 +1695,13 @@ export class BoardView {
       pins?: boolean;
       fit?: boolean;
       plain?: boolean;
+      /** The squares' outline and rings (default white). */
+      ring?: string;
     } = {},
   ) {
     this.glow = ids;
     this.glowColor = color;
+    this.glowRing = opts.ring ?? '#ffffff';
     this.onPick = onPick;
     this.routes = routes ?? new Map();
     this.hoverRoute = null;
@@ -2618,7 +2626,8 @@ export class BoardView {
     if (!this.glow.length && !this.highlight.length) return;
     if (this.choicePlain && !this.highlight.length) {
       const id = this.hoverId;
-      if (id != null && this.glow.includes(id)) this.glowTile(ctx, now, id, this.glowColor, true);
+      if (id != null && this.glow.includes(id))
+        this.glowTile(ctx, now, id, this.glowColor, true, this.glowRing);
       return;
     }
     const G = this.G!;
@@ -2640,13 +2649,20 @@ export class BoardView {
         continue;
       }
       const strong = this.glow.includes(id) && (!this.highlight.length || this.highlight.includes(id));
-      this.glowTile(ctx, now, id, this.glowColor, strong);
+      this.glowTile(ctx, now, id, this.glowColor, strong, this.glowRing);
     }
   }
 
   /** One lit square: a tint, a pulsing outline and, when `strong`, white rings spreading out. */
-  private glowTile(ctx: CanvasRenderingContext2D, now: number, id: number, color: string, strong: boolean) {
-    drawTileGlow(ctx, this.G!.layout, this.center(this.G!.nodes[id]), color, now, strong, id);
+  private glowTile(
+    ctx: CanvasRenderingContext2D,
+    now: number,
+    id: number,
+    color: string,
+    strong: boolean,
+    ring?: string,
+  ) {
+    drawTileGlow(ctx, this.G!.layout, this.center(this.G!.nodes[id]), color, now, strong, id, ring);
   }
 
   /** Bouncing pins and labels over choice squares, drawn above the tokens. */
@@ -4776,9 +4792,10 @@ function warpColor(G: GameState, sq: Square): string {
 
 /** Draw one tile using the same art as the game board (also used by the builder palette). */
 /**
- * A lit square, as choices are shown in a game: a tint of `color`, a pulsing white outline
- * glowing in `color`, and (when `strong`) white rings that keep spreading out and fading.
- * `seed` staggers the rings between neighboring squares. The board editor uses it too.
+ * A lit square, as choices are shown in a game: a tint of `color`, a pulsing outline (`ring`,
+ * white by default) glowing in `color`, and (when `strong`) rings of the same `ring` color that
+ * keep spreading out and fading. `seed` staggers the rings between neighboring squares. The board
+ * editor uses it too.
  */
 export function drawTileGlow(
   ctx: CanvasRenderingContext2D,
@@ -4788,6 +4805,7 @@ export function drawTileGlow(
   now: number,
   strong: boolean,
   seed = 0,
+  ring = '#ffffff',
 ) {
   const pulse = 0.55 + 0.45 * Math.sin(now / 220);
   ctx.save();
@@ -4800,9 +4818,9 @@ export function drawTileGlow(
   ctx.globalAlpha = strong ? 0.75 + 0.25 * pulse : 0.5;
   ctx.shadowColor = color;
   ctx.shadowBlur = 10 + 20 * pulse;
-  ctx.strokeStyle = '#fff';
+  ctx.strokeStyle = ring;
   ctx.lineWidth = strong ? 6 + 2 * pulse : 4;
-  if (!drawStamp(ctx, `${layout === 'hex' ? 'hex' : 'square'}-selection`, '#ffffff', c.x, c.y, 110, 128)) {
+  if (!drawStamp(ctx, `${layout === 'hex' ? 'hex' : 'square'}-selection`, ring, c.x, c.y, 110, 128)) {
     tileShape(ctx, layout, c.x, c.y, TILE / 2 + 4, 14);
     ctx.stroke();
   }

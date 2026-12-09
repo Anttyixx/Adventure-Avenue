@@ -2,7 +2,7 @@
  * Teams mode: the dice tray in the action bar. At the start of a team's turn both teammates
  * roll; the dice pop away from over their heads and pop into the picker's action bar. The picker
  * taps the die they want (the board lights up where each teammate could go: the picker's squares
- * gold, the teammate's white) and taps Go. Their teammate gets the other die: both dice pop out
+ * pulse with gold rings, the teammate's with white ones) and taps Go. Their teammate gets the other die: both dice pop out
  * of the bar and back in beside their holders' heads. The dice over the players' heads are drawn
  * by the board (`BoardView.teamDice`).
  */
@@ -108,10 +108,12 @@ export function miniDie(value: number, cls = ''): HTMLElement {
 
 type TeamDiceReq = Extract<DecisionRequest, { kind: 'teamDice' }>;
 
-/** The picker's squares while choosing the team's dice: gold, like a selected die. */
-export const TEAM_PICK_GLOW = '#ffd166';
-/** The teammate's squares while choosing: the classic white glow. */
-export const TEAM_MATE_GLOW = '#ffffff';
+/**
+ * The pulsing outline and rings of the picker's squares while choosing the team's dice: gold,
+ * like a selected die (their pins and tint keep the player's color; the teammate's squares keep
+ * the classic white rings).
+ */
+export const TEAM_PICK_RING = '#ffd166';
 
 /** How long the tray's dice take to pop out of the action bar (style.css `.team-die.leave`). */
 const TRAY_POP_OUT = 260;
@@ -140,12 +142,13 @@ export async function chooseTeamDie(
     const theirs = r.moves.find((m) => m.pid === mate.id);
     board.setChoices(
       (mine?.dests ?? []).map((d) => d.node),
-      TEAM_PICK_GLOW,
+      PLAYER_COLORS[picker.color],
       () => {},
       new Map((mine?.dests ?? []).map((d) => [d.node, d.path])),
+      { ring: TEAM_PICK_RING },
     );
     const other = (theirs?.dests ?? []).map((d) => d.node);
-    board.secondGlow = { ids: other, color: TEAM_MATE_GLOW };
+    board.secondGlow = { ids: other, color: PLAYER_COLORS[mate.color] };
     // Frame both teammates and everywhere either could go.
     board.fitIds = [...board.fitIds, ...other];
     board.frameIds = [picker.node, mate.node];

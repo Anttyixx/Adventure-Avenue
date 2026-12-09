@@ -39,7 +39,7 @@ import { guideModal } from './ui/guide';
 import { showResults } from './ui/results';
 import { investOnBoard } from './ui/invest';
 import { liveTurnKey } from './ui/log';
-import { chooseTeamDie, TEAM_MATE_GLOW, TEAM_PICK_GLOW } from './ui/teamdice';
+import { chooseTeamDie, TEAM_PICK_RING } from './ui/teamdice';
 import { AuctionView, LiveAuction, type AuctionReq } from './ui/auction';
 import { confettiRain, fireworks } from './ui/confetti';
 import {
@@ -952,12 +952,15 @@ export class HotSeat implements GameIO {
         const [mine, theirs] = [req.pid, req.mate].map((id) => r?.moves.find((m) => m.pid === id));
         this.board.setChoices(
           (mine?.dests ?? []).map((d) => d.node),
-          TEAM_PICK_GLOW,
+          PLAYER_COLORS[p.color],
           () => {},
           undefined,
-          { fit: false },
+          { fit: false, ring: TEAM_PICK_RING },
         );
-        this.board.secondGlow = { ids: (theirs?.dests ?? []).map((d) => d.node), color: TEAM_MATE_GLOW };
+        this.board.secondGlow = {
+          ids: (theirs?.dests ?? []).map((d) => d.node),
+          color: PLAYER_COLORS[this.G.players[req.mate].color],
+        };
         await this.wait(p.cpu ? T.cpuPath : T.afterChoice);
         this.board.clearChoices();
         break;
