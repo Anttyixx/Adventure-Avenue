@@ -45,6 +45,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         text: 'A new game setting. When it is on, 6 and 7 are a little harder to roll when you move (7 the hardest), so 1 to 5 come up a bit more. Off by default.',
       },
     ],
+    extras: ['Number picker arrows sit neatly in their buttons on phones'],
   },
   {
     id: '2026-12-09-board-column',

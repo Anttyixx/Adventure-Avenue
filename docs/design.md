@@ -344,7 +344,10 @@ row.append(price.el);
 
 ### 4.8 Digit picker (`ui/digits.ts`)
 
-Up/down arrows per digit plus Min/Max. Only for **one big amount on its own** (buying shares,
+Up/down arrows per digit plus Min/Max. The arrows are gold buttons with a dark triangle drawn by
+CSS (`.dg-arrow.up` / `.down`, `::before` with a `clip-path`, at most 12 x 7px and 36% of the
+button), so the arrow stays centered with room around it at any button size; never put a text
+glyph in them. Only for **one big amount on its own** (buying shares,
 investing, the target net worth). Never repeat it in a list.
 
 ### 4.9 Inputs
@@ -954,8 +957,9 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
   (`cycler()`, `.su-cycle`) spanning the control: the value in a gold-outlined pill (2px, gold
   12% fill, Lilita 15px) between two 32px gold round arrow buttons (`.su-cycle-btn`, 3px drop
   shadow, pressed 2px down; 26px on phones) that loop through the amounts; read-only shows the
-  pill alone. The goal's digit picker is a size smaller (34 x 40px faces; 26 x 28px on phones),
-  right-aligned beside the text.
+  pill alone. The goal's digit picker is a size smaller (34 x 40px faces with 34 x 22px arrows; phones
+  28 x 32px faces with 28 x 20px arrows, the same shape), 6px from its "G", right-aligned beside
+  the text.
 - **Settings scroll line** (`scrollLine()`, `.su-sline`): when the cards don't fit the panel
   (filled and one-at-a-time layouts), `.su-rules` scrolls (native scroll bar hidden) beside a
   line drawn like the carousel's position line: 6px wide, white 14%, the list's full height,

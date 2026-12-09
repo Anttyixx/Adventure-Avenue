@@ -7947,14 +7947,29 @@ input[type='range'] {
   opacity: 0.6;
 }
 .dg-arrow {
+  display: grid;
+  place-items: center;
   width: 44px;
   height: 26px;
+  padding: 0;
   border: 0;
   border-radius: 8px;
   background: var(--accent);
   color: #3b2a00;
-  font-size: 13px;
   cursor: pointer;
+}
+/* The arrow: a triangle drawn in the middle of the button, sized to the button (never touching
+   its edges, whatever the button's size). */
+.dg-arrow::before {
+  content: '';
+  width: min(12px, 36%);
+  height: min(7px, 36%);
+  aspect-ratio: 12 / 7;
+  background: currentColor;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.dg-arrow.down::before {
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
 .dg-arrow:active {
   transform: scale(0.94);
@@ -8651,7 +8666,6 @@ input[type='range'] {
 .cash-pick .dg-arrow {
   width: 32px;
   height: 20px;
-  font-size: 10px;
 }
 @media (max-width: 760px) {
   .trade-dock .trade-cols {
@@ -15385,6 +15399,7 @@ button.seat-level:active {
 /* The goal's digit picker, a size smaller here. */
 .su-set .digits {
   justify-content: flex-start;
+  gap: 6px;
   margin: 0;
 }
 .su-set .dg-face {
@@ -15394,7 +15409,7 @@ button.seat-level:active {
 }
 .su-set .dg-arrow {
   width: 34px;
-  height: 20px;
+  height: 22px;
 }
 @container su-rules (min-width: 360px) {
   .su-set {
@@ -15738,13 +15753,13 @@ button.char-btn:hover img {
     font-size: 13px;
   }
   .su-set .dg-face {
-    width: 26px;
-    height: 28px;
-    font-size: 17px;
+    width: 28px;
+    height: 32px;
+    font-size: 19px;
   }
   .su-set .dg-arrow {
-    width: 26px;
-    height: 14px;
+    width: 28px;
+    height: 20px;
   }
 }
 /* The shortest phones: the buttons get a little tighter, so the settings still fit beside the

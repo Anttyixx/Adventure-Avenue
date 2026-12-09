@@ -69,9 +69,10 @@ export function digitPicker(opts: {
       h(
         'span',
         { class: 'dg-col' },
-        h('button', { class: 'dg-arrow', 'aria-label': 'Up', onclick: () => turn(i, 1) }, '▲'),
+        // The arrow is drawn by CSS (a centered triangle), so it fits any button size.
+        h('button', { class: 'dg-arrow up', 'aria-label': 'Up', onclick: () => turn(i, 1) }),
         face,
-        h('button', { class: 'dg-arrow', 'aria-label': 'Down', onclick: () => turn(i, -1) }, '▼'),
+        h('button', { class: 'dg-arrow down', 'aria-label': 'Down', onclick: () => turn(i, -1) }),
       ),
     );
   }
