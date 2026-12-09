@@ -16865,18 +16865,21 @@ button.team-chip:active {
      to match (the outer radius less the room around them), so every curve runs parallel. */
   /* The same snug spacing on every screen (it was roomier on big screens, which left the inner
      corners nearly square), so the curves look the same everywhere. */
+  /* The bar's line width (its border, team outlines, free slots' dashes): phones draw the bar
+     smaller (84px tall, not 116px), so big screens use a thicker line to look the same. */
+  --sb-line: 3px;
   --sb-r: 26px;
   --sb-pad: 5px;
   --sb-gp: 3px;
   --sb-em: 3px;
-  /* The corner of whatever sits straight inside the bar: its outer corner less its 2px border and
-     its padding (26 - 2 - 5 = 19px). Each step further in takes off the room between, so every
+  /* The corner of whatever sits straight inside the bar: its outer corner less its border and
+     its padding (26 - 3 - 5 = 18px; phones 19px). Each step further in takes off the room between, so every
      corner shares one center and the curves stay evenly spaced. */
-  --sb-in: calc(var(--sb-r) - 2px - var(--sb-pad));
+  --sb-in: calc(var(--sb-r) - var(--sb-line) - var(--sb-pad));
   padding: var(--sb-pad) 6px var(--sb-pad) var(--sb-pad);
   /* The action bar's look, so the two bars match: its 26px corners, deep blue gradient, 2px
      border, dark outer ring, drop shadow and soft top light. */
-  border: 2px solid var(--glass-line);
+  border: var(--sb-line) solid var(--glass-line);
   border-radius: var(--sb-r);
   background: linear-gradient(180deg, rgba(28, 40, 74, 0.94), rgba(16, 26, 51, 0.94));
   box-shadow:
@@ -16908,7 +16911,7 @@ button.team-chip:active {
   padding: var(--sb-gp);
   border-radius: var(--sb-in);
   background: transparent;
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tc) 90%, transparent);
+  box-shadow: inset 0 0 0 var(--sb-line) color-mix(in srgb, var(--tc) 90%, transparent);
 }
 .sb-group.team .sb-slot {
   border-radius: calc(var(--sb-in) - var(--sb-gp));
@@ -16922,7 +16925,7 @@ button.team-chip:active {
 }
 .sb-group.team .sb-slot.swap-moving {
   box-shadow: none;
-  outline: 2px solid var(--accent);
+  outline: var(--sb-line) solid var(--accent);
   outline-offset: calc(-1 * var(--sb-em));
 }
 .sb-group.team .sb-slot.seat.swap-target {
@@ -16938,13 +16941,13 @@ button.team-chip:active {
   from {
     background: transparent;
     box-shadow:
-      inset 0 0 0 2px color-mix(in srgb, var(--tc) 90%, transparent),
+      inset 0 0 0 var(--sb-line) color-mix(in srgb, var(--tc) 90%, transparent),
       0 0 0 0 color-mix(in srgb, var(--tc) 60%, transparent);
   }
   40% {
     background: color-mix(in srgb, var(--tc) 32%, transparent);
     box-shadow:
-      inset 0 0 0 2px var(--tc),
+      inset 0 0 0 var(--sb-line) var(--tc),
       0 0 0 4px color-mix(in srgb, var(--tc) 30%, transparent);
   }
 }
@@ -17096,7 +17099,7 @@ button.sb-plate:focus-visible {
 /* A free seat: a dashed slot with a plus (just dashed for a player who joined: the host adds). */
 .sb-slot.empty {
   justify-content: center;
-  border: 2px dashed rgba(255, 255, 255, 0.24);
+  border: var(--sb-line) dashed rgba(255, 255, 255, 0.24);
 }
 .sb-plus {
   color: rgba(255, 255, 255, 0.7);
@@ -17140,7 +17143,7 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
 /* Moving a player (the host, teams): the picked one in gold, every slot they can go to with a
    gold dashed outline. */
 .sb-slot.swap-moving {
-  box-shadow: inset 0 0 0 2px var(--accent);
+  box-shadow: inset 0 0 0 var(--sb-line) var(--accent);
 }
 .sb-slot.swap-target {
   outline: 1.5px dashed rgba(255, 209, 102, 0.8);
@@ -17420,6 +17423,7 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
     width: 500px;
     height: 84px;
     gap: 8px;
+    --sb-line: 2px;
   }
   .seat-bar.teams {
     width: 580px;

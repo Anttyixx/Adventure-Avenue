@@ -996,11 +996,11 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
   short.
 - **Seat bar** (`ui/seatbar.ts` `seatBar`, `.seat-bar` in `.su-bar`; game setup and joined
   setup): a bar with the **action bar's design details**: its 26px corners (`--sb-r`), deep blue
-  gradient, 2px line, 4px dark outer ring, drop shadow and 1px top light; every rounded element inside
+  gradient, a `--sb-line` line (3px; phones 2px, since their bar is smaller: the bar's border, team outlines and free slots' dashes all use it, so lines look equally heavy on every screen), 4px dark outer ring, drop shadow and 1px top light; every rounded element inside
   is concentric with it (radius = the outer radius less the room around it: all sharing one center: straight
-  in the bar `--sb-in` = `--sb-r` less its 2px border and `--sb-pad` (5px, every screen: 19px) for team
-  outlines and normal games' slots; slots inside a team less `--sb-gp` (3px: 16px); a free
-  slot's dashed box there less `--sb-em` too (3px: 13px)) centered along the
+  in the bar `--sb-in` = `--sb-r` less its 2px border and `--sb-pad` (5px; with the 3px line `--sb-line`, 18px; phones' 2px line, 19px) for team
+  outlines and normal games' slots; slots inside a team less `--sb-gp` (3px: 15px; phones 16px); a free
+  slot's dashed box there less `--sb-em` too (3px: 12px; phones 13px)) centered along the
   bottom, a **fixed size** that never changes: 640 x 116 (teams 760; phones 500/580 x 84), zoomed
   with the top bar (`--s`). Left: `.sb-slots`, one `.sb-group` (normal) or three (teams, all
   `flex: 1 1 0` so they stay one width: 5px padding and 4px gap (phones 3/3), a 2px
