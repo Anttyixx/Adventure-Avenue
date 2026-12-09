@@ -13,6 +13,7 @@ import type {
   CharId,
   CpuLevel,
   GameMode,
+  TeamMoney,
   GameState,
   PlotSetting,
   RuleSet,
@@ -20,7 +21,7 @@ import type {
 } from '@aa/engine';
 
 /** Protocol version: a joiner on a different version is turned away. */
-export const NET_VERSION = 72;
+export const NET_VERSION = 73;
 
 export type SeatKind = 'host' | 'local' | 'remote' | 'open' | 'cpu';
 
@@ -59,6 +60,8 @@ export interface LobbyInfo {
   randomTeams?: boolean;
   /** Movement rolls use the weighted die (6 and 7 a little rarer). */
   weightedDie?: boolean;
+  /** Teams: shared money (missing: shared) or each teammate's own. */
+  teamMoney?: TeamMoney;
   /** One per player in the game; open seats are played by a CPU unless a friend joins. */
   seats: LobbySeat[];
   /** Everyone is ready: the host starts the game in a moment (unless someone changes their mind). */

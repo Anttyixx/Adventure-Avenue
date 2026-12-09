@@ -19,6 +19,7 @@ import {
   type BoardDef,
   type CharId,
   type GameMode,
+  type TeamMoney,
   type MatchOptions,
   type PlotSetting,
   type StockSystem,
@@ -278,6 +279,8 @@ interface RuleSettings {
   randomTeams?: boolean;
   /** Movement rolls use the weighted die (6 and 7 a little rarer). */
   weightedDie?: boolean;
+  /** Teams: teammates share one wallet, shops and stock (default) or keep their own. */
+  teamMoney?: TeamMoney;
 }
 
 /** A target in 1,000G steps from 1,000G to 90,000G. */
@@ -454,7 +457,7 @@ export function rulesPanel(st: RuleSettings, edit?: (patch: Partial<RuleSettings
       ? setting(
           'mode',
           'Teams',
-          'Teammates share money (3,000G to start), shops, stock and suits.',
+          'Teammates move together and win together.',
           // How to arrange teams only for the host setting up.
           st.randomTeams
             ? 'Players are shuffled into the teams as the game starts.'
@@ -467,6 +470,23 @@ export function rulesPanel(st: RuleSettings, edit?: (patch: Partial<RuleSettings
             !!st.randomTeams,
             (v) => (v ? 'Random' : 'As set'),
             edit && ((v) => edit({ randomTeams: v })),
+          ),
+        )
+      : null,
+    teams
+      ? setting(
+          'money',
+          'Team Money',
+          'Whether teammates pool what they have.',
+          st.teamMoney === 'own'
+            ? 'Each keeps their own money, shops, stock and suits. Shops in a district count for the team.'
+            : 'Teammates share money (3,000G to start), shops, stock and suits.',
+          seg(
+            'Team Money',
+            ['shared', 'own'] as TeamMoney[],
+            st.teamMoney ?? 'shared',
+            (v) => (v === 'own' ? 'Own' : 'Shared'),
+            edit && ((v) => edit({ teamMoney: v })),
           ),
         )
       : null,
@@ -989,6 +1009,7 @@ export function setupScreen(
     teamTarget: undefined as number | undefined,
     randomTeams: false,
     weightedDie: false,
+    teamMoney: 'shared' as TeamMoney,
     roundCap: 0,
     plots: 'few' as PlotSetting,
     stocks: 'dynamic' as StockSystem,
@@ -1012,6 +1033,7 @@ export function setupScreen(
     target: cleanTarget(mode === 'teams' ? (saved.teamTarget ?? teamTarget(saved.target)) : saved.target),
     ...(mode === 'teams' && saved.randomTeams ? { randomTeams: true } : {}),
     ...(saved.weightedDie ? { weightedDie: true } : {}),
+    ...(mode === 'teams' && saved.teamMoney === 'own' ? { teamMoney: 'own' as const } : {}),
     // The round limit option was removed: games have none (older saved options may have one).
     roundCap: 0,
     plots: saved.plots ?? 'few',
@@ -1977,6 +1999,7 @@ export function guestSetup(root: HTMLElement, room: GuestSetupRoom, handlers: Gu
             stocks: lobby.stocks ?? 'dynamic',
             randomTeams: lobby.randomTeams,
             weightedDie: lobby.weightedDie,
+            teamMoney: lobby.teamMoney,
           })
         : h('section', { class: 'setup-panel glass rules-panel' }, h('h3', null, 'Game Settings')),
     );

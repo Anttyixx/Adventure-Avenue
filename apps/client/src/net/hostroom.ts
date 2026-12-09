@@ -155,6 +155,7 @@ export class HostRoom implements GameLink {
       plots: G.plots,
       stocks: G.stocks ?? 'classic',
       ...(G.weightedDie ? { weightedDie: true } : {}),
+      ...(G.ownWallets ? { teamMoney: 'own' as const } : {}),
     };
     room.started = true;
     room.resuming = true;

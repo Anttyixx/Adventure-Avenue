@@ -1302,10 +1302,11 @@ headings are large.
   the game is played on this device.
 - **Target net worth:** 5,000G by default; arrows on each digit set any amount in 1,000G steps from
   1,000G to 90,000G (like the share picker); no Min or Max buttons.
-- **Game settings** are a list of cards, one setting per card and one card per row: Teams (teams
-  games only), Rule Set, Winning Goal (Team Goal), Weighted Die (Off / On, default Off: 6 and 7 a
+- **Game settings** are a list of cards, one setting per card and one card per row: Teams and
+  Team Money (teams games only; Team Money is **Shared** / **Own**, default Shared, see "Own
+  money" under Teams mode), Rule Set, Winning Goal (Team Goal), Weighted Die (Off / On, default Off: 6 and 7 a
   little rarer to roll for movement), Stocks and Vacant Plots (the last two with the Standard rules
-  only). The game info pop-up lists the die (Fair or Weighted). Each card has the setting's name, a short line on what it does followed by
+  only). The game info pop-up lists the die (Fair or Weighted) and, in teams games, the team money (Shared or Own). Each card has the setting's name, a short line on what it does followed by
   what the current choice means, and its control (choice pills, the goal's digits or the plots'
   arrows): beside the text where the panel is wide enough, under it otherwise. When the cards
   don't fit, the list scrolls inside the panel beside a slim scroll line like the board
@@ -1434,6 +1435,25 @@ cards) comes into or out of the same cash. Money passing between teammates chang
 They also share **one net worth**: the team's cash, counted once, plus the team's property and
 stock. Both teammates' player pages show it, and its ring shows the team's cash, property and
 stock.
+
+**Own money** (the **Team Money** setting set to **Own**: `MatchOptions.teamMoney = 'own'`,
+`G.ownWallets`). Teams play much like a normal game: each teammate has their **own cash** (the
+normal `K.startCash`; a team of one starts with `K.ownSoloCash`, 4,000G, to make up for having no
+teammate), their own shops and plots, their own stock, suits and level (promotions pay a full
+salary to that player). None of "Shared money", "Shared suits and levels" or "Shared property and
+stock" below applies. What stays the team's: teammates move together (both roll, the first mover
+picks a die) and never trade or pay fees to each other; the goal counts **both teammates' net
+worth added up**, and either wins for the team at the bank; "until the next turn" effects still
+end together at the start of the team's turn; venture line bonuses count both teammates' panels; a
+bankrupt player's team loses. **Districts:** a property belongs to whoever bought it, so only they
+may invest in, renovate or auction it, but every property either teammate owns in a district
+counts toward that district for both (`districtCounts` in `rules.ts`): district counts, fees, max
+values and expansion, so teammates holding a district between them **dominate** it together (the
+banner names both: "Rosa and Milo dominate the Docks!"). **Landing on a teammate's property** is
+free ("stayed free at Milo's place"), and then the player may invest in **their own** shops (never
+the teammate's), as on their own shop. Cards that name the other teams use own-money wording
+(`Card.ownText`, e.g. "Give every player on the other teams 30G."). Fee raises and closed shops
+are each player's own (a break closes only that player's shops).
 
 **Shared effects.** "Until your next turn" effects are the team's: closed shops and breaks close
 every shop the team shares, a fee raise covers them all (the highest raise on the team counts, and

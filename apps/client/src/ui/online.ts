@@ -130,6 +130,7 @@ export function resumeLobby(
         plots: lobby.plots ?? 'few',
         stocks: lobby.stocks ?? 'dynamic',
         weightedDie: lobby.weightedDie,
+        teamMoney: lobby.teamMoney,
       }),
     );
     const status = h(

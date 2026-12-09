@@ -85,6 +85,10 @@ export function newGame(opts: MatchOptions): GameState {
     const r = { rng: (seed ^ Math.imul(i + 1, 0x9e3779b1)) | 0 };
     return { risk: rand(r), stocks: rand(r), trader: rand(r) };
   };
+  // Teams where each teammate keeps their own money: a pair starts with a normal player's cash
+  // each, a player on their own with as much as a pair has together.
+  const own = !!teams && opts.teamMoney === 'own';
+  const soloTeam = (i: number) => !!teams && teams.team.filter((t) => t === teams.team[i]).length < 2;
   const players: Player[] = opts.seats.map((seat, i) => ({
     id: i,
     slot: i,
@@ -95,7 +99,7 @@ export function newGame(opts: MatchOptions): GameState {
     cpu: seat.cpu,
     ...(seat.cpu ? { cpuLevel: seat.level ?? 'normal', style: styleOf(i) } : {}),
     ...(teams ? { team: teams.team[i] } : {}),
-    cash: teams ? K.teamStartCash : K.startCash,
+    cash: !teams ? K.startCash : own ? (soloTeam(i) ? K.ownSoloCash : K.startCash) : K.teamStartCash,
     level: 1,
     suits: [false, false, false, false],
     wild: 0,
@@ -112,7 +116,11 @@ export function newGame(opts: MatchOptions): GameState {
   const G: GameState = {
     version: 1,
     rules: opts.rules,
-    ...(teams ? { mode: 'teams' as const, sharedCash: true, sharedSuits: true } : {}),
+    ...(teams
+      ? own
+        ? { mode: 'teams' as const, ownWallets: true }
+        : { mode: 'teams' as const, sharedCash: true, sharedSuits: true }
+      : {}),
     target: opts.target,
     roundCap: opts.roundCap,
     round: 1,

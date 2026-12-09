@@ -35,6 +35,24 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-09-team-money',
+    date: 'Dec 9, 2026',
+    title: 'Team Money setting',
+    features: [
+      {
+        tag: 'new',
+        title: 'Teams with their own money',
+        text: 'A new Teams setting, Team Money. Set it to Own and each teammate keeps their own cash, shops, stock and suits. You still move together and win together, and shops either of you owns in a district count toward dominating it.',
+      },
+      {
+        tag: 'rules',
+        title: "Stopping at a teammate's shop",
+        text: 'With own money, landing on a teammate’s shop is still free, and you may invest in your own shops.',
+      },
+    ],
+    extras: ['A team of one starts with 4,000G in own-money games'],
+  },
+  {
     id: '2026-12-09-painted-dice',
     date: 'Dec 9, 2026',
     title: 'Painted dice',

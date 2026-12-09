@@ -79,6 +79,15 @@ equal on both teammates like cash (`giveShares`); `walletHead` picks one of them
 players' shares (`sharesHeld`, dividends). `validTrade` refuses trades between teammates.
 `settleDebt` asks the player whose turn it is, from all the team's assets.
 
+**Own team money** (`G.ownWallets`, the Team Money setting set to Own, `MatchOptions.teamMoney`):
+the older per-player path (no `sharedCash` / `sharedSuits`): each teammate has their own cash,
+property, stock and suits, `teamWorth` adds both net worths up. The one team rule on top:
+`rules.ts` `districtCounts(G, owner, pid)` counts a teammate's property in a district too, and
+`ownedCount`, `dominated` and `expand` use it (not `owns`), so teammates dominate together while
+only the buyer may invest. `engine.ts` `teammateStay` then offers `investFlow` on the player's own
+shops. `sharedTeam(G)` picks "the team's" wording in logs; cards use `Card.ownText` through
+`cardText`. `host.ts` `announceDominations` keys a team's district once and names both owners.
+
 **Teams mode** (`G.mode === 'teams'`, up to three teams of one or two, `Player.team` 0-2,
 teammates sharing `Player.color`; setup picks teams by color, settled by `setup.ts` `teamColors`)
 changes the turn flow in one place: in `playTurn`, the first of a pair (`G.order` holds each

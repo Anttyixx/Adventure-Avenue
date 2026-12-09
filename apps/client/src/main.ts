@@ -137,6 +137,7 @@ function rematchOptions(G: GameState, board?: BoardDef): MatchOptions | null {
     plots: G.plots,
     stocks: G.stocks,
     ...(G.weightedDie ? { weightedDie: true } : {}),
+    ...(G.ownWallets ? { teamMoney: 'own' as const } : {}),
     board: boardForPlay(def),
     seats: G.players.map((p) => ({
       name: p.name,

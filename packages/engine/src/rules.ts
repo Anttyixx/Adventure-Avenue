@@ -29,15 +29,28 @@ export function owns(G: GameState, owner: number, pid: number): boolean {
   return !!a && !!b && a.team != null && a.team === b.team;
 }
 
-export function ownedCount(G: GameState, pid: number, g: number): number {
-  if (g < 0) return 0;
-  return G.groups[g].filter((id) => owns(G, G.nodes[id].owner, pid)).length;
+/**
+ * Whether property owned by `owner` counts as `pid`'s in a district (its count, domination and
+ * expansion): what `pid` owns (`owns`), and in teams games where each teammate keeps their own
+ * money (`G.ownWallets`) their teammate's too, so a team builds districts together while each
+ * shop stays its buyer's.
+ */
+export function districtCounts(G: GameState, owner: number, pid: number): boolean {
+  if (owns(G, owner, pid)) return true;
+  return !!G.ownWallets && owner >= 0 && pid >= 0 && allies(G, owner, pid);
 }
 
+/** How many of district (group) `g`'s properties count as `pid`'s (see `districtCounts`). */
+export function ownedCount(G: GameState, pid: number, g: number): number {
+  if (g < 0) return 0;
+  return G.groups[g].filter((id) => districtCounts(G, G.nodes[id].owner, pid)).length;
+}
+
+/** Whether every property of district `g` counts as `pid`'s (see `districtCounts`). */
 export function dominated(G: GameState, pid: number, g: number): boolean {
   if (g < 0) return false;
   const grp = G.groups[g];
-  return grp.length >= 2 && grp.every((id) => owns(G, G.nodes[id].owner, pid));
+  return grp.length >= 2 && grp.every((id) => districtCounts(G, G.nodes[id].owner, pid));
 }
 
 /** A player's tracked stat, 0 for games saved before it was tracked. */
@@ -348,6 +361,14 @@ export function teamMode(G: GameState): boolean {
   return G.mode === 'teams';
 }
 
+/**
+ * Whether teammates share one wallet, property, stock and suits (a teams game made since money is
+ * shared, unless set to own wallets): then "you" on cards and effects means the team.
+ */
+export function sharedTeam(G: GameState): boolean {
+  return teamMode(G) && !!G.sharedCash;
+}
+
 /** The player's teammate in teams mode (undefined otherwise). */
 export function teammate(G: GameState, p: Player): Player | undefined {
   if (!teamMode(G) || p.team == null) return undefined;
@@ -444,7 +465,8 @@ export function ownedShops(G: GameState, pid: number): Square[] {
 
 /**
  * Expansion: when a player gets a 2nd or later square in a group, each of their shops there
- * gains 10% of base, or 30% if the group is now dominated. Never above max value.
+ * gains 10% of base, or 30% if the group is now dominated. Never above max value. With own team
+ * wallets the teammate's shops there count and grow too (`districtCounts`).
  */
 export function expand(G: GameState, pid: number, g: number): number[] {
   if (pid < 0 || g < 0 || ownedCount(G, pid, g) < 2) return [];
@@ -452,7 +474,7 @@ export function expand(G: GameState, pid: number, g: number): number[] {
   const changed: number[] = [];
   for (const id of G.groups[g]) {
     const sq = G.nodes[id];
-    if (!owns(G, sq.owner, pid) || !isShopLike(sq)) continue;
+    if (!districtCounts(G, sq.owner, pid) || !isShopLike(sq)) continue;
     const next = Math.min(maxValue(G, sq), sq.value + Math.round(shopBase(sq) * bonus));
     if (next > sq.value) {
       sq.value = next;

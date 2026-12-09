@@ -1854,8 +1854,10 @@ export class HotSeat implements GameIO {
     if (G.over) return;
     const now = new Set<string>();
     G.groups.forEach((grp, g) => {
-      const owner = G.nodes[grp[0]]?.owner ?? -1;
-      if (owner >= 0 && dominated(G, owner, g)) now.add(`${owner}:${g}`);
+      // Teams with own money: a district shared by teammates is the team's (keyed by the lowest
+      // id among its owners, so it is announced once).
+      const owner = Math.min(...grp.map((id) => G.nodes[id]?.owner ?? -1).filter((o) => o >= 0));
+      if (Number.isFinite(owner) && dominated(G, owner, g)) now.add(`${owner}:${g}`);
     });
     const before = this.doms;
     this.doms = now;
@@ -1868,15 +1870,15 @@ export class HotSeat implements GameIO {
       const sq = G.nodes[ids[0]];
       const dist = sq.d >= 0 ? G.districts[sq.d] : null;
       const where = dist ? `${dist.name}` : 'a district';
-      this.hud.action(
-        `dominate:${key}`,
-        `${p.name} dominates ${where}! Fees and values there jump up.`,
-        'property',
-      );
+      // Both teammates' names when they own the district together.
+      const mates = [...new Set(ids.map((id) => G.nodes[id].owner))].map((o) => G.players[o]);
+      const who =
+        mates.length > 1 ? `${mates.map((m) => m.name).join(' and ')} dominate` : `${p.name} dominates`;
+      this.hud.action(`dominate:${key}`, `${who} ${where}! Fees and values there jump up.`, 'property');
       this.board.lookAt = this.board.frameSquares(ids);
       await this.wait(T.stockZoom);
       sound.play('dominate');
-      this.hud.banner(`${p.name} dominates ${where}!`, dist?.color ?? PLAYER_COLORS[p.color], T.stockRise);
+      this.hud.banner(`${who} ${where}!`, dist?.color ?? PLAYER_COLORS[p.color], T.stockRise);
       for (const [i, id] of ids.entries()) setTimeout(() => this.board.ring(id, '#ffd166', true), i * 120);
       this.board.stockFx(ids, T.stockRise, true);
       await this.wait(T.stockRise);

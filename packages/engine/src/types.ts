@@ -248,6 +248,13 @@ export interface GameState {
    * promotion pays `K.teamPromotion` of a salary. Missing in older saves.
    */
   sharedSuits?: boolean;
+  /**
+   * Teams games where each teammate keeps their own money, property, stock, suits and level (game
+   * setup's Team Money: Own), playing almost like a normal game: teammates still move together and
+   * never pay each other, and a district counts both teammates' properties (see rules.ts
+   * `districtCounts`). Missing in shared-money teams games and older saves.
+   */
+  ownWallets?: boolean;
   /** The vacant plot setting the game started with (older saves: undefined, treated as 'few'). */
   plots?: PlotSetting;
   /** Movement rolls use the weighted die (`K.weightedDie`: 6 and 7 a little rarer). Older saves: fair. */
@@ -328,7 +335,15 @@ export interface MatchOptions {
    * are and their sizes), with the game's own seeded randomness.
    */
   randomTeams?: boolean;
+  /**
+   * Teams: whether teammates share one wallet, property, stock and suits (`shared`, the default)
+   * or each keep their own (`own`, see `GameState.ownWallets`).
+   */
+  teamMoney?: TeamMoney;
 }
+
+/** How teammates hold their money in a teams game (see `MatchOptions.teamMoney`). */
+export type TeamMoney = 'shared' | 'own';
 
 export interface BoardSquareDef {
   x: number;

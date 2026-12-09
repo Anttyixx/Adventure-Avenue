@@ -117,7 +117,7 @@ const rnd = (n: number) => Math.floor(Math.random() * n);
  * Controls for UI elements that were just added or changed: they shake once and glow so they
  * are easy to find. Update this list with each change.
  */
-const RECENT = new Set(['Roll die', 'Roll and walk', 'Team dice tray', 'Motel bonus roll']);
+const RECENT = new Set(['Teams setup', 'Team cards (own money)']);
 
 /**
  * Which board the lab plays on: Town with portal links (square, the default) or Twin Lakes (hex),
@@ -698,6 +698,7 @@ export async function openLab(app: HTMLElement, section?: string) {
           G.players.forEach((p, i) => Object.assign(p, solo![i]));
           G.mode = 'normal';
           delete G.sharedCash;
+          delete G.ownWallets;
           solo = null;
         } else {
           solo = G.players.map((p) => ({ color: p.color, team: p.team, cash: p.cash }));
@@ -716,6 +717,23 @@ export async function openLab(app: HTMLElement, section?: string) {
         hud.tick(solo ? 'Teams mode: a card per team.' : 'Back to a card per player.');
       }),
       // A team's page (tapping a teammate on a team card): turn on teams mode first.
+      // Teams where each teammate keeps their own money, shops and suits (the Team Money setting).
+      btn('Team cards (own money)', () => {
+        if (G.mode !== 'teams') return hud.tick('Tap "Team cards (teams mode)" first.');
+        if (G.ownWallets) {
+          delete G.ownWallets;
+          G.sharedCash = true;
+          G.players.forEach(
+            (p) => (p.cash = G.players[G.order.find((id) => G.players[id].team === p.team)!].cash),
+          );
+        } else {
+          delete G.sharedCash;
+          G.ownWallets = true;
+          G.players.forEach((p, i) => (p.cash = solo?.[i]?.cash ?? p.cash));
+        }
+        refresh();
+        hud.tick(G.ownWallets ? 'Teammates keep their own money.' : 'Teammates share one wallet.');
+      }),
       btn('Team page (teams mode)', () => {
         if (G.mode !== 'teams') return hud.tick('Tap "Team cards (teams mode)" first.');
         hud.toggleInfo(cur().id);

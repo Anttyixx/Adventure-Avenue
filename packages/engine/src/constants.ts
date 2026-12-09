@@ -22,6 +22,11 @@ export const K = {
    * worth); a solo player starts with the same.
    */
   teamStartCash: 3000,
+  /**
+   * Teams where each teammate keeps their own money (Team Money: Own): the cash a player on a team
+   * of one starts with, as much as a pair has together (each teammate starts with `startCash`).
+   */
+  ownSoloCash: 4000,
   /** Teams sharing their suits: a team's promotion pays this share of a normal salary. */
   teamPromotion: 0.6,
   /** The die has faces 1 to dieSides. */

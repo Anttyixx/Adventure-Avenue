@@ -31,6 +31,7 @@ import {
   owns,
   rivalOwned,
   teamMode,
+  sharedTeam,
   teammate,
   buildingAvailable,
   bumpFactor,
@@ -795,9 +796,9 @@ export class Game {
       case 'break':
         p.onBreak = true;
         await this.log(
-          teamMode(G)
+          sharedTeam(G)
             ? `${p.name} takes a break: their team's shops close until the team's next turn.`
-            : `${p.name} takes a break: their shops close until their next turn.`,
+            : `${p.name} takes a break: their shops close until their ${teamMode(G) ? "team's " : ''}next turn.`,
           p.id,
           'effect',
         );
@@ -818,9 +819,9 @@ export class Game {
         // Teams: the raise builds on the team's current one (fees use the highest on the team).
         p.boost = Math.round(feeBoost(G, p) * K.hike * 1000) / 1000;
         await this.log(
-          teamMode(G)
+          sharedTeam(G)
             ? `${p.name}'s team's fees are 10% higher until the team's next turn.`
-            : `${p.name}'s fees are 10% higher until their next turn.`,
+            : `${p.name}'s fees are 10% higher until their ${teamMode(G) ? "team's " : ''}next turn.`,
           p.id,
           'effect',
         );
@@ -924,12 +925,17 @@ export class Game {
     return this.rivalShop(p, sq);
   }
 
-  /** Teams mode: landing on a teammate's property costs nothing and does nothing. */
+  /**
+   * Teams mode: landing on a teammate's property costs nothing. With own wallets
+   * (`G.ownWallets`) the player may then invest in their own shops (never the teammate's), as on
+   * their own shop.
+   */
   async teammateStay(p: Player, sq: Square) {
     const owner = this.G.players[sq.owner];
     await this.log(`${p.name} stayed free at ${owner.name}'s place.`, p.id, 'effect', [owner.id], {
       sq: sq.id,
     });
+    if (this.G.ownWallets) await this.investFlow(p, ownedShops(this.G, p.id));
   }
 
   async rivalShop(p: Player, sq: Square) {
