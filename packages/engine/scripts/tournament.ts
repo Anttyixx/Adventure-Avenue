@@ -6,6 +6,9 @@
  *   npm run tournament -- vs <a> <b> [matches]    two of level a against two of level b
  *   npm run tournament -- ablate [matches]        master against master with one skill turned off
  *   npm run tournament -- teams <a> <b> [matches] Teams mode: a team of two level a against two level b
+ *   npm run tournament -- partners <a> <b> [matches]  the same with Team Style: Partners (own money)
+ *   npm run tournament -- ptry key=value... [matches]  Partners: a master team with some skills
+ *                                                      changed against a master team
  *
  * Seats rotate every match so no level always goes first. Matches use the Standard rules, the
  * default goal and every built-in board in turn.
@@ -27,11 +30,28 @@ interface Tally {
   stock: number;
   invested: number;
   buyouts: number;
+  /** Matches this seat went bankrupt in. */
+  broke: number;
 }
-const blank = (): Tally => ({ wins: 0, seats: 0, worth: 0, props: 0, stock: 0, invested: 0, buyouts: 0 });
+const blank = (): Tally => ({
+  wins: 0,
+  seats: 0,
+  worth: 0,
+  props: 0,
+  stock: 0,
+  invested: 0,
+  buyouts: 0,
+  broke: 0,
+});
 
 /** Play `n` matches with these seat levels (rotated each match); tally results per label. */
-async function run(n: number, lineup: CpuLevel[], labels: string[] = lineup, target = 10000, teams = false) {
+async function run(
+  n: number,
+  lineup: CpuLevel[],
+  labels: string[] = lineup,
+  target = 10000,
+  teams: false | 'shared' | 'own' = false,
+) {
   const tally = new Map<string, Tally>();
   let rounds = 0;
   for (let i = 0; i < n; i++) {
@@ -45,7 +65,7 @@ async function run(n: number, lineup: CpuLevel[], labels: string[] = lineup, tar
       roundCap: 0,
       // Teams: seats 0 and 2 against 1 and 3 (the rotation keeps each label on one team).
       seats: cpuSeats(levels.length, levels).map((s, k) => (teams ? { ...s, team: (k + shift) % 2 } : s)),
-      ...(teams ? { mode: 'teams' } : {}),
+      ...(teams ? { mode: 'teams', teamMoney: teams } : {}),
       seed: 1000 + i,
       board,
       stocks: 'dynamic',
@@ -60,7 +80,10 @@ function record(G: GameState, names: string[], tally: Map<string, Tally>) {
   G.players.forEach((p, k) => {
     const t = tally.get(names[k]) ?? blank();
     t.seats++;
-    if (G.winner === p.id) t.wins++;
+    // Teams: a win for the team counts for both teammates.
+    const w = G.winner != null ? G.players[G.winner] : undefined;
+    if (w && (w.id === p.id || (w.team != null && w.team === p.team))) t.wins++;
+    if (p.bankrupt) t.broke++;
     t.worth += netWorth(G, p);
     t.props += ownedSquares(G, p.id).length;
     t.stock += stockValue(G, p);
@@ -72,13 +95,14 @@ function record(G: GameState, names: string[], tally: Map<string, Tally>) {
 
 function report(title: string, r: { tally: Map<string, Tally>; rounds: number }) {
   console.log(`\n${title} (avg ${r.rounds.toFixed(1)} rounds)`);
-  console.log('  who                 win%   worth  props  stock  invested  buyouts');
+  console.log('  who                 win%   worth  props  stock  invested  buyouts  broke%');
   for (const [who, t] of [...r.tally].sort((a, b) => b[1].wins / b[1].seats - a[1].wins / a[1].seats)) {
     const avg = (x: number) => Math.round(x / t.seats);
     console.log(
       `  ${who.padEnd(18)} ${((100 * t.wins) / t.seats).toFixed(1).padStart(5)}  ${String(avg(t.worth)).padStart(6)}  ` +
         `${(t.props / t.seats).toFixed(1).padStart(5)}  ${String(avg(t.stock)).padStart(5)}  ` +
-        `${String(avg(t.invested)).padStart(8)}  ${(t.buyouts / t.seats).toFixed(2).padStart(7)}`,
+        `${String(avg(t.invested)).padStart(8)}  ${(t.buyouts / t.seats).toFixed(2).padStart(7)}  ` +
+        `${((100 * t.broke) / t.seats).toFixed(1).padStart(6)}`,
     );
   }
 }
@@ -94,7 +118,13 @@ if (mode === 'levels') {
   const [a, b] = rest as CpuLevel[];
   report(
     `Teams: ${a} pair vs ${b} pair`,
-    await run(n, [a, b, a, b], [`${a} (team)`, b, `${a} (team)`, b], 10000, true),
+    await run(n, [a, b, a, b], [`${a} (team)`, b, `${a} (team)`, b], 10000, 'shared'),
+  );
+} else if (mode === 'partners') {
+  const [a, b] = rest as CpuLevel[];
+  report(
+    `Partners: ${a} pair vs ${b} pair`,
+    await run(n, [a, b, a, b], [`${a} (team)`, b, `${a} (team)`, b], 10000, 'own'),
   );
 } else if (mode === 'ablate') {
   // "hard" stands in for master with one skill turned off, two against two real masters.
@@ -145,7 +175,29 @@ if (mode === 'levels') {
     `Try: ${label}`,
     await run(n, ['hard', 'master', 'hard', 'master'], [label, 'master', label, 'master']),
   );
+} else if (mode === 'ptry') {
+  // Partners: a master team with some skills changed (key=value) against a master team. K.cpu
+  // numbers can be changed for everyone with K.name=value (they only matter where a skill uses
+  // them, e.g. the gift numbers for a team with partnerPlay=true).
+  const change: Record<string, number | boolean> = {};
+  for (const arg of rest) {
+    const m = /^(K\.)?(\w+)=(.+)$/.exec(arg);
+    if (!m) continue;
+    const v = m[3] === 'true' ? true : m[3] === 'false' ? false : Number(m[3]);
+    if (m[1]) (K.cpu as unknown as Record<string, unknown>)[m[2]] = v;
+    else change[m[2]] = v;
+  }
+  Object.assign(CPU_SKILL.hard, CPU_SKILL.master, change);
+  const label =
+    Object.entries(change)
+      .map(([k, v]) => `${k}=${v}`)
+      .join(' ') || 'same';
+  const ks = rest.filter((a) => a.startsWith('K.')).join(' ');
+  report(
+    `Partners try: ${label}${ks ? ` (${ks})` : ''}`,
+    await run(n, ['hard', 'master', 'hard', 'master'], [label, 'master', label, 'master'], 10000, 'own'),
+  );
 } else {
-  console.log('Modes: levels | vs <a> <b> | ablate | try key=value...');
+  console.log('Modes: levels | vs <a> <b> | teams <a> <b> | partners <a> <b> | ablate | try | ptry');
 }
 void CPU_LEVELS;

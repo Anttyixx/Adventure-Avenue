@@ -227,6 +227,16 @@ export const K = {
      * as long as it keeps at least this much cash.
      */
     mateKeep: 200,
+    /**
+     * Partners gifts (`CpuSkill.partnerPlay`): the teammate gets cash when the biggest fee they could
+     * land on this turn, times `giftDanger`, is more than their cash: what they are short plus
+     * `giftExtra`, at least `giftMin`, from what the CPU can spare. A suit (or Suit Yourself card)
+     * that completes the teammate's set is given when the CPU holds at most `giftSuitsKept`.
+     */
+    giftDanger: 1,
+    giftExtra: 50,
+    giftMin: 50,
+    giftSuitsKept: 2,
     bidMax: 1.25,
     bidMaxGroup: 1.6,
     bidKeep: 200,

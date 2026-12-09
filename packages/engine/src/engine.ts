@@ -353,7 +353,7 @@ export class Game {
     for (let guard = 0; guard < (p.cpu ? 6 : 200) && !G.over; guard++) {
       const canStock = G.rules === 'standard' && p.shares.some((n) => n > 0);
       const mine = ownedSquares(G, p.id);
-      const canTeamTrade = G.players.some((q) => allies(G, p, q) && canTradeWith(G, p, q));
+      const canTeamTrade = !traded && G.players.some((q) => allies(G, p, q) && canTradeWith(G, p, q));
       const act: PreRollAction = await this.ask({
         kind: 'preRoll',
         pid: p.id,

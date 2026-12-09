@@ -962,7 +962,12 @@ adds one card, each tap after that one more, and a tap once all are in takes the
 white number on the card's bottom-right corner shows how many are in the deal (none: no number).
 Suits and cards can't be traded with rivals, or between United teammates (they share everything).
 `canTradeWith` in `rules.ts` decides who can trade; the pre-roll decision's `canTrade` counts only rivals and `canTeamTrade` the teammate. A CPU teammate accepts unless the trade would
-leave it with less than `K.cpu.mateKeep` (200G) cash, and never counters a teammate.
+leave it with less than `K.cpu.mateKeep` (200G) cash, and never counters a teammate. Hard and Master
+CPUs (`CpuSkill.partnerPlay`) also offer team trades for nothing back before rolling, at most one
+a turn: when the teammate could land on a fee bigger than their cash this turn, the shortfall plus
+50G (at least 50G) from what the CPU can spare; otherwise, when the teammate is one suit (or Suit
+Yourself card) from a full set and the CPU holds two or fewer, the missing suit or a Suit Yourself
+card (`K.cpu.gift*`).
 
 ### Auctions
 

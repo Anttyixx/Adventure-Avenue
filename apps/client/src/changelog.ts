@@ -35,6 +35,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-09-partner-bots',
+    date: 'Dec 9, 2026',
+    title: 'Smarter Partners bots',
+    features: [
+      {
+        tag: 'better',
+        title: 'Bots help their partner',
+        text: 'In Partners, Hard and Master bots send their teammate cash before a roll that could land them on a fee they can’t pay, and hand over the suit that completes their set.',
+      },
+    ],
+  },
+  {
     id: '2026-12-09-settings-cards',
     date: 'Dec 9, 2026',
     title: 'Tidier game settings',

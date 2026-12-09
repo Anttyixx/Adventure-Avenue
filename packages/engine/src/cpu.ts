@@ -113,6 +113,12 @@ export interface CpuSkill {
    * teammate a better spot when swapping places (and a rival a worse one).
    */
   teamwork: boolean;
+  /**
+   * Partners teams (each keeping their own money): before rolling, sends its teammate the cash
+   * for a fee they could not pay this turn, and the suit (or Suit Yourself card) that completes
+   * their set.
+   */
+  partnerPlay: boolean;
 }
 
 /**
@@ -145,6 +151,7 @@ export const CPU_SKILL: Record<CpuLevel, CpuSkill> = {
     arcadeSense: false,
     specials: false,
     teamwork: false,
+    partnerPlay: false,
   },
   normal: {
     mistakes: 0.08,
@@ -171,6 +178,7 @@ export const CPU_SKILL: Record<CpuLevel, CpuSkill> = {
     arcadeSense: false,
     specials: false,
     teamwork: true,
+    partnerPlay: false,
   },
   hard: {
     mistakes: 0.03,
@@ -197,6 +205,7 @@ export const CPU_SKILL: Record<CpuLevel, CpuSkill> = {
     arcadeSense: true,
     specials: true,
     teamwork: true,
+    partnerPlay: true,
   },
   master: {
     mistakes: 0,
@@ -223,6 +232,7 @@ export const CPU_SKILL: Record<CpuLevel, CpuSkill> = {
     arcadeSense: true,
     specials: true,
     teamwork: true,
+    partnerPlay: true,
   },
 };
 
@@ -875,6 +885,39 @@ function auctionIdea(G: GameState, b: Brain): number | null {
   return lone.length ? lone[0].id : null;
 }
 
+/**
+ * Partners: what the CPU sends its teammate before rolling, for nothing back (they win together).
+ * Cash when the teammate could land on a fee bigger than their cash this turn (what they are
+ * short, from what the CPU can spare), else the suit or Suit Yourself card that completes their
+ * set, unless the CPU is that close to its own.
+ */
+function teamGift(G: GameState, b: Brain): TradeOffer | null {
+  const p = b.p;
+  const mate = teammate(G, p);
+  if (!G.ownWallets || !mate || mate.bankrupt) return null;
+  const gift = (o: Partial<TradeOffer>): TradeOffer => ({
+    from: p.id,
+    to: mate.id,
+    give: [],
+    get: [],
+    cashGive: 0,
+    cashGet: 0,
+    ...o,
+  });
+  const short = dangerAhead(G, mate) * C.giftDanger - mate.cash;
+  if (short > 0) {
+    const cash = Math.floor(Math.min(short + C.giftExtra, p.cash - cushion(G, b)) / 10) * 10;
+    if (cash >= C.giftMin) return gift({ cashGive: cash });
+  }
+  const held = (q: Player) => q.suits.filter(Boolean).length + q.wild;
+  if (held(mate) === 3 && held(p) <= C.giftSuitsKept) {
+    const suit = p.suits.findIndex((h, i) => h && !mate.suits[i]);
+    if (suit >= 0) return gift({ suitsGive: [suit] });
+    if (p.wild > 0) return gift({ wildGive: 1 });
+  }
+  return null;
+}
+
 function preRoll(G: GameState, b: Brain, req: Extract<DecisionRequest, { kind: 'preRoll' }>) {
   const p = b.p;
   const roll = { act: 'roll' as const };
@@ -894,6 +937,10 @@ function preRoll(G: GameState, b: Brain, req: Extract<DecisionRequest, { kind: '
   if (req.canRenovate && b.s.valuesShops) {
     const r = renovation(G, b);
     if (r) return { act: 'renovate' as const, ...r };
+  }
+  if (req.canTeamTrade && b.s.partnerPlay) {
+    const offer = teamGift(G, b);
+    if (offer) return { act: 'trade' as const, offer };
   }
   if (req.canTrade && b.s.tradeChance > 0 && rand(G) < b.s.tradeChance * (0.5 + b.st.trader)) {
     const offer = tradeIdea(G, b);

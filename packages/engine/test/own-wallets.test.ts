@@ -167,6 +167,41 @@ describe('teams with own money', () => {
     expect(mate.cash).toBe(200);
   });
 
+  it('a sharp CPU sends its teammate the suit that completes their set, and cash for a fee they could not pay', () => {
+    const { G } = makeGame('standard', () => undefined, 7, own);
+    const [p, rival, mate] = G.players;
+    p.cpuLevel = 'master';
+    const req = {
+      kind: 'preRoll',
+      pid: p.id,
+      canStock: false,
+      canAuction: false,
+      canRenovate: false,
+      canTrade: false,
+      canTeamTrade: true,
+    } as const;
+    p.suits = [false, false, false, true];
+    p.wild = 0;
+    mate.suits = [true, true, true, false];
+    mate.wild = 0;
+    const a = cpuDecide(G, req) as { act: string; offer?: { to: number; suitsGive?: number[] } };
+    expect(a.act).toBe('trade');
+    expect(a.offer).toMatchObject({ to: mate.id, suitsGive: [3] });
+    // The rival owns every shop, all big, and the teammate has no cash for a fee: cash first.
+    for (const sq of G.nodes.filter((n) => n.t === 'shop')) {
+      sq.owner = rival.id;
+      sq.value = 3000;
+    }
+    mate.cash = 0;
+    p.cash = 5000;
+    const b = cpuDecide(G, req) as { act: string; offer?: { cashGive: number } };
+    expect(b.act).toBe('trade');
+    expect(b.offer!.cashGive).toBeGreaterThan(0);
+    // A normal CPU doesn't think of it.
+    p.cpuLevel = 'normal';
+    expect((cpuDecide(G, req) as { act: string }).act).not.toBe('trade');
+  });
+
   it('cards that name “the other teams” have their own wording', () => {
     const { G } = makeGame('standard', () => undefined, 7, own);
     const card = Object.values(CARDS).find((c) => c.ownText)!;

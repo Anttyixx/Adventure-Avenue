@@ -262,7 +262,7 @@ npm run format       # Prettier on everything
 npm run build        # production build to apps/client/dist
 npm run preview      # serve the build (http://localhost:4173)
 npm run sim -- 500   # CPU-only balance simulation (average match length, etc.)
-npm run tournament -- levels 1000   # CPU difficulties against each other (also: vs, ablate, try)
+npm run tournament -- levels 1000   # CPU difficulties against each other (also: vs, teams, partners, ablate, try, ptry)
 npm run tournament:winners -- 500   # what winning CPUs do differently (income, spending, holdings)
 ```
 

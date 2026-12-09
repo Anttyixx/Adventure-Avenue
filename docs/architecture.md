@@ -136,7 +136,7 @@ answers) and real games (answers from the UI or the network).
   picks (`stockAppeal`, `stockPick`), trades (`tradeIdea`, `answerTrade`), bids (`cpuBidLimit`)
   and buyouts (`buyoutPays`), motel check-ins (`motelStop`, comparing `reachable` stops). In teams
   a teammate is never a rival (`allies`, `isLeader`), and each teammate keeps its own brain.
-  `packages/engine/scripts/tournament.ts` (levels, vs, teams, ablate, try),
+  `packages/engine/scripts/tournament.ts` (levels, vs, teams, partners, ablate, try, ptry),
   `winners.ts` and `actions.ts` play CPU-only matches to tune it.
 - `rng.ts`: a seeded generator whose state lives in `G.rng`. All randomness must use it.
 
