@@ -10476,6 +10476,7 @@ button.tx-chip:hover {
 .tx-suits {
   display: flex;
   align-items: center;
+  justify-content: space-evenly;
   gap: 4px;
   min-width: 0;
 }
@@ -10520,9 +10521,6 @@ button.tx-s.on:hover img {
 .tx-s.blocked img {
   filter: grayscale(1) brightness(1.5);
   opacity: 0.6;
-}
-.tx-s.wild {
-  margin-right: 6px;
 }
 .tx-n {
   position: absolute;

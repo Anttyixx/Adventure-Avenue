@@ -501,7 +501,8 @@ const sideWorth = (G: GameState, ids: Iterable<number>, cash: number) =>
 /**
  * One side of a trade, an inset card with the player's color down its left edge: their face,
  * "You give" and what the side is worth; between teammates their suit row (`suitRow`); then cash;
- * then the properties as chips (or a dashed hint while there are none).
+ * then the properties as chips (or a dashed hint while there are none; offers, with no `empty`,
+ * leave the row out).
  */
 function tradeSide(
   who: Player,
@@ -510,7 +511,7 @@ function tradeSide(
     cash: HTMLElement | null;
     suits?: HTMLElement | null;
     props: HTMLElement[];
-    empty: string;
+    empty?: string;
     worth: number;
   },
 ): HTMLElement {
@@ -526,11 +527,13 @@ function tradeSide(
     ),
     parts.suits ?? null,
     parts.cash ? h('div', { class: 'tx-line' }, parts.cash) : null,
-    h(
-      'div',
-      { class: 'tx-props' },
-      ...(parts.props.length ? parts.props : [h('span', { class: 'tx-empty' }, parts.empty)]),
-    ),
+    parts.props.length || parts.empty
+      ? h(
+          'div',
+          { class: 'tx-props' },
+          ...(parts.props.length ? parts.props : [h('span', { class: 'tx-empty' }, parts.empty)]),
+        )
+      : null,
   );
 }
 
@@ -550,7 +553,6 @@ function offerSide(
     // Teammates: the suit row, with what is in the trade lit.
     suits: allies(G, who, other) ? suitRow(who, other, suits ?? [], wild ?? 0) : null,
     props: ids.map((id) => tradeChip(G, id)),
-    empty: 'Nothing',
     worth: sideWorth(G, ids, cash),
   });
 }
