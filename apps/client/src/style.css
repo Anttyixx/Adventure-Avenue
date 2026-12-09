@@ -16863,15 +16863,17 @@ button.team-chip:active {
   height: 116px;
   /* The bar's corner radius and inner padding; the groups and slots inside round their corners
      to match (the outer radius less the room around them), so every curve runs parallel. */
+  /* The same snug spacing on every screen (it was roomier on big screens, which left the inner
+     corners nearly square), so the curves look the same everywhere. */
   --sb-r: 26px;
-  --sb-pad: 8px;
-  --sb-gp: 5px;
-  --sb-em: 4px;
+  --sb-pad: 5px;
+  --sb-gp: 3px;
+  --sb-em: 3px;
   /* The corner of whatever sits straight inside the bar: its outer corner less its 2px border and
-     its padding (26 - 2 - 8 = 16px; phones 19px). Each step further in takes off the room
-     between, so every corner shares one center and the curves stay evenly spaced. */
+     its padding (26 - 2 - 5 = 19px). Each step further in takes off the room between, so every
+     corner shares one center and the curves stay evenly spaced. */
   --sb-in: calc(var(--sb-r) - 2px - var(--sb-pad));
-  padding: var(--sb-pad) 10px var(--sb-pad) var(--sb-pad);
+  padding: var(--sb-pad) 6px var(--sb-pad) var(--sb-pad);
   /* The action bar's look, so the two bars match: its 26px corners, deep blue gradient, 2px
      border, dark outer ring, drop shadow and soft top light. */
   border: 2px solid var(--glass-line);
@@ -17418,10 +17420,6 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
     width: 500px;
     height: 84px;
     gap: 8px;
-    --sb-pad: 5px;
-    --sb-gp: 3px;
-    --sb-em: 3px;
-    padding: var(--sb-pad) 6px var(--sb-pad) var(--sb-pad);
   }
   .seat-bar.teams {
     width: 580px;

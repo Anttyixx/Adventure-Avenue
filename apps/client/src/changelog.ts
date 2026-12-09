@@ -45,7 +45,10 @@ export const CHANGELOG: ChangelogEntry[] = [
         text: 'In Partners teams, shops are bought for the team and show its color, but the teammate who bought one collects its fees.',
       },
     ],
-    extras: ['The Teams setting is gone: use the Random Teams button to shuffle teams'],
+    extras: [
+      'The Teams setting is gone: use the Random Teams button to shuffle teams',
+      'Rounder, more even corners in the setup player bar on big screens',
+    ],
   },
   {
     id: '2026-12-09-team-money',

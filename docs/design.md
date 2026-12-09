@@ -998,9 +998,9 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
   setup): a bar with the **action bar's design details**: its 26px corners (`--sb-r`), deep blue
   gradient, 2px line, 4px dark outer ring, drop shadow and 1px top light; every rounded element inside
   is concentric with it (radius = the outer radius less the room around it: all sharing one center: straight
-  in the bar `--sb-in` = `--sb-r` less its 2px border and `--sb-pad` (16px; phones 19px) for team
-  outlines and normal games' slots; slots inside a team less `--sb-gp` (11px; phones 16px); a free
-  slot's dashed box there less `--sb-em` too (7px; phones 13px)) centered along the
+  in the bar `--sb-in` = `--sb-r` less its 2px border and `--sb-pad` (5px, every screen: 19px) for team
+  outlines and normal games' slots; slots inside a team less `--sb-gp` (3px: 16px); a free
+  slot's dashed box there less `--sb-em` too (3px: 13px)) centered along the
   bottom, a **fixed size** that never changes: 640 x 116 (teams 760; phones 500/580 x 84), zoomed
   with the top bar (`--s`). Left: `.sb-slots`, one `.sb-group` (normal) or three (teams, all
   `flex: 1 1 0` so they stay one width: 5px padding and 4px gap (phones 3/3), a 2px
