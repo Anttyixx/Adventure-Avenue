@@ -55,7 +55,11 @@ export const CHANGELOG: ChangelogEntry[] = [
         text: "At the end of a Teams game, the teams stand on the podium with both teammates side by side, and the stats, chart and ribbons show each team's totals.",
       },
     ],
-    extras: ['Shops that go up show the fee rise', "Team page shows the team's real promotion pay"],
+    extras: [
+      'Shops that go up show the fee rise',
+      "Team page shows the team's real promotion pay",
+      'Shorter "your turn" message in Teams',
+    ],
   },
   {
     id: '2026-12-09-teams-plus',

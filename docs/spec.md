@@ -1460,10 +1460,10 @@ one die (no team roll).
 
 **Getting ready.** Nobody rolls until both teammates are ready. The first teammate to move starts
 the team's turn with the usual options (sell stock, trade, auction, renovate), but the action bar
-asks "Rosa, anything to do before you roll? Milo gets ready next." and the main button is
+says "Rosa, your turn. Milo is next." and the main button is
 **Ready to roll** (the log: "Rosa is ready to roll."). The turn then passes to their teammate: the
 camera moves to them and their team card features them (no banner: the log shows who is acting).
-They get the same options, with "Rosa is ready. Milo, anything to do before you roll?" and the
+They get the same options, with "Milo, your turn. Rosa is ready." and the
 same **Ready to roll** button (the log: "Milo is ready to roll."); once they tap it, both dice
 roll. While a CPU or a friend gets ready the status line says "Milo is getting ready to roll...".
 The teammate does not get ready again on their own turn.

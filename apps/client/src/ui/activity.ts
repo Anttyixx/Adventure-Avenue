@@ -242,6 +242,6 @@ export function preRollPrompt(
   if (!team) return { text: `${name}, it's your turn.`, main: 'Roll' };
   const mate = G.players[team.mate].name;
   return team.last
-    ? { text: `${mate} is ready. ${name}, anything to do before you roll?`, main: 'Ready to roll' }
-    : { text: `${name}, anything to do before you roll? ${mate} gets ready next.`, main: 'Ready to roll' };
+    ? { text: `${name}, your turn. ${mate} is ready.`, main: 'Ready to roll' }
+    : { text: `${name}, your turn. ${mate} is next.`, main: 'Ready to roll' };
 }
