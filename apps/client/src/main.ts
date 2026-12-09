@@ -19,6 +19,7 @@ import { irisToGame } from './game-opening';
 import { checkForUpdate } from './update';
 import { installCoins } from './coins';
 import { loadCoinArt } from './icons';
+import { loadDieArt } from './dice-art';
 import { keepViewportFull } from './viewport';
 import type { GuestEvents, GuestRoom } from './net/guestroom';
 import type { HostRoom } from './net/hostroom';
@@ -483,6 +484,6 @@ function route() {
 }
 
 // Characters and properties are drawn from images, so load them before the first screen.
-Promise.all([loadCharacters(), loadProps(), loadCoinArt(), liveStockSettings()])
+Promise.all([loadCharacters(), loadProps(), loadCoinArt(), loadDieArt(), liveStockSettings()])
   .catch((err) => console.error(err))
   .finally(route);

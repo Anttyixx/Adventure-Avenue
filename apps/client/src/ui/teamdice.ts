@@ -8,81 +8,14 @@
  * players' heads are drawn by the board (`BoardView.teamDice`).
  */
 import { PLAYER_COLORS, type DecisionRequest, type GameState } from '@aa/engine';
+import { DIE_PIPS, dieFaceURL } from '../dice-art';
 import type { BoardView } from '../board';
 import type { Hud } from './hud';
 import { h } from './dom';
 
-/** Pip spots on the board's die (-1, 0 or 1 across and down), for faces 1 to 6. */
-const DIE_SPOTS: Record<number, [number, number][]> = {
-  1: [[0, 0]],
-  2: [
-    [-1, -1],
-    [1, 1],
-  ],
-  3: [
-    [-1, -1],
-    [0, 0],
-    [1, 1],
-  ],
-  4: [
-    [-1, -1],
-    [1, -1],
-    [-1, 1],
-    [1, 1],
-  ],
-  5: [
-    [-1, -1],
-    [1, -1],
-    [0, 0],
-    [-1, 1],
-    [1, 1],
-  ],
-  6: [
-    [-1, -1],
-    [1, -1],
-    [-1, 0],
-    [1, 0],
-    [-1, 1],
-    [1, 1],
-  ],
-};
-
-/**
- * A small copy of the board's die as a vector image (white, navy outline, navy pips, a red 1):
- * the pips stay perfectly round at any size or zoom, unlike CSS boxes of a few pixels.
- */
+/** A small copy of the board die for the player card and glance panel. */
 export function miniDie(value: number, cls = ''): HTMLElement {
-  const NS = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 20 20');
-  svg.setAttribute('class', `mini-die ${cls}`.trim());
-  const box = document.createElementNS(NS, 'rect');
-  for (const [k, v] of Object.entries({ x: 1, y: 1, width: 18, height: 18, rx: 4.5 }))
-    box.setAttribute(k, String(v));
-  box.setAttribute('fill', '#fff');
-  box.setAttribute('stroke', '#101a33');
-  box.setAttribute('stroke-width', '1.6');
-  svg.append(box);
-  const spots = DIE_SPOTS[value];
-  if (spots)
-    for (const [dx, dy] of spots) {
-      const pip = document.createElementNS(NS, 'circle');
-      pip.setAttribute('cx', String(10 + dx * 4.6));
-      pip.setAttribute('cy', String(10 + dy * 4.6));
-      pip.setAttribute('r', value === 1 ? '2.7' : '1.85');
-      pip.setAttribute('fill', value === 1 ? '#e5484d' : '#101a33');
-      svg.append(pip);
-    }
-  else {
-    const t = document.createElementNS(NS, 'text');
-    for (const [k, v] of Object.entries({ x: 10, y: 14.5, 'text-anchor': 'middle', 'font-size': 12 }))
-      t.setAttribute(k, String(v));
-    t.setAttribute('fill', '#101a33');
-    t.textContent = String(value);
-    svg.append(t);
-  }
-  // A wrapper element, so it takes a title and classes like any other card part.
-  return h('span', { class: 'mini-die-wrap' }, svg as unknown as HTMLElement);
+  return h('span', { class: 'mini-die-wrap' }, dieGraphic(value, `mini-die ${cls}`.trim(), false));
 }
 
 type TeamDiceReq = Extract<DecisionRequest, { kind: 'teamDice' }>;
@@ -97,32 +30,40 @@ export const TEAM_PICK_RING = '#ffd166';
 /** How long the tray's dice take to pop out of the action bar (style.css `.team-die.leave`). */
 const TRAY_POP_OUT = 260;
 
-/**
- * The die the players roll on the board (`BoardView.paintDie`), drawn as a vector image at any
- * size: white with a navy outline and a soft shadow below, navy pips, a big red 1.
- */
+/** The board's painted die with a little shadow, sized for the Teams tray. */
 export function rolledDie(value: number): HTMLElement {
+  return dieGraphic(value, 'rolled-die', true);
+}
+
+function dieGraphic(value: number, cls: string, shadow: boolean): HTMLElement {
   const NS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(NS, 'svg');
-  // The board's 52px die, with room for its shadow (3 right, 5 down).
-  svg.setAttribute('viewBox', '-28 -28 60 62');
-  svg.setAttribute('class', 'rolled-die');
-  const rect = (x: number, fill: string, stroke?: boolean) => {
-    const r = document.createElementNS(NS, 'rect');
-    const dy = x ? 5 : 0;
-    for (const [k, v] of Object.entries({ x: -26 + x, y: -26 + dy, width: 52, height: 52, rx: 10 }))
-      r.setAttribute(k, String(v));
-    r.setAttribute('fill', fill);
-    if (stroke) {
-      r.setAttribute('stroke', '#101a33');
-      r.setAttribute('stroke-width', '3');
-    }
-    svg.append(r);
-  };
-  rect(3, 'rgba(0,0,0,0.25)');
-  rect(0, '#fff', true);
-  const spots = value === 7 ? [...DIE_SPOTS[6], [0, 0] as [number, number]] : DIE_SPOTS[value];
-  if (spots)
+  svg.setAttribute('viewBox', shadow ? '-28 -28 60 62' : '-26 -26 52 52');
+  svg.setAttribute('class', cls);
+  svg.setAttribute('aria-hidden', 'true');
+  if (shadow) {
+    const rect = document.createElementNS(NS, 'rect');
+    for (const [k, v] of Object.entries({ x: -23, y: -21, width: 52, height: 52, rx: 10 }))
+      rect.setAttribute(k, String(v));
+    rect.setAttribute('fill', 'rgba(0,0,0,0.25)');
+    svg.append(rect);
+  }
+
+  const fallback = document.createElementNS(NS, 'rect');
+  for (const [k, v] of Object.entries({ x: -26, y: -26, width: 52, height: 52, rx: 10 }))
+    fallback.setAttribute(k, String(v));
+  fallback.setAttribute('fill', '#fff');
+  fallback.setAttribute('stroke', '#101a33');
+  fallback.setAttribute('stroke-width', '2');
+  fallback.setAttribute('visibility', 'hidden');
+  const image = document.createElementNS(NS, 'image');
+  for (const [k, v] of Object.entries({ x: -26, y: -26, width: 52, height: 52, href: dieFaceURL }))
+    image.setAttribute(k, String(v));
+  image.addEventListener('error', () => fallback.removeAttribute('visibility'), { once: true });
+  svg.append(fallback, image);
+
+  const spots = DIE_PIPS[value];
+  if (spots) {
     for (const [dx, dy] of spots) {
       const pip = document.createElementNS(NS, 'circle');
       pip.setAttribute('cx', String(dx * 13));
@@ -131,9 +72,9 @@ export function rolledDie(value: number): HTMLElement {
       pip.setAttribute('fill', value === 1 ? '#e5484d' : '#101a33');
       svg.append(pip);
     }
-  else {
+  } else {
     const t = document.createElementNS(NS, 'text');
-    for (const [k, v] of Object.entries({ x: 0, y: 10, 'text-anchor': 'middle', 'font-size': 28 }))
+    for (const [k, v] of Object.entries({ x: 0, y: 9, 'text-anchor': 'middle', 'font-size': 26 }))
       t.setAttribute(k, String(v));
     t.setAttribute('fill', '#101a33');
     t.textContent = String(value);

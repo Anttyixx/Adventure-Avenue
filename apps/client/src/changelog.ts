@@ -35,6 +35,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-09-painted-dice',
+    date: 'Dec 9, 2026',
+    title: 'Painted dice',
+    features: [
+      {
+        tag: 'better',
+        title: 'A new die face',
+        text: 'The ivory dice on the board and in the Teams tray show the right dots as you roll and move. The small motel dice use the same artwork.',
+      },
+    ],
+  },
+  {
     id: '2026-12-09-weighted-die',
     date: 'Dec 9, 2026',
     title: 'Weighted die',

@@ -42,6 +42,7 @@ import { paintParkScenes } from './park-scenes-art';
 import { paintTownFeatures, paintTownTerrain } from './town-terrain-art';
 import { paintGround, warmGround, type GroundPainter } from './ground';
 import { paintFoliage } from './foliage';
+import { DIE_PIPS, drawDieFace } from './dice-art';
 import { drawBoonIcon, drawCoin, drawSparkle, SUIT_CHARS, SUIT_COLORS } from './icons';
 import { Facing, FRAME_H, FRAME_W, drawCharacter, drawCharacterGlow, facingFor } from './sprites';
 import { TIMING as T } from './timing';
@@ -3273,64 +3274,24 @@ export class BoardView {
     ctx.fillStyle = 'rgba(0,0,0,0.25)';
     roundRect(ctx, -s / 2 + 3 * u, -s / 2 + 5 * u, s, s, 10 * u);
     ctx.fill();
-    ctx.fillStyle = '#fff';
-    roundRect(ctx, -s / 2, -s / 2, s, s, 10 * u);
-    ctx.fill();
-    ctx.strokeStyle = '#101a33';
-    ctx.lineWidth = Math.max(1.5, 3 * u);
-    ctx.stroke();
+    if (!drawDieFace(ctx, s)) {
+      ctx.fillStyle = '#fff';
+      roundRect(ctx, -s / 2, -s / 2, s, s, 10 * u);
+      ctx.fill();
+      ctx.strokeStyle = '#101a33';
+      ctx.lineWidth = Math.max(1.5, 3 * u);
+      ctx.stroke();
+    }
     ctx.fillStyle = face === 1 ? '#e5484d' : '#101a33';
-    const pips: Record<number, number[][]> = {
-      1: [[0, 0]],
-      2: [
-        [-1, -1],
-        [1, 1],
-      ],
-      3: [
-        [-1, -1],
-        [0, 0],
-        [1, 1],
-      ],
-      4: [
-        [-1, -1],
-        [1, -1],
-        [-1, 1],
-        [1, 1],
-      ],
-      5: [
-        [-1, -1],
-        [1, -1],
-        [0, 0],
-        [-1, 1],
-        [1, 1],
-      ],
-      6: [
-        [-1, -1],
-        [1, -1],
-        [-1, 0],
-        [1, 0],
-        [-1, 1],
-        [1, 1],
-      ],
-      // Six with an extra pip in the middle.
-      7: [
-        [-1, -1],
-        [1, -1],
-        [-1, 0],
-        [0, 0],
-        [1, 0],
-        [-1, 1],
-        [1, 1],
-      ],
-    };
-    if (!pips[face]) {
+    const pips = DIE_PIPS[face];
+    if (!pips) {
       ctx.font = `${Math.round(26 * u)}px "Lilita One", sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(String(face), 0, 1.5 * u);
       return;
     }
-    for (const [px, py] of pips[face]) {
+    for (const [px, py] of pips) {
       ctx.beginPath();
       ctx.arc(px * 13 * u, py * 13 * u, (face === 1 ? 8 : 5.5) * u, 0, Math.PI * 2);
       ctx.fill();
