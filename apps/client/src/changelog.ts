@@ -48,6 +48,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     extras: [
       'The Teams setting is gone: use the Random Teams button to shuffle teams',
       'The setup player bar looks the same on big screens as on phones: rounder corners, matching line weight',
+      'Ready is bigger than Random Teams',
     ],
   },
   {

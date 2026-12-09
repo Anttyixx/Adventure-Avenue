@@ -1024,8 +1024,8 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
   blocked; in a teams game the host sees the **Random Teams** button `.sb-shuffle` in its place,
   the line kept for screen readers: built like Ready but blue, a `#6fa3ff`-`#3e7bfa` face on a
   3px `#2552b8` lip, white Lilita 15px (12px on phones), 12px radius, lighter on hover, pressed
-  2px down; `.sb-side.has-action` lets it grow to fill the room over Ready, so the side has no
-  gap. After a shuffle the players drop into their slots one by one, left to right (`dealIn`:
+  2px down; `.sb-side.has-action` gives it and Ready equal shares of the height, Ready adding its
+  padding on top so it stays the bigger button (about 3 to 2), with no gap. After a shuffle the players drop into their slots one by one, left to right (`dealIn`:
   from 28px up at half size, overshooting to 1.08, 440ms, 170ms apart), each team's frame glowing
   in its color and the join sound playing as a player lands; none with reduced motion) over the **Ready** button `.sb-go`
   (Lilita 20px, full width: the action bar's gold

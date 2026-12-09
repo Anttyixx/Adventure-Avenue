@@ -17244,6 +17244,15 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
     0 3px 0 #2552b8,
     0 4px 10px rgba(62, 123, 250, 0.25);
 }
+/* With Random Teams over it, Ready stays the bigger button: the two share the room equally,
+   then Ready adds its own padding on top (about 3 to 2 in height). */
+.sb-side.has-action .sb-status.has-action {
+  flex: 1 1 0;
+}
+.sb-side.has-action > .sb-go {
+  flex: 1 1 0;
+  min-height: 0;
+}
 .sb-shuffle:hover:not(:disabled) {
   background: linear-gradient(180deg, #86b3ff, #5590ff);
 }
