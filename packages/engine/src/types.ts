@@ -250,7 +250,7 @@ export interface GameState {
   sharedSuits?: boolean;
   /**
    * Teams games where each teammate keeps their own money, property, stock, suits and level (game
-   * setup's Team Money: Own), playing almost like a normal game: teammates still move together and
+   * setup's Team Style: Partners), playing almost like a normal game: teammates still move together and
    * never pay each other, and a district counts both teammates' properties (see rules.ts
    * `districtCounts`). Missing in shared-money teams games and older saves.
    */

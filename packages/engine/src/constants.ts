@@ -23,7 +23,7 @@ export const K = {
    */
   teamStartCash: 3000,
   /**
-   * Teams where each teammate keeps their own money (Team Money: Own): the cash a player on a team
+   * Teams where each teammate keeps their own money (Team Style: Partners): the cash a player on a team
    * of one starts with, as much as a pair has together (each teammate starts with `startCash`).
    */
   ownSoloCash: 4000,

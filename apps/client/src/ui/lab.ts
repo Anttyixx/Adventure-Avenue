@@ -117,7 +117,7 @@ const rnd = (n: number) => Math.floor(Math.random() * n);
  * Controls for UI elements that were just added or changed: they shake once and glow so they
  * are easy to find. Update this list with each change.
  */
-const RECENT = new Set(['Teams setup', 'Team cards (own money)']);
+const RECENT = new Set(['Teams setup', 'Team cards (Partners)']);
 
 /**
  * Which board the lab plays on: Town with portal links (square, the default) or Twin Lakes (hex),
@@ -717,8 +717,8 @@ export async function openLab(app: HTMLElement, section?: string) {
         hud.tick(solo ? 'Teams mode: a card per team.' : 'Back to a card per player.');
       }),
       // A team's page (tapping a teammate on a team card): turn on teams mode first.
-      // Teams where each teammate keeps their own money, shops and suits (the Team Money setting).
-      btn('Team cards (own money)', () => {
+      // Teams where each teammate keeps their own money, shops and suits (the Partners team style).
+      btn('Team cards (Partners)', () => {
         if (G.mode !== 'teams') return hud.tick('Tap "Team cards (teams mode)" first.');
         if (G.ownWallets) {
           delete G.ownWallets;
@@ -732,7 +732,9 @@ export async function openLab(app: HTMLElement, section?: string) {
           G.players.forEach((p, i) => (p.cash = solo?.[i]?.cash ?? p.cash));
         }
         refresh();
-        hud.tick(G.ownWallets ? 'Teammates keep their own money.' : 'Teammates share one wallet.');
+        hud.tick(
+          G.ownWallets ? 'Partners: teammates keep their own money.' : 'United: teammates share everything.',
+        );
       }),
       btn('Team page (teams mode)', () => {
         if (G.mode !== 'teams') return hud.tick('Tap "Team cards (teams mode)" first.');

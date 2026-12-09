@@ -563,7 +563,7 @@ function gamePage(G: GameState, openPlayer: (pid: number) => void): HTMLElement 
       fact('Rules', standard ? 'Standard' : 'Easy'),
       standard ? fact('Stocks', G.stocks === 'classic' ? 'Classic' : 'Dynamic') : null,
       fact('Die', G.weightedDie ? 'Weighted' : 'Fair'),
-      G.mode === 'teams' ? fact('Team money', G.ownWallets ? 'Own' : 'Shared') : null,
+      G.mode === 'teams' ? fact('Team style', G.ownWallets ? 'Partners' : 'United') : null,
       fact('Round', G.roundCap ? `${Math.min(G.round, G.roundCap)} of ${G.roundCap}` : String(G.round)),
       fact('Turn', turn?.name ?? '-'),
       fact('Properties owned', `${owned} of ${props}`),

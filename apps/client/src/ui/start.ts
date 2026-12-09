@@ -476,16 +476,16 @@ export function rulesPanel(st: RuleSettings, edit?: (patch: Partial<RuleSettings
     teams
       ? setting(
           'money',
-          'Team Money',
-          'Whether teammates pool what they have.',
+          'Team Style',
+          'How teammates play together.',
           st.teamMoney === 'own'
-            ? 'Each keeps their own money, shops, stock and suits. Shops in a district count for the team.'
-            : 'Teammates share money (3,000G to start), shops, stock and suits.',
+            ? 'Partners: each keeps their own money, shops, stock and suits. Shops in a district count for the team.'
+            : 'United: the team shares everything: money (3,000G to start), shops, stock and suits.',
           seg(
-            'Team Money',
+            'Team Style',
             ['shared', 'own'] as TeamMoney[],
             st.teamMoney ?? 'shared',
-            (v) => (v === 'own' ? 'Own' : 'Shared'),
+            (v) => (v === 'own' ? 'Partners' : 'United'),
             edit && ((v) => edit({ teamMoney: v })),
           ),
         )

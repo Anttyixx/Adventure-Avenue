@@ -79,7 +79,7 @@ equal on both teammates like cash (`giveShares`); `walletHead` picks one of them
 players' shares (`sharesHeld`, dividends). `validTrade` refuses trades between teammates.
 `settleDebt` asks the player whose turn it is, from all the team's assets.
 
-**Own team money** (`G.ownWallets`, the Team Money setting set to Own, `MatchOptions.teamMoney`):
+**Partners teams** (`G.ownWallets`, the Team Style setting set to Partners; United is shared money, `MatchOptions.teamMoney`):
 the older per-player path (no `sharedCash` / `sharedSuits`): each teammate has their own cash,
 property, stock and suits, `teamWorth` adds both net worths up. The one team rule on top:
 `rules.ts` `districtCounts(G, owner, pid)` counts a teammate's property in a district too, and

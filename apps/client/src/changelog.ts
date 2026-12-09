@@ -37,20 +37,20 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     id: '2026-12-09-team-money',
     date: 'Dec 9, 2026',
-    title: 'Team Money setting',
+    title: 'Team Style: United or Partners',
     features: [
       {
         tag: 'new',
-        title: 'Teams with their own money',
-        text: 'A new Teams setting, Team Money. Set it to Own and each teammate keeps their own cash, shops, stock and suits. You still move together and win together, and shops either of you owns in a district count toward dominating it.',
+        title: 'Two ways to play Teams',
+        text: 'A new Teams setting, Team Style. United is Teams as you know it: the team shares all its money, shops, stock and suits. Partners splits them: each teammate keeps their own, but you still move together and win together, and shops either of you owns in a district count toward dominating it.',
       },
       {
         tag: 'rules',
         title: "Stopping at a teammate's shop",
-        text: 'With own money, landing on a teammate’s shop is still free, and you may invest in your own shops.',
+        text: 'In Partners, landing on a teammate’s shop is still free, and you may invest in your own shops.',
       },
     ],
-    extras: ['A team of one starts with 4,000G in own-money games'],
+    extras: ['A team of one starts with 4,000G in Partners games'],
   },
   {
     id: '2026-12-09-painted-dice-refined',
