@@ -117,12 +117,7 @@ const rnd = (n: number) => Math.floor(Math.random() * n);
  * Controls for UI elements that were just added or changed: they shake once and glow so they
  * are easy to find. Update this list with each change.
  */
-const RECENT = new Set([
-  'Propose trade',
-  'Trade offer received',
-  'Teammate trade offer',
-  'Team turn prompt (first teammate)',
-]);
+const RECENT = new Set(['Propose team trade', 'Teammate trade offer', 'Team cards (Partners)']);
 
 /**
  * Which board the lab plays on: Town with portal links (square, the default) or Twin Lakes (hex),
@@ -1715,9 +1710,54 @@ export async function openLab(app: HTMLElement, section?: string) {
         result('Renovate', await renovateOnBoard(pick, cur()));
       }),
     );
+    /**
+     * Run `fn` with `a` and `b` as Partners teammates (own money, same team) holding some suits
+     * and Suit Yourself cards to trade, then put everything back.
+     */
+    const asPartners = async <T>(a: Player, b: Player, fn: () => Promise<T>): Promise<T> => {
+      const keep = {
+        mode: G.mode,
+        ownWallets: G.ownWallets,
+        sharedCash: G.sharedCash,
+        sharedSuits: G.sharedSuits,
+        teams: G.players.map((p) => p.team),
+        a: { suits: [...a.suits], wild: a.wild },
+        b: { suits: [...b.suits], wild: b.wild },
+      };
+      G.mode = 'teams';
+      G.ownWallets = true;
+      delete G.sharedCash;
+      delete G.sharedSuits;
+      a.team = b.team = 0;
+      G.players.forEach((p, i) => p !== a && p !== b && (p.team = 1 + (i % 2)));
+      a.suits = [true, true, true, false];
+      a.wild = 2;
+      b.suits = [false, false, true, true];
+      b.wild = 1;
+      try {
+        return await fn();
+      } finally {
+        G.mode = keep.mode;
+        for (const k of ['ownWallets', 'sharedCash', 'sharedSuits'] as const) {
+          if (keep[k]) G[k] = true;
+          else delete G[k];
+        }
+        G.players.forEach((p, i) => (p.team = keep.teams[i]));
+        Object.assign(a, keep.a);
+        Object.assign(b, keep.b);
+        refresh();
+      }
+    };
     row(
       s,
       btn('Propose trade', async () => result('Trade', await tradeOnBoard(pick, cur()))),
+      // A Partners team trade: the player and the next one play as teammates for the trade,
+      // with a few suits and Suit Yourself cards between them.
+      btn('Propose team trade', async () => {
+        const q = G.players[(target + 1) % G.players.length];
+        const r = await asPartners(cur(), q, () => tradeOnBoard(pick, cur(), undefined, false, true));
+        result('Team trade', r);
+      }),
       btn('Trade offer received', async () => {
         const q = G.players[(target + 1) % G.players.length];
         const give = ownedShops(G, q.id)
@@ -1736,7 +1776,7 @@ export async function openLab(app: HTMLElement, section?: string) {
           ...{ from: q.id, to: cur().id, give: [], get: [], cashGive: 100, cashGet: 0 },
           ...{ suitsGive: [0], suitsGet: [2], wildGive: 1 },
         };
-        result('Answer trade', await answerTradeOnBoard(pick, offer, true));
+        result('Answer trade', await asPartners(q, cur(), () => answerTradeOnBoard(pick, offer, true)));
       }),
     );
     /** A team dice choice for the Lab: the current player picks, the next player is their teammate. */

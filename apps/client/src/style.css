@@ -1525,16 +1525,27 @@ input[type='range'] {
   height: 22px;
   margin: -3px -2px;
 }
+/* Suit Yourself cards: the card, and with more than one, how many as a plain number over the
+   card's bottom-right corner (outlined in navy so it reads on any card color). */
 .wild {
+  position: relative;
   display: inline-flex;
   align-items: center;
   margin-right: 3px;
 }
 .wild-n {
-  font-family: var(--head);
-  font-size: 10px;
-  color: #c9a7ff;
-  margin-left: 1px;
+  position: absolute;
+  right: 2px;
+  bottom: -3px;
+  font: 400 10px/1 var(--head);
+  color: #fff;
+  text-shadow:
+    0 0 2px #10172e,
+    1px 1px 0 #10172e,
+    -1px -1px 0 #10172e,
+    1px -1px 0 #10172e,
+    -1px 1px 0 #10172e;
+  pointer-events: none;
 }
 /* Partners (teams keeping their own money): a row per teammate, like a normal card's top row:
    level, name and cash on the left, suits on the right. The acting teammate's row is full
@@ -10433,9 +10444,6 @@ button.char-btn:focus-visible .char-btn-tag {
   border-left-color: var(--accent);
   background: rgba(255, 209, 102, 0.16);
 }
-.tx-chip.card {
-  padding-left: 4px;
-}
 button.tx-chip {
   cursor: pointer;
   transition:
@@ -10452,11 +10460,6 @@ button.tx-chip:hover {
   height: 21px;
   object-fit: contain;
 }
-.tx-icon {
-  flex: none;
-  width: 20px;
-  height: 20px;
-}
 .tx-chip-name {
   min-width: 0;
   overflow: hidden;
@@ -10467,53 +10470,77 @@ button.tx-chip:hover {
   font: 400 13px var(--head);
   color: var(--accent);
 }
-/* Teammates: a suit is a round button, faint until it is in the trade, then selected (gold tint
-   and inset ring); Suit Yourself cards are the card icon and a shared stepper. */
-.tx-suit {
-  flex: none;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
-  opacity: 0.5;
-  cursor: pointer;
-  transition:
-    opacity 0.15s,
-    box-shadow 0.15s,
-    background 0.15s;
-}
-.tx-suit:hover {
-  opacity: 0.85;
-}
-.tx-suit:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-.tx-suit img {
-  width: 22px;
-  height: 22px;
-}
-.tx-suit.on {
-  opacity: 1;
-  background: rgba(255, 209, 102, 0.16);
-  box-shadow: inset 0 0 0 2px var(--accent);
-}
-.tx-wild {
-  flex: none;
-  display: inline-flex;
+/* Team trades: the four suits under the name, bare like on the player cards (Suit Yourself cards
+   first). In the trade: lifted with a white glow; the other teammate already has it: grey; not
+   held: the empty outline. The card's number (how many are in the trade) sits on its corner. */
+.tx-suits {
+  display: flex;
   align-items: center;
   gap: 4px;
+  min-width: 0;
+}
+.tx-suits.tight {
+  gap: 2px;
+}
+.tx-s {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: none;
+  transition: transform 0.15s;
+}
+.tx-s img {
+  width: 26px;
+  height: 26px;
+  transition: filter 0.15s;
+}
+button.tx-s {
+  cursor: pointer;
+}
+button.tx-s:hover img {
+  filter: brightness(1.15);
+}
+button.tx-s:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-radius: 8px;
+}
+.tx-s.on {
+  transform: translateY(-3px);
+}
+.tx-s.on img,
+button.tx-s.on:hover img {
+  filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px rgba(255, 255, 255, 0.8));
+}
+.tx-s.blocked img {
+  filter: grayscale(1) brightness(1.5);
+  opacity: 0.6;
+}
+.tx-s.wild {
+  margin-right: 6px;
+}
+.tx-n {
+  position: absolute;
+  right: 6px;
+  bottom: 1px;
+  font: 400 12px/1 var(--head);
+  color: #fff;
+  text-shadow:
+    0 0 2px #10172e,
+    1px 1px 0 #10172e,
+    -1px -1px 0 #10172e,
+    1px -1px 0 #10172e,
+    -1px 1px 0 #10172e;
+  pointer-events: none;
 }
 /* The shared stepper in a trade: a narrower value (cash rarely tops five digits). */
 .trade-bar .stp-value {
   min-width: 52px;
-}
-.tx-wild .stp-value {
-  min-width: 22px;
 }
 /* The arrows between the two sides: a 24px line icon in --muted. */
 .tx-swap {
@@ -10631,17 +10658,17 @@ button.tx-chip:hover {
     width: 18px;
     height: 16px;
   }
-  .tx-icon {
-    width: 16px;
-    height: 16px;
-  }
-  .tx-suit {
+  .tx-s {
     width: 24px;
-    height: 24px;
+    height: 26px;
   }
-  .tx-suit img {
-    width: 18px;
-    height: 18px;
+  .tx-s img {
+    width: 22px;
+    height: 22px;
+  }
+  .tx-n {
+    right: 5px;
+    font-size: 11px;
   }
   /* The shared stepper, compact like the rest of the bar on phones. */
   .trade-bar .stp-btn {
@@ -10652,9 +10679,6 @@ button.tx-chip:hover {
   .trade-bar .stp-value {
     min-width: 40px;
     font-size: 13px;
-  }
-  .tx-wild .stp-value {
-    min-width: 16px;
   }
   .tx-swap svg {
     width: 16px;

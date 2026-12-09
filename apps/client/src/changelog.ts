@@ -35,6 +35,19 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-09-team-trade-suits',
+    date: 'Dec 9, 2026',
+    title: 'Team trade suits',
+    features: [
+      {
+        tag: 'better',
+        title: 'Tap suits to trade them',
+        text: 'Team trades show all four suits under each name. Tap one to add it; suits your teammate already has are greyed out. Tap the Suit Yourself card to add one more each time.',
+      },
+    ],
+    extras: ['Suit Yourself counts now sit on the card’s corner'],
+  },
+  {
     id: '2026-12-09-trade-bar',
     date: 'Dec 9, 2026',
     title: 'New trade bar',

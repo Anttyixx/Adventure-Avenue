@@ -1492,7 +1492,7 @@ export class Hud {
               'span',
               { class: 'wild', title: `${q.wild} Suit Yourself card${q.wild > 1 ? 's' : ''}` },
               h('img', { src: wildIconURL(), alt: 'Wild' }),
-              q.wild > 1 ? h('span', { class: 'wild-n' }, `x${q.wild}`) : null,
+              q.wild > 1 ? h('span', { class: 'wild-n' }, String(q.wild)) : null,
             )
           : null,
         ...SUITS.map((_, i) => h('img', { src: suitIconURL(i, q.suits[i]), alt: SUITS[i] })),
@@ -1575,7 +1575,7 @@ export class Hud {
                       'span',
                       { class: 'wild', title: `${p.wild} Suit Yourself card${p.wild > 1 ? 's' : ''}` },
                       h('img', { src: wildIconURL(), alt: 'Wild' }),
-                      p.wild > 1 ? h('span', { class: 'wild-n' }, `x${p.wild}`) : null,
+                      p.wild > 1 ? h('span', { class: 'wild-n' }, String(p.wild)) : null,
                     )
                   : null,
                 ...SUITS.map((_, i) => h('img', { src: suitIconURL(i, p.suits[i]), alt: SUITS[i] })),

@@ -436,42 +436,62 @@ function tradeChip(G: GameState, id: number, onRemove?: () => void): HTMLElement
   );
 }
 
-/** A suit a teammate can pass: a round button, lit gold (tint and ring) while it is in the trade. */
-function suitToggle(i: number, on: boolean, onClick: () => void): HTMLElement {
-  return h(
-    'button',
-    {
-      class: `tx-suit ${on ? 'on' : ''}`,
-      title: `${SUIT_LABELS[i]}: tap to ${on ? 'take it out' : 'add it'}`,
-      'aria-pressed': String(on),
-      onclick: onClick,
-    },
-    h('img', { src: suitIconURL(i, true), alt: SUIT_LABELS[i] }),
-  );
-}
-
-/** The suits and Suit Yourself cards one side of an offer passes, as chips like the properties'. */
-function cardChips(suits: number[] | undefined, wild: number | undefined): HTMLElement[] {
-  return [
-    ...(suits ?? []).map((i) =>
-      h(
-        'span',
-        { class: 'tx-chip card' },
-        h('img', { class: 'tx-icon', src: suitIconURL(i, true), alt: '' }),
-        h('span', { class: 'tx-chip-name' }, SUIT_LABELS[i]),
-      ),
-    ),
-    ...(wild
-      ? [
-          h(
-            'span',
-            { class: 'tx-chip card' },
-            h('img', { class: 'tx-icon', src: wildIconURL(), alt: '' }),
-            h('span', { class: 'tx-chip-name' }, wild > 1 ? `Suit Yourself ×${wild}` : 'Suit Yourself'),
-          ),
-        ]
-      : []),
-  ];
+/**
+ * Team trades: a player's four suits under their name, drawn bare like on the player cards, with
+ * their Suit Yourself cards first when they have any. A suit in the trade (and the card, once any
+ * are) lifts with a white glow; a suit the other teammate already holds is grey and can't be
+ * picked; a suit the player lacks is the empty outline. The card shows how many are in the trade
+ * as a number on its corner (none: no number). With `edit`, tapping a suit adds or removes it,
+ * and each tap on the card adds one more, back to none once all of them are in.
+ */
+function suitRow(
+  who: Player,
+  other: Player,
+  picked: Iterable<number>,
+  wild: number,
+  edit?: { toggle(i: number): void; tapWild(): void },
+): HTMLElement {
+  const inTrade = new Set(picked);
+  const suits = [0, 1, 2, 3].map((i) => {
+    const held = who.suits[i];
+    const blocked = held && other.suits[i] && !inTrade.has(i);
+    const on = inTrade.has(i);
+    const state = !held ? 'none' : blocked ? 'blocked' : on ? 'on' : '';
+    const why = !held
+      ? `${who.name} has no ${SUIT_LABELS[i].toLowerCase()}`
+      : blocked
+        ? `${other.name} already has a ${SUIT_LABELS[i].toLowerCase()}`
+        : edit
+          ? `${SUIT_LABELS[i]}: tap to ${on ? 'take it out' : 'add it'}`
+          : SUIT_LABELS[i];
+    const live = !!edit && held && !blocked;
+    return h(
+      live ? 'button' : 'span',
+      {
+        class: `tx-s ${state}`,
+        title: why,
+        'aria-pressed': live ? String(on) : null,
+        onclick: live ? () => edit!.toggle(i) : null,
+      },
+      h('img', { src: suitIconURL(i, held), alt: SUIT_LABELS[i] }),
+    );
+  });
+  const card = who.wild
+    ? h(
+        edit ? 'button' : 'span',
+        {
+          class: `tx-s wild ${wild ? 'on' : ''}`,
+          title: edit
+            ? `Suit Yourself cards: ${wild} of ${who.wild} in the trade. Tap to add one more.`
+            : `${wild} Suit Yourself card${wild === 1 ? '' : 's'} in the trade`,
+          'aria-label': `Suit Yourself cards in the trade: ${wild} of ${who.wild}`,
+          onclick: edit ? () => edit.tapWild() : null,
+        },
+        h('img', { src: wildIconURL(), alt: '' }),
+        wild ? h('span', { class: 'tx-n' }, String(wild)) : null,
+      )
+    : null;
+  return h('div', { class: `tx-suits ${card ? 'tight' : ''}` }, card, ...suits);
 }
 
 /** What a side of a trade is worth: its cash and the values of its properties. */
@@ -480,15 +500,15 @@ const sideWorth = (G: GameState, ids: Iterable<number>, cash: number) =>
 
 /**
  * One side of a trade, an inset card with the player's color down its left edge: their face,
- * "You give" and what the side is worth; then a line with cash (and, between teammates, suits and
- * Suit Yourself cards); then the properties as chips (or a dashed hint while there are none).
+ * "You give" and what the side is worth; between teammates their suit row (`suitRow`); then cash;
+ * then the properties as chips (or a dashed hint while there are none).
  */
 function tradeSide(
   who: Player,
   label: string,
   parts: {
     cash: HTMLElement | null;
-    cards: HTMLElement[];
+    suits?: HTMLElement | null;
     props: HTMLElement[];
     empty: string;
     worth: number;
@@ -504,7 +524,8 @@ function tradeSide(
       h('span', { class: 'tx-who' }, label),
       h('span', { class: 'tx-worth', title: 'Cash and property values on this side' }, fmt(parts.worth)),
     ),
-    parts.cash || parts.cards.length ? h('div', { class: 'tx-line' }, parts.cash, ...parts.cards) : null,
+    parts.suits ?? null,
+    parts.cash ? h('div', { class: 'tx-line' }, parts.cash) : null,
     h(
       'div',
       { class: 'tx-props' },
@@ -517,6 +538,7 @@ function tradeSide(
 function offerSide(
   G: GameState,
   who: Player,
+  other: Player,
   label: string,
   ids: number[],
   cash: number,
@@ -525,7 +547,8 @@ function offerSide(
 ): HTMLElement {
   return tradeSide(who, label, {
     cash: cash ? h('span', { class: 'tx-chip cash' }, h('span', { class: 'tx-chip-val' }, fmt(cash))) : null,
-    cards: cardChips(suits, wild),
+    // Teammates: the suit row, with what is in the trade lit.
+    suits: allies(G, who, other) ? suitRow(who, other, suits ?? [], wild ?? 0) : null,
     props: ids.map((id) => tradeChip(G, id)),
     empty: 'Nothing',
     worth: sideWorth(G, ids, cash),
@@ -549,7 +572,7 @@ function tradeEnd(title: string, btns: HTMLElement): HTMLElement {
  * Build a trade in the action bar: pick the partner, then the board pulls back to show every
  * square, with everything but the two players' properties dimmed. Tapping a property adds it
  * (or takes it out); the bar shows the two sides with an arrow mark between them (you on the
- * left): each with its cash, (teammates) suits and Suit Yourself cards, and properties. `fixed`
+ * left): each with (teammates) its suit row, its cash and its properties. `fixed`
  * locks the partner (counter-offers, prefilled with `start`). `team` is Partners' Team trade:
  * the partner is the player's teammate.
  */
@@ -610,8 +633,8 @@ export async function tradeOnBoard(
     if (theirs) theirs.textContent = fmt(sideWorth(G, get, cashGet));
   };
   /**
-   * Partners: a side's suits that can change hands (each suit `who` holds and the other lacks,
-   * lit when it is in the trade) and a stepper for Suit Yourself cards (up to what `who` holds).
+   * Partners: a side's suit row (`suitRow`): tapping a suit adds or removes it, and each tap on
+   * the Suit Yourself card adds one more, back to none once all of them are in.
    */
   const cardPicker = (
     who: Player,
@@ -619,40 +642,20 @@ export async function tradeOnBoard(
     set: Set<number>,
     wild: number,
     setWild: (n: number) => void,
-  ): HTMLElement[] => {
-    if (!mates) return [];
-    const suits = [0, 1, 2, 3].filter((i) => who.suits[i] && !other.suits[i]);
-    return [
-      ...suits.map((i) =>
-        suitToggle(i, set.has(i), () => {
-          if (set.has(i)) set.delete(i);
-          else set.add(i);
-          draw();
-        }),
-      ),
-      ...(who.wild
-        ? [
-            h(
-              'span',
-              {
-                class: 'tx-wild',
-                title: `Suit Yourself cards (${who === p ? 'you have' : `${who.name} has`} ${who.wild})`,
-              },
-              h('img', { class: 'tx-icon', src: wildIconURL(), alt: 'Suit Yourself' }),
-              stepper({
-                value: wild,
-                min: 0,
-                max: who.wild,
-                step: 1,
-                label: 'Suit Yourself cards',
-                format: (v) => String(v),
-                onChange: (v) => (setWild(v), refresh()),
-              }).el,
-            ),
-          ]
-        : []),
-    ];
-  };
+  ): HTMLElement | null =>
+    mates
+      ? suitRow(who, other, set, wild, {
+          toggle: (i) => {
+            if (set.has(i)) set.delete(i);
+            else set.add(i);
+            draw();
+          },
+          tapWild: () => {
+            setWild(wild >= who.wild ? 0 : wild + 1);
+            draw();
+          },
+        })
+      : null;
   const lightBoard = () => {
     const labels = new Map<number, string>();
     for (const id of give) labels.set(id, mates ? 'Send' : 'Give');
@@ -676,7 +679,7 @@ export async function tradeOnBoard(
     set: Set<number>,
     cash: number,
     setCash: (v: number) => void,
-    cards: HTMLElement[],
+    suits: HTMLElement | null,
   ) => {
     const has = ownedSquares(G, who.id).some(isProperty);
     return tradeSide(who, label, {
@@ -688,7 +691,7 @@ export async function tradeOnBoard(
         label: who === p ? 'cash you give' : `cash ${who.name} gives`,
         onChange: (v) => (setCash(v), refresh()),
       }).el,
-      cards,
+      suits,
       props: [...set].map((id) => tradeChip(G, id, () => toggle(id))),
       empty: has ? `Tap ${who === p ? 'your' : `${who.name}'s`} shops on the board` : 'No properties',
       worth: sideWorth(G, set, cash),
@@ -769,9 +772,9 @@ export function watchTradeOnBoard(ctx: PickCtx, o: TradeOffer): () => void {
     h(
       'div',
       { class: 'tx-sides' },
-      offerSide(G, a, `${a.name} gives`, o.give, o.cashGive, o.suitsGive, o.wildGive),
+      offerSide(G, a, b, `${a.name} gives`, o.give, o.cashGive, o.suitsGive, o.wildGive),
       swapMark(),
-      offerSide(G, b, `${b.name} gives`, o.get, o.cashGet, o.suitsGet, o.wildGet),
+      offerSide(G, b, a, `${b.name} gives`, o.get, o.cashGet, o.suitsGet, o.wildGet),
     ),
     tradeEnd(team ? 'Team trade' : 'Trade', h('div', { class: 'tb-waiting' }, `${b.name} is deciding…`)),
   );
@@ -813,9 +816,9 @@ export async function answerTradeOnBoard(
     h(
       'div',
       { class: 'tx-sides' },
-      offerSide(G, a, 'You get', o.give, o.cashGive, o.suitsGive, o.wildGive),
+      offerSide(G, a, b, 'You get', o.give, o.cashGive, o.suitsGive, o.wildGive),
       swapMark(),
-      offerSide(G, b, 'You give', o.get, o.cashGet, o.suitsGet, o.wildGet),
+      offerSide(G, b, a, 'You give', o.get, o.cashGet, o.suitsGet, o.wildGet),
     ),
     tradeEnd(
       `${a.name}'s offer`,

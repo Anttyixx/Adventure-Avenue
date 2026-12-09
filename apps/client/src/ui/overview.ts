@@ -164,7 +164,7 @@ export function playerOverview(G: GameState, p: Player, hooks: OverviewHooks): H
                   'span',
                   { class: 'wild', title: `${p.wild} Suit Yourself card${p.wild > 1 ? 's' : ''}` },
                   h('img', { src: wildIconURL(), alt: 'Wild' }),
-                  p.wild > 1 ? h('span', { class: 'wild-n' }, `x${p.wild}`) : null,
+                  p.wild > 1 ? h('span', { class: 'wild-n' }, String(p.wild)) : null,
                 )
               : null,
             ...SUITS.map((_, i) => h('img', { src: suitIconURL(i, p.suits[i]), alt: SUITS[i] })),

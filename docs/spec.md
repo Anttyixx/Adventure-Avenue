@@ -947,16 +947,19 @@ and what the side is worth (cash plus property values), a cash stepper (−/+ in
 repeat), then the chosen properties as chips (picture, short name, value; tap one to take it out)
 or a dashed "Tap your shops on the board" hint. At the right end a small heading ("Trade", "Team
 trade", "Counter-offer", "Kai's offer") sits over the buttons; on bigger screens Accept, Counter
-and Decline stack in one column. Offers show cash, properties, suits and cards as chips.
+and Decline stack in one column. Offers show cash and properties as chips; team offers show the suit row (read-only).
 
 **Team trade (Partners only).** In Teams with Team Style: Partners (`G.ownWallets`), a player may
 also trade with their own teammate, during the team's get-ready step before the roll. It is its own
 button, **Team trade**, next to Trade (which lists only rivals), so it is easy to spot; it goes
 straight to the teammate. The sides read "You send" / "Kai sends" and the main button is Send.
 Besides properties and cash, a team trade can send or ask for **suits** and **Suit Yourself
-cards**: on each side's cash line, that player's suits are round buttons (only suits they hold and
-the other lacks; a lit one is in the deal) and a stepper sets how many Suit Yourself cards change
-hands.
+cards**: under each side's name all four suits are shown, bare like on the player cards. A suit
+the player doesn't hold is an empty outline; one the other teammate already has is grey and can't
+be picked; tapping any other suit puts it in the deal (it lifts with a white glow). If the player
+has Suit Yourself cards, the card sits left of the suits (which close up a little): the first tap
+adds one card, each tap after that one more, and a tap once all are in takes them all back out. A
+white number on the card's bottom-right corner shows how many are in the deal (none: no number).
 Suits and cards can't be traded with rivals, or between United teammates (they share everything).
 `canTradeWith` in `rules.ts` decides who can trade; the pre-roll decision's `canTrade` counts only rivals and `canTeamTrade` the teammate. A CPU teammate accepts unless the trade would
 leave it with less than `K.cpu.mateKeep` (200G) cash, and never counters a teammate.
