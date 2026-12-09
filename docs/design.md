@@ -861,8 +861,8 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
   `--tc` over a 22% tint, bold 11px white text. On team cards in game setup it is the team's name
   ("Red team"; for the host a button, 2px border, brightens on hover, presses in, that recolors
   the team). On player cards it is the first item of the tags row and says "with Milo" or "Solo".
-- **Getting ready** (teams): the turn prompt's main button reads **Ready** for the first teammate
-  and **Roll dice** for the second (`preRollPrompt` in `ui/activity.ts`). The hand-off has no
+- **Getting ready** (teams): the turn prompt's main button reads **Ready to roll** for both
+  teammates (`preRollPrompt` in `ui/activity.ts`). The hand-off has no
   banner. The team's turn banner says "Red Team's turn" with both characters (the second 40x47,
   tucked 16px under the first, hopping 0.2s later); the second teammate's part of the team turn
   gets no banner (the log's "The turn passes to ..." line shows it).
@@ -882,15 +882,18 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
   the card grid pop-up (5.9): each card has an 86px grass picture of characters on discs in player
   colors (Normal: four colors; Teams: two pairs of one color with "vs"), a Lilita 18px title and
   a 12px muted line; hover or focus lifts it 2px.
-- **Teams note** in the rules panel (`.su-r-mode`, teams games only): a "Teams" label across the
-  top row with a muted 12px line explaining the team chips (it stays on phones).
+- **Teams row** in the rules panel (`.su-r-mode`, teams games only): a "Teams" choice row
+  (**As set** / **Random**, `seg`) across the top, with a muted 12px line explaining the team
+  chips or the random deal (it stays on phones).
 - **Dice tray** (`ui/teamdice.ts`, inside the action bar as a rich prompt): the question centered
-  above `.team-tray`, two `.team-die` buttons (min 92px wide, inset box, 14px radius, 2px border in
-  the roller's `--pc` at 60%) each holding a 44px HTML die face (`dieFace`, `.die-face`: white,
-  2.5px navy border, 9px radius, pips on a 3 x 3 grid, a red 1 like the board's die), the roller's
-  name in their color and "Yours" / "Milo's" in muted 11px. The selected die is gold (accent
-  border, 12% gold fill, soft gold glow) and lifts 3px; reduced motion drops the lift. The gold
-  **Go** button sits beside the tray.
+  above `.team-tray`, two bare `.team-die` buttons (no box, border or label; 22px apart), each
+  holding the board's die as a 46px vector image (`rolledDie`, `.rolled-die`: the same shape,
+  outline, shadow and pips as `BoardView.paintDie`). Each die floats (`.team-die-float`: 5px up
+  and down over 2.6s, the two half a cycle apart); hover scales it 1.08, a press 0.94. The
+  selected die glows with a slow gold pulse (drop shadow 3px to 9px of `#ffd166`, 1.6s); reduced
+  motion stops the float and keeps a steady glow. The gold **Go** button sits beside the tray.
+  The teammate watching (`.team-tray.watch`, `watchTeamDice`) gets the same dice with no Go: they
+  can point at the dice, and the picker's selection glows.
 - **Board while choosing**: the picker's squares glow as usual (tint, pins and outline glow in
   their color, `setChoices`) but their pulsing outline and spreading rings are gold
   (`TEAM_PICK_RING`, `#ffd166`, `setChoices` `ring`); the teammate's squares keep the classic

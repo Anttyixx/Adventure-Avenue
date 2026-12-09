@@ -1339,9 +1339,11 @@ it off.
 two picture cards: **Normal** ("Everyone for themselves. 2 to 5 players.") and **Teams** ("Up to
 3 teams of 1 or 2. Share your money and a goal."); Cancel, Escape or tapping outside closes it.
 Game setup then opens in that mode, so its screen differs by mode: a teams game is titled "New
-Teams Game" (joined players see "Joined Teams Game"), its settings start with a **Teams** note on
-how teams work, its goal reads "Goal per Player" with the team goal under it, and the seat bar groups
-its slots by team. A normal game shows none of these. To change mode, go Back and press Play again.
+Teams Game" (joined players see "Joined Teams Game"), its settings start with a **Teams** row
+(**As set** / **Random**, with a note on how teams work), its goal reads "Team Goal", and the seat
+bar groups its slots by team. **Random** deals the players into the teams at random as the game
+starts (`MatchOptions.randomTeams`, seeded, so online games agree): the number of teams and their
+sizes stay as arranged in the seat bar, only who is on which team changes. A normal game shows none of these. To change mode, go Back and press Play again.
 
 A team is the players who share a **team color**: at most **2 players** on a team and at most
 **3 teams**, so a team may also be one player on their own (2 to 6 players in all: teams games
@@ -1384,10 +1386,10 @@ about the big teammate: their level, Boon or Boom, suits, tags and cash. The goa
 are the **team's** (both teammates added up; teams rank against each other). Tapping either
 character opens that teammate's page; in a stack, the active team's card is in front.
 
-**Goal.** The goal picked in setup ("Goal per Player") is each player's share: the **team goal**
-is `K.teamGoal` (1.8) times it, rounded to 100G (10,000G picked: an 18,000G team goal), and setup
-shows it under the picker. Every team has the same goal, including a team of one (a solo player
-gets no help: they must reach the whole team goal alone).
+**Goal.** The goal picked in setup ("Team Goal") is every team's goal. Teams games remember their
+own goal apart from normal games' (the first time, it starts at `K.teamGoal`, 1.8, times the
+normal goal, rounded to 1,000G). Every team has the same goal, including a team of one (a solo
+player gets no help: they must reach the whole team goal alone).
 
 **Shared money.** Teammates share one wallet: a team starts with `K.teamStartCash` (3,000G, a solo
 player too), and everything either teammate earns or pays (fees, salary, dividends, purchases,
@@ -1450,9 +1452,13 @@ chooses which die they take, and their teammate gets the other. As the teammates
 first every round, they also take turns picking (a person teamed with a CPU picks in the first
 round, the CPU in the second, and so on).
 Equal dice skip the choice ("Rosa and Milo both move 3."). The dice tray (action bar) shows the
-question ("Rosa, pick your die. Milo gets the other.") above the two dice, each ringed in its
-roller's color with their name underneath and "Yours" / "Milo's" below that; it starts on the die
-the picker rolled. Tapping (or hovering) a die lights the board: where the picker could stop
+question ("Rosa, pick your die. Milo gets the other.") above the two dice, drawn like the dice
+rolled on the board but smaller, each on its own (no box or names), floating gently; the selected
+die glows with a slow gold pulse. It starts on the die the picker rolled. When the picker is a CPU
+or a friend on another device, their teammate sees the same dice in their own action bar ("Rosa is
+picking a die. Milo, point at one to see your moves."), with the picker's current selection
+glowing (online it follows the picker's taps as they make them); they can point at either die to
+light the board for it, but only the picker chooses. Tapping (or hovering) a die lights the board: where the picker could stop
 glows as usual (pins in their color) with gold pulsing rings, where the teammate could stop glows with the classic white rings (without pins), and the
 camera frames both teammates and every square either could reach. Tapping the selected die again
 or **Go** confirms. Both dice pop out of the action bar and pop back in beside the head of
@@ -1476,6 +1482,10 @@ offers rivals' properties, and "Tax the leader" takes from the richest player on
 **CPUs** pick the split that gives the pair the best moves (each teammate's best route, as that
 teammate would score it), count a teammate's properties as free, aim stock dumps and blocking at
 the other team, and head for the bank when their team has reached the goal.
+
+**Cards that change shop values** (Hot spot, District festival, the Memory game's prizes and so
+on): the camera flies to the shops first (`value` event `look`), the value rise (or drop) plays
+on them there, then the camera comes back.
 
 **Venture cards for teams.** Cards that act on a player's money, shops, fees or suits act on the
 whole team, and in teams games the card shows team wording (`Card.teamText`, `cardText`): Party
@@ -1928,6 +1938,15 @@ bar covers the real one, holding a button per player (portrait and name, with 2p
 portraits only on phones) to flip between players; when a property is shown on the board from any
 of them, the stand-in bar holds its note and **Back to info**. Tapping another of the four buttons is not possible while one is open (see the
 pop-up lock below), but the standings on Game info open a player's page.
+**Teams:** the player pages are **team pages**, one per team (tapping either teammate's character
+on a team card opens it): both teammates' characters side by side, the team's name ("Red Team")
+with both teammates under it (CPUs with their level), the team's level, suits, place among the
+teams and net worth, and everything the team owns together; the stand-in bar has a button per
+team (both faces and the team's name), and the board greys everything but the team's properties.
+The **properties pop-up** has a chip per team (both faces, the team's name, what the team owns
+and its value; tapping it picks out both teammates' properties), and a property found from it
+says "Owned by Red Team". The **tile info** pop-up of an owned property names the owning team
+with both teammates' faces, and on a teammate's turn says "Your team's: Milo stops here free.".
 Anything the game shows in the real bar meanwhile (a status, or a choice waiting for this player)
 is there again when the pop-up closes. The pop-up opens and closes with the pop-up motion (rise
 and fade in; sink and fade out); the stand-in bar morphs out of the real bar's size with its tabs

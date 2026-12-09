@@ -3,7 +3,7 @@ import { districtStartingValues } from './property-values';
 import { BOARDS } from './boards/builtin';
 import { buildDeck } from './cards';
 import { rand, shuffle } from './rng';
-import { computeRows, netWorth, shareOffsets, teamTarget } from './rules';
+import { computeRows, netWorth, shareOffsets } from './rules';
 import type { CpuStyle, GameMode, GameState, Market, MatchOptions, Player, Square } from './types';
 
 /** Player colors: one more than the most players, so players can swap colors in game setup. */
@@ -78,7 +78,7 @@ export function newGame(opts: MatchOptions): GameState {
   // One-way links: no stepping from `to` back to `from`.
   for (const [a, b] of board.oneWay ?? []) if (nodes[a]?.nb.includes(b)) (nodes[b].noGo ??= []).push(a);
   const colors = seatColors(opts.seats.map((seat) => seat.color));
-  const teams = teamsFor(opts);
+  const teams = teamsFor(opts, seed);
   // Each CPU's play style comes from its own generator off the seed, so rolling it never changes
   // the game's other randomness.
   const styleOf = (i: number): CpuStyle => {
@@ -113,7 +113,7 @@ export function newGame(opts: MatchOptions): GameState {
     version: 1,
     rules: opts.rules,
     ...(teams ? { mode: 'teams' as const, sharedCash: true, sharedSuits: true } : {}),
-    target: teams ? teamTarget(opts.target) : opts.target,
+    target: opts.target,
     roundCap: opts.roundCap,
     round: 1,
     turn: 0,
@@ -231,12 +231,15 @@ export function nextTeamColor(teams: number[], i: number): number {
  * Teams mode: each seat's team (0, 1, 2 in order of first appearance) and team color, or undefined
  * for a normal game (not teams mode, or fewer than two teams).
  */
-function teamsFor(opts: MatchOptions): { team: number[]; colors: number[] } | undefined {
+function teamsFor(opts: MatchOptions, seed: number): { team: number[]; colors: number[] } | undefined {
   if (opts.mode !== 'teams' || opts.seats.length < 2) return undefined;
-  const colors = teamColors(
+  let colors = teamColors(
     opts.seats.map((seat) => seat.team),
     opts.seats.map((seat) => seat.color),
   );
+  // Random teams: the same teams (colors and sizes), with the players dealt into them at random,
+  // off their own generator so the game's other randomness is unchanged.
+  if (opts.randomTeams) colors = shuffle({ rng: (seed ^ 0x5bd1e995) | 0 }, colors);
   const ids = [...new Set(colors)];
   if (ids.length < 2) return undefined;
   return { team: colors.map((c) => ids.indexOf(c)), colors };

@@ -116,6 +116,12 @@ export class GuestRoom implements GameLink {
     this.send({ t: 'auctionAct', seq, act });
   }
 
+  onTeamSel: ((seq: number, sel: number) => void) | null = null;
+
+  teamSel(seq: number, sel: number) {
+    this.send({ t: 'teamSel', seq, sel });
+  }
+
   /** Ask the host for a different character (lobby only). */
   setLook(look: CharId) {
     this.send({ t: 'look', look });
@@ -174,6 +180,9 @@ export class GuestRoom implements GameLink {
         break;
       case 'auction':
         this.onAuctionLive?.(msg.seq, msg.live);
+        break;
+      case 'teamSel':
+        this.onTeamSel?.(msg.seq, msg.sel);
         break;
       case 'hash':
         this.hostHashes.set(msg.key, msg.h);

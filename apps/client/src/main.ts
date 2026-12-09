@@ -130,8 +130,7 @@ function rematchOptions(G: GameState, board?: BoardDef): MatchOptions | null {
   const teams = G.mode === 'teams';
   return {
     rules: G.rules,
-    // Teams: G.target is the team goal; the setting it came from is K.teamGoal times smaller.
-    target: teams ? Math.round(G.target / K.teamGoal / K.targetStep) * K.targetStep : G.target,
+    target: G.target,
     ...(teams ? { mode: 'teams' as const } : {}),
     roundCap: G.roundCap,
     plots: G.plots,

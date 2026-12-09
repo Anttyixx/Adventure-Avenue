@@ -14,7 +14,7 @@ import { CPU_SKILL, type CpuSkill } from '../src/cpu';
 import { K } from '../src/constants';
 import { BUILT_IN_BOARDS } from '../src/boards/builtin';
 import { playMatch, cpuSeats } from '../src/headless';
-import { netWorth, ownedSquares, stockValue } from '../src/rules';
+import { netWorth, ownedSquares, stockValue, teamTarget } from '../src/rules';
 import { CPU_LEVELS, type CpuLevel, type GameState } from '../src/types';
 
 const [mode = 'levels', ...rest] = process.argv.slice(2);
@@ -41,7 +41,7 @@ async function run(n: number, lineup: CpuLevel[], labels: string[] = lineup, tar
     const board = BUILT_IN_BOARDS[i % BUILT_IN_BOARDS.length];
     const { G } = await playMatch({
       rules: 'standard',
-      target,
+      target: teams ? teamTarget(target) : target,
       roundCap: 0,
       // Teams: seats 0 and 2 against 1 and 3 (the rotation keeps each label on one team).
       seats: cpuSeats(levels.length, levels).map((s, k) => (teams ? { ...s, team: (k + shift) % 2 } : s)),

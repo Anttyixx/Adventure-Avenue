@@ -20,7 +20,7 @@ import type {
 } from '@aa/engine';
 
 /** Protocol version: a joiner on a different version is turned away. */
-export const NET_VERSION = 69;
+export const NET_VERSION = 70;
 
 export type SeatKind = 'host' | 'local' | 'remote' | 'open' | 'cpu';
 
@@ -55,6 +55,8 @@ export interface LobbyInfo {
   stocks?: StockSystem;
   /** Normal or teams (missing from older hosts: normal). */
   mode?: GameMode;
+  /** Teams: players are dealt into the teams at random as the game starts. */
+  randomTeams?: boolean;
   /** One per player in the game; open seats are played by a CPU unless a friend joins. */
   seats: LobbySeat[];
   /** Everyone is ready: the host starts the game in a moment (unless someone changes their mind). */
@@ -114,6 +116,8 @@ export type ToHost =
   | { t: 'answer'; seq: number; ans: unknown }
   /** A bid or a pass in the live auction for decision `seq`. */
   | { t: 'auctionAct'; seq: number; act: 'bid' | 'pass' }
+  /** Teams: the die the picker has selected (not chosen yet) for decision `seq`. */
+  | { t: 'teamSel'; seq: number; sel: number }
   | { t: 'resync' }
   | { t: 'bye' };
 
@@ -125,6 +129,8 @@ export type ToGuest =
   | { t: 'ans'; a: Answer }
   /** The live auction for decision `seq` changed. */
   | { t: 'auction'; seq: number; live: AuctionLive }
+  /** Teams: the die the picker has selected for decision `seq`, so their teammate sees it. */
+  | { t: 'teamSel'; seq: number; sel: number }
   | { t: 'hash'; key: string; h: string }
   | { t: 'seat'; pid: number; online: boolean }
   /** The host turned Fast CPU speed on or off (it is the host's setting, for everyone). */

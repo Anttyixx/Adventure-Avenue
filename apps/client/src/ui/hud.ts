@@ -9,6 +9,7 @@ import {
   CARDS,
   cardText,
   PLAYER_COLORS,
+  allies,
   K,
   SUITS,
   canPromote,
@@ -1068,7 +1069,7 @@ export class Hud {
           if (this.locked || this.stacked || at < 0) return;
           if (this.glanceTouch && this.glancePid !== at) return this.showGlance(at, el!);
           this.hideGlance();
-          this.toggleInfo(this.infoPage === at ? null : at);
+          this.toggleInfo(this.infoPage === this.infoKey(at) ? null : at);
         };
         el.onkeydown = (e) => {
           if (this.locked) return;
@@ -1076,7 +1077,7 @@ export class Hud {
             e.preventDefault();
             e.stopPropagation();
             if (this.stacked) this.openStack('tap');
-            else this.toggleInfo(this.infoPage === pid() ? null : pid());
+            else this.toggleInfo(this.infoPage === this.infoKey(pid()) ? null : pid());
           }
         };
         this.cardEls.set(key, el);
@@ -1819,8 +1820,20 @@ export class Hud {
    * or close it (null). While a player's page is up, everyone else's properties are greyed out on
    * the board.
    */
+  /**
+   * The info pop-up page for player `pid`: their own page, or in Teams their team's (one page per
+   * team, known by its teammate with the lowest id, like the team's player card).
+   */
+  infoKey(pid: number): number {
+    const G = this.G;
+    const p = G?.players[pid];
+    if (!p || G.mode !== 'teams') return pid;
+    return G.players.find((q) => allies(G, q, p))?.id ?? pid;
+  }
+
   toggleInfo(page: InfoPage | null) {
     if (!this.G) return;
+    if (typeof page === 'number') page = this.infoKey(page);
     if (page === 'stocks' && this.G.rules !== 'standard') page = 'game';
     const was = this.infoPage;
     this.infoPage = page;
@@ -3314,8 +3327,14 @@ export class Hud {
     const owner = sq.owner >= 0 ? G.players[sq.owner] : null;
     const dColor = sq.d >= 0 ? (G.districts[sq.d]?.color ?? '#ccc') : '#8a94a8';
     const property = sq.t === 'shop' || sq.t === 'plot';
-    /** The tooltip speaks to the player whose turn it is: their own building reads differently. */
-    const activeOwns = owner != null && G.players[G.order[G.turn]]?.id === owner.id;
+    /**
+     * The tooltip speaks to the player whose turn it is: their own building (their team's, in
+     * Teams) reads differently.
+     */
+    const active = G.players[G.order[G.turn]];
+    const activeOwns = owner != null && !!active && allies(G, active, owner);
+    /** Teams: the owner's team (both teammates), named by its color. */
+    const ownerTeam = owner && G.mode === 'teams' ? G.players.filter((q) => allies(G, q, owner)) : [];
     /** A detail line: muted label on the left, the amount on the right. */
     const row = (label: string, value: string) =>
       h('div', { class: 'tt-line' }, h('span', null, label), h('b', null, value));
@@ -3350,6 +3369,9 @@ export class Hud {
       }
       if (G.rules === 'standard' && sq.d >= 0)
         lines.push(row('Stock', `${fmt(stockPrice(G, sq.d))} a share`));
+      // Teams: a teammate stops here free (it is the team's).
+      if (owner && activeOwns && ownerTeam.length > 1 && active.id !== owner.id)
+        extra.push(h('p', { class: 'tt-info' }, `Your team's: ${active.name} stops here free.`));
       // Explain the effect for the active player, matching the fee or payout headline.
       if (sq.b && BUILDING_INFO[sq.b])
         extra.push(
@@ -3397,7 +3419,14 @@ export class Hud {
                   class: `tt-owner ${owner ? '' : 'free'}`,
                   style: owner ? `--pc:${PLAYER_COLORS[owner.color]}` : '',
                 },
-                owner ? [h('img', { src: portraitURL(owner.ch), alt: '' }), owner.name] : 'For sale',
+                owner
+                  ? ownerTeam.length > 1
+                    ? [
+                        ...ownerTeam.map((q) => h('img', { src: portraitURL(q.ch), alt: '', title: q.name })),
+                        teamColorName(owner.color),
+                      ]
+                    : [h('img', { src: portraitURL(owner.ch), alt: '' }), owner.name]
+                  : 'For sale',
               )
             : null,
         ),

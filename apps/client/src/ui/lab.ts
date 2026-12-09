@@ -67,7 +67,7 @@ import { buildPrompt, districtStockModal, stockModal } from './modals';
 import { guideModal } from './guide';
 import { showResults } from './results';
 import { investOnBoard } from './invest';
-import { chooseTeamDie } from './teamdice';
+import { chooseTeamDie, watchTeamDice } from './teamdice';
 import { editSeat } from './seatedit';
 import { AuctionView, LiveAuction } from './auction';
 import { confettiRain } from './confetti';
@@ -117,10 +117,12 @@ const rnd = (n: number) => Math.floor(Math.random() * n);
  * are easy to find. Update this list with each change.
  */
 const RECENT = new Set([
-  'Team turn prompt (first teammate)',
-  'Team turn prompt (second teammate)',
-  'Log: venture card pop-up (Teams)',
-  'Log: long turn (full size)',
+  'Team dice tray',
+  'Team dice tray (teammate watching)',
+  'Hot spot card (camera to the shop)',
+  'Team cards (teams mode)',
+  'Team page (teams mode)',
+  'Teams setup',
 ]);
 
 /**
@@ -718,6 +720,11 @@ export async function openLab(app: HTMLElement, section?: string) {
         }
         refresh();
         hud.tick(solo ? 'Teams mode: a card per team.' : 'Back to a card per player.');
+      }),
+      // A team's page (tapping a teammate on a team card): turn on teams mode first.
+      btn('Team page (teams mode)', () => {
+        if (G.mode !== 'teams') return hud.tick('Tap "Team cards (teams mode)" first.');
+        hud.toggleInfo(cur().id);
       }),
       btn("Teammate's turn (team cards)", () => {
         const p = G.players[hud.activePid];
@@ -1566,6 +1573,17 @@ export async function openLab(app: HTMLElement, section?: string) {
         const sq = ownedShops(G, cur().id)[0] ?? G.nodes.find((n) => n.t === 'shop')!;
         board.valueFx(sq.id, -25);
       }),
+      // Hot spot and other value cards: the camera flies to the shop, the rise plays there.
+      btn('Hot spot card (camera to the shop)', async () => {
+        const shops = G.nodes.filter((n) => n.t === 'shop');
+        const sq = shops[rnd(shops.length)];
+        board.lookAt = board.frameSquares([sq.id]);
+        await new Promise((r) => setTimeout(r, T.stockZoom));
+        board.ring(sq.id, '#ffd166', true);
+        board.valueFx(sq.id, Math.round(sq.value * 0.4));
+        await new Promise((r) => setTimeout(r, T.value));
+        board.lookAt = null;
+      }),
     );
     row(
       s,
@@ -1682,6 +1700,26 @@ export async function openLab(app: HTMLElement, section?: string) {
         result('Answer trade', await answerTradeOnBoard(pick, offer, true));
       }),
     );
+    /** A team dice choice for the Lab: the current player picks, the next player is their teammate. */
+    const teamDiceReq = () => {
+      const p = cur();
+      const mate = G.players[(target + 1) % G.players.length];
+      const a = 1 + rnd(K.dieSides);
+      const b = 1 + ((a + rnd(K.dieSides - 1)) % K.dieSides);
+      const probe = new Game(G, { decide: async () => null as never, emit: () => {} });
+      const dice = [
+        { pid: p.id, value: a },
+        { pid: mate.id, value: b },
+      ];
+      const reach = [0, 1].map((i) => ({
+        pick: i,
+        moves: [p, mate].map((q) => {
+          const die = dice[q === p ? i : 1 - i].value;
+          return { pid: q.id, die, steps: die, dests: probe.destinations(q, die) };
+        }),
+      }));
+      return { kind: 'teamDice' as const, pid: p.id, dice, mate: mate.id, reach };
+    };
     row(
       s,
       btn('Auction a property', async () => {
@@ -1740,26 +1778,18 @@ export async function openLab(app: HTMLElement, section?: string) {
       ),
       // Teams mode: the picker chooses a die; the board lights where each teammate could go.
       btn('Team dice tray', async () => {
-        const p = cur();
-        const mate = G.players[(target + 1) % G.players.length];
-        const a = 1 + rnd(K.dieSides);
-        const b = 1 + ((a + rnd(K.dieSides - 1)) % K.dieSides);
-        const probe = new Game(G, { decide: async () => null as never, emit: () => {} });
-        const dice = [
-          { pid: p.id, value: a },
-          { pid: mate.id, value: b },
-        ];
-        const reach = [0, 1].map((i) => ({
-          pick: i,
-          moves: [p, mate].map((q) => {
-            const die = dice[q === p ? i : 1 - i].value;
-            return { pid: q.id, die, steps: die, dests: probe.destinations(q, die) };
-          }),
-        }));
-        result(
-          'Team dice',
-          await chooseTeamDie(hud, board, G, { kind: 'teamDice', pid: p.id, dice, mate: mate.id, reach }),
-        );
+        result('Team dice', await chooseTeamDie(hud, board, G, teamDiceReq()));
+      }),
+      // The teammate's view while a CPU (or a friend online) picks: it flips its pick, then picks.
+      btn('Team dice tray (teammate watching)', async () => {
+        const w = watchTeamDice(hud, board, G, teamDiceReq());
+        for (const sel of [1, 0, 1]) {
+          await new Promise((r) => setTimeout(r, 1300));
+          w.setSel(sel);
+        }
+        await new Promise((r) => setTimeout(r, 1300));
+        await w.done();
+        hud.tick('The picker took their die.');
       }),
       btn('Motel stop', async () => {
         const q = G.players[(target + 1) % G.players.length];

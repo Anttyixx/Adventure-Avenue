@@ -35,6 +35,29 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-09-teams-plus',
+    date: 'Dec 9, 2026',
+    title: 'Teams: team pages and random teams',
+    features: [
+      {
+        tag: 'new',
+        title: 'Random teams',
+        text: 'A new Teams setting deals the players into teams at random as the game starts. The goal setting now sets the team goal directly.',
+      },
+      {
+        tag: 'better',
+        title: 'Team pages',
+        text: "Tapping a teammate on a team card opens the team's page: both teammates, what the team owns, and its place. The properties pop-up and tile info show teams too.",
+      },
+      {
+        tag: 'better',
+        title: 'Real dice to pick from',
+        text: 'The dice to pick from look like the rolled dice, float in the action bar and glow when selected. When a bot or a friend online picks, their teammate sees the dice and the pick too.',
+      },
+    ],
+    extras: ['Hot spot and other value cards show the change on the shop'],
+  },
+  {
     id: '2026-12-09-team-suits',
     date: 'Dec 9, 2026',
     title: 'Teams: shared suits and turns',

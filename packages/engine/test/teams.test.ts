@@ -11,7 +11,6 @@ import {
   owns,
   salary,
   sharesHeld,
-  teamTarget,
   teammate,
 } from '../src/rules';
 import { Game } from '../src/engine';
@@ -29,7 +28,7 @@ describe('teams mode', () => {
     const { G } = makeGame('standard', () => undefined, 3, teams);
     expect(G.mode).toBe('teams');
     expect(G.players.map((p) => p.team)).toEqual([0, 1, 0, 1]);
-    expect(G.target).toBe(teamTarget(5000));
+    expect(G.target).toBe(5000);
     // Both of one team, then both of the other.
     const t = G.order.map((id) => G.players[id].team);
     expect(t[0]).toBe(t[1]);
@@ -53,7 +52,30 @@ describe('teams mode', () => {
       if (t[i] !== t[i - 1]) expect(t.slice(i).includes(t[i - 1])).toBe(false);
     // A solo player has no teammate and needs the same goal.
     expect(teammate(G, G.players[4])).toBeUndefined();
-    expect(G.target).toBe(teamTarget(5000));
+    expect(G.target).toBe(5000);
+  });
+
+  it('random teams deal the players into teams of the same sizes, the same way for a seed', () => {
+    const seats = cpuSeats(4).map((q, i) => ({ ...q, team: i < 2 ? 0 : 1 }));
+    const deal = (seed: number) =>
+      newGame({
+        rules: 'standard',
+        target: 5000,
+        roundCap: 0,
+        seats,
+        mode: 'teams',
+        randomTeams: true,
+        seed,
+      }).players.map((p) => p.team);
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 12; seed++) {
+      const t = deal(seed);
+      expect(t).toEqual(deal(seed));
+      expect(t.filter((x) => x === 0)).toHaveLength(2);
+      seen.add(t.join());
+    }
+    // Not always the teams as set.
+    expect(seen.size).toBeGreaterThan(1);
   });
 
   it('teams mode seats six: three full teams', () => {

@@ -39,7 +39,7 @@ import { guideModal } from './ui/guide';
 import { showResults } from './ui/results';
 import { investOnBoard } from './ui/invest';
 import { liveTurnKey } from './ui/log';
-import { chooseTeamDie, TEAM_PICK_RING } from './ui/teamdice';
+import { chooseTeamDie, TEAM_PICK_RING, watchTeamDice } from './ui/teamdice';
 import { AuctionView, LiveAuction, type AuctionReq } from './ui/auction';
 import { confettiRain, fireworks } from './ui/confetti';
 import {
@@ -113,6 +113,12 @@ const SPEND_REASONS = new Set([
 export function moneyKind(e: { from: number; reason: string }): MoneyKind {
   if (e.from < 0) return 'get';
   return SPEND_REASONS.has(e.reason) ? 'spend' : 'lose';
+}
+
+/** Teams: the dice tray the teammate on this device watches while someone else picks. */
+interface DiceWatch {
+  setSel(i: number): void;
+  done(): Promise<void>;
 }
 
 export class HotSeat implements GameIO {
@@ -644,9 +650,10 @@ export class HotSeat implements GameIO {
     const p = this.G.players[req.pid];
     if (p.cpu || this.autoPlays(p.id)) {
       this.spectate(req as DecisionRequest);
+      const watch = this.watchDice(seq, req as DecisionRequest);
       const ans = cpuDecide(this.G, req);
       this.waitOn(req as DecisionRequest);
-      await this.showCpu(req as DecisionRequest, ans);
+      await this.showCpu(req as DecisionRequest, ans, watch);
       if (this.dead) return never();
       return ans;
     }
@@ -693,14 +700,16 @@ export class HotSeat implements GameIO {
       if (who === 'local' && !this.autoPlays(req.pid)) {
         ans = await this.oneAtATime(() => this.askHuman(req));
       } else if (who === 'cpu' || who === 'local') {
+        const watch = this.watchDice(seq, req);
         ans = cpuDecide(G, req);
         this.waitOn(req);
-        await this.showCpu(req, ans);
+        await this.showCpu(req, ans, watch);
       } else {
+        const watch = this.watchDice(seq, req);
         this.waitOn(req);
         ans = await link.request(seq, req);
         if (this.dead) return never();
-        if (req.kind !== 'preRoll') await this.showCpu(req, ans);
+        if (req.kind !== 'preRoll') await this.showCpu(req, ans, watch);
       }
       if (this.dead) return never();
       link.publish({ seq, ans, rng: G.rng });
@@ -716,13 +725,13 @@ export class HotSeat implements GameIO {
       } else mine = await this.oneAtATime(() => this.askHuman(req));
       if (this.dead) return never();
       link.submit(seq, mine);
-    } else if (who !== 'local') {
-      this.waitOn(req);
     }
+    const watch = who !== 'local' ? this.watchDice(seq, req) : null;
+    if (who !== 'local') this.waitOn(req);
     const a = await link.answer(seq);
     if (this.dead) return never();
     G.rng = a.rng;
-    if (who !== 'local' && (p.cpu || req.kind !== 'preRoll')) await this.showCpu(req, a.ans);
+    if (who !== 'local' && (p.cpu || req.kind !== 'preRoll')) await this.showCpu(req, a.ans, watch);
     if (this.dead) return never();
     return a.ans;
   }
@@ -820,6 +829,27 @@ export class HotSeat implements GameIO {
   }
 
   /** Say on the status line (and in the log) what the game is waiting on this player to do. */
+  /**
+   * Teams: while a CPU or a friend elsewhere picks the team's die, their teammate on this device
+   * sees the same dice in the action bar (with the picker's selection) and can point at them.
+   * Null when nobody here is watching.
+   */
+  private watchDice(seq: number, req: DecisionRequest): DiceWatch | null {
+    if (req.kind !== 'teamDice') return null;
+    const link = this.link;
+    const here = link ? link.who(req.mate) === 'local' : !this.G.players[req.mate].cpu;
+    if (!here || this.autoPlays(req.mate)) return null;
+    const w = watchTeamDice(this.hud, this.board, this.G, req);
+    if (link) link.onTeamSel = (s, i) => s === seq && w.setSel(i);
+    return {
+      setSel: (i) => w.setSel(i),
+      done: async () => {
+        if (link) link.onTeamSel = null;
+        await w.done();
+      },
+    };
+  }
+
   private waitOn(req: DecisionRequest) {
     // Before the roll, arrows on the board show which ways the player can go.
     if (req.kind === 'preRoll') {
@@ -926,7 +956,7 @@ export class HotSeat implements GameIO {
   private tradeWatch: (() => void) | null = null;
 
   /** Give CPU choices a beat so players can follow along. */
-  private async showCpu(req: DecisionRequest, ans: unknown) {
+  private async showCpu(req: DecisionRequest, ans: unknown, watch?: DiceWatch | null) {
     const p = this.G.players[req.pid];
     switch (req.kind) {
       case 'path': {
@@ -948,6 +978,15 @@ export class HotSeat implements GameIO {
       }
       case 'teamDice': {
         // Show where the chosen split takes each teammate for a beat.
+        if (watch) {
+          // The teammate here watches the dice: a CPU thinks for a beat with its own die
+          // selected, then selects its pick; a friend's pick was already shown as they made it.
+          if (p.cpu) await this.wait(T.cpuPath * 0.6);
+          watch.setSel(ans as number);
+          await this.wait(p.cpu ? T.cpuPath : T.afterChoice);
+          await watch.done();
+          break;
+        }
         const r = req.reach.find((x) => x.pick === ans);
         const [mine, theirs] = [req.pid, req.mate].map((id) => r?.moves.find((m) => m.pid === id));
         this.board.setChoices(
@@ -1035,7 +1074,8 @@ export class HotSeat implements GameIO {
       }
 
       case 'teamDice':
-        return chooseTeamDie(hud, this.board, G, req);
+        // Online, the selection is shared so the teammate (anywhere) sees it.
+        return chooseTeamDie(hud, this.board, G, req, (i) => this.link?.teamSel?.(this.seq - 1, i));
 
       case 'path': {
         const routes = new Map(req.dests.map((d) => [d.node, d.path]));
@@ -1307,16 +1347,24 @@ export class HotSeat implements GameIO {
       case 'teamRoll': {
         // Teams: each teammate's die tumbles over their own head.
         board.directionsPid = -1;
-        // Frame both teammates so each die (and later the hand-off) is in view.
+        // Frame both teammates so each die (and later the hand-off) is in view, when they stand
+        // close enough to share the screen at a normal zoom. Far apart, framing both would
+        // centre the camera on empty board between them: it follows each roller instead.
         const roller = G.players[e.pid];
         const mate = teammate(G, roller);
-        board.frameIds = [roller.node, ...(mate ? [mate.node] : [])];
+        const both = [roller.node, ...(mate ? [mate.node] : [])];
+        const second = !!mate && board.teamDice.has(mate.id);
+        const close = board.fitsTogether(both);
+        board.frameIds = close ? both : null;
+        if (!close) board.followPid = e.pid;
         const who = roller.name;
         hud.action(`team-roll:${e.pid}`, `${who} is rolling...`, 'move');
         sound.play('roll');
         await board.rollTeamDie(e.pid, e.value);
         hud.action(`team-rolled:${e.pid}`, `${who} rolled a ${e.value}.`, 'move');
         await this.wait(T.dieHold * 0.6);
+        // Both rolled: back to the teammate moving first, who picks.
+        if (!close && second && mate) board.followPid = mate.id;
         break;
       }
       case 'teamDice': {
@@ -1546,8 +1594,16 @@ export class HotSeat implements GameIO {
         this.refresh();
         await this.wait(T.owner);
         break;
-      case 'value':
-        sound.play('grow');
+      case 'value': {
+        // A card or game changed shops anywhere on the board: the camera goes there first, so
+        // the change is seen where it happens, then comes back.
+        const look = !!e.look && !this.passing && !this.checkpointArrival;
+        if (look) {
+          board.lookAt = board.frameSquares(e.sqs);
+          await this.wait(T.stockZoom);
+        }
+        const up = e.sqs.some((id) => G.nodes[id].value >= (this.values.get(id) ?? G.nodes[id].value));
+        sound.play(up ? 'grow' : 'pay');
         for (const id of e.sqs) {
           board.ring(id, '#ffd166', true);
           board.valueFx(id, G.nodes[id].value - (this.values.get(id) ?? G.nodes[id].value));
@@ -1555,7 +1611,12 @@ export class HotSeat implements GameIO {
         }
         this.refresh();
         if (!this.passing && !this.checkpointArrival) await this.wait(T.value);
+        if (look) {
+          board.lookAt = null;
+          await this.wait(T.stockZoom);
+        }
         break;
+      }
       case 'suit': {
         // The same words as its log line, so the line isn't announced a second time.
         this.suitMessage =

@@ -10,7 +10,9 @@
 import {
   PLAYER_COLORS,
   SUITS,
+  allies,
   canPromote,
+  teamMode,
   goalWorth,
   netWorth,
   ranking,
@@ -24,7 +26,7 @@ import { clear, fmt, h } from './dom';
 import type { Hud } from './hud';
 import { POP_OUT } from './motion';
 import { marketView } from './market';
-import { shortName } from '../names';
+import { shortName, teamColorName } from '../names';
 import { blurOverCards } from './modals';
 import { ordinal, playerOverview, propertyCard, section } from './overview';
 
@@ -257,7 +259,13 @@ export class InfoPopup {
           'div',
           { class: 'ib-note' },
           h('b', null, shortName(G, sq)),
-          h('span', null, owner ? `Owned by ${owner.name}` : 'For sale'),
+          h(
+            'span',
+            null,
+            owner
+              ? `Owned by ${teamMode(G) && G.players.some((q) => q.id !== owner.id && allies(G, q, owner)) ? teamColorName(owner.color) : owner.name}`
+              : 'For sale',
+          ),
         ),
         h('button', { class: 'btn main ib-back', onclick: () => this.backFromBoard() }, 'Back to info'),
       ),
@@ -398,7 +406,7 @@ export class InfoPopup {
     this.box.setAttribute(
       'aria-label',
       p
-        ? `${p.name}: info`
+        ? `${teamMode(G) ? teamColorName(p.color) : p.name}: info`
         : page === 'stocks'
           ? 'Stock market'
           : page === 'props'
@@ -455,7 +463,9 @@ export class InfoPopup {
   private drawBar(G: GameState, page: InfoPage) {
     if (typeof page !== 'number') return;
     const tabs = [...this.bar.querySelectorAll<HTMLElement>('.ib-tab')];
-    const pages: InfoPage[] = G.players.map((p) => p.id);
+    // Teams: a tab per team (its page is known by its teammate with the lowest id).
+    const sides = G.players.filter((p) => this.hud.infoKey(p.id) === p.id);
+    const pages: InfoPage[] = sides.map((p) => p.id);
     if (tabs.length === pages.length) {
       tabs.forEach((t, i) => {
         t.classList.toggle('on', pages[i] === page);
@@ -478,16 +488,19 @@ export class InfoPopup {
     this.bar.append(
       h(
         'div',
-        { class: 'info-tabs', role: 'tablist', 'aria-label': 'Players' },
-        ...G.players.map((p) => {
+        { class: 'info-tabs', role: 'tablist', 'aria-label': teamMode(G) ? 'Teams' : 'Players' },
+        ...sides.map((p) => {
+          const members = teamMode(G) ? G.players.filter((q) => allies(G, q, p)) : [p];
+          const name = members.length > 1 ? teamColorName(p.color) : p.name;
           const b = tab(
             p.id,
-            h('img', { src: portraitURL(p.ch), alt: '' }),
-            h('span', { class: 'ib-name' }, p.name),
+            ...members.map((q) => h('img', { src: portraitURL(q.ch), alt: '' })),
+            h('span', { class: 'ib-name' }, name),
           );
           b.classList.add('ib-player');
+          if (members.length > 1) b.classList.add('team');
           b.style.setProperty('--pc', PLAYER_COLORS[p.color]);
-          b.title = p.name;
+          b.title = name;
           return b;
         }),
       ),
@@ -700,7 +713,8 @@ function propertiesPage(
             }
             card.classList.add('owned-by');
             // A player picked in the chips: their properties glow, everyone else's fade.
-            if (picked >= 0) card.classList.add(owner.id === picked ? 'picked' : 'faded');
+            // (Teams: a team is picked, so both teammates' properties glow.)
+            if (picked >= 0) card.classList.add(allies(G, owner, picked) ? 'picked' : 'faded');
             card.style.setProperty('--pc', color);
             card.prepend(
               h('img', {
@@ -716,26 +730,40 @@ function propertiesPage(
       ),
     );
   }
-  // A chip per player (tap to pick out their properties): how many they own and what they are worth.
+  // A chip per player (tap to pick out their properties): how many they own and what they are
+  // worth. Teams: a chip per team (both teammates' faces, the team's name), as teams own together.
+  const teams = teamMode(G);
+  const sides = G.players.filter((p) => !teams || !G.players.some((q) => q.id < p.id && allies(G, q, p)));
   const owners = h(
     'div',
-    { class: 'info-owners', role: 'group', 'aria-label': 'Pick a player to highlight their properties' },
-    ...G.players.map((p) => {
-      const mine = owned.filter((s) => s.owner === p.id);
+    {
+      class: 'info-owners',
+      role: 'group',
+      'aria-label': `Pick a ${teams ? 'team' : 'player'} to highlight their properties`,
+    },
+    ...sides.map((p) => {
+      const mine = owned.filter((s) => allies(G, s.owner, p.id));
+      const members = teams ? G.players.filter((q) => allies(G, q, p)) : [p];
+      const name = members.length > 1 ? teamColorName(p.color) : p.name;
+      const on = picked >= 0 && allies(G, picked, p.id);
       return h(
         'button',
         {
-          class: `info-owner ${picked === p.id ? 'on' : ''}`,
+          class: `info-owner ${on ? 'on' : ''} ${members.length > 1 ? 'team' : ''}`,
           style: `--pc:${PLAYER_COLORS[p.color]}`,
-          'aria-pressed': String(picked === p.id),
-          title: picked === p.id ? 'Show everyone again' : `Highlight ${p.name}'s properties`,
+          'aria-pressed': String(on),
+          title: on ? 'Show everyone again' : `Highlight ${name}'s properties`,
           onclick: () => onPick(p.id),
         },
-        h('img', { src: portraitURL(p.ch), alt: '' }),
+        h(
+          'span',
+          { class: 'info-owner-faces' },
+          ...members.map((q) => h('img', { src: portraitURL(q.ch), alt: '' })),
+        ),
         h(
           'span',
           { class: 'info-owner-text' },
-          h('span', { class: 'info-owner-name' }, p.name),
+          h('span', { class: 'info-owner-name' }, name),
           h(
             'span',
             { class: 'info-owner-sub' },

@@ -273,6 +273,8 @@ interface RuleSettings {
   roundCap: number;
   plots: PlotSetting;
   stocks: StockSystem;
+  /** Teams: deal the players into the teams at random as the game starts. */
+  randomTeams?: boolean;
 }
 
 /** A target in 1,000G steps from 1,000G to 90,000G. */
@@ -374,12 +376,25 @@ export function rulesPanel(st: RuleSettings, edit?: (patch: Partial<RuleSettings
         ? h(
             'div',
             { class: 'su-rule su-r-mode' },
-            h('div', { class: 'opt-label' }, 'Teams'),
+            // Teams as arranged in the seat bar, or dealt at random as the game starts.
+            seg(
+              'Teams',
+              [false, true],
+              !!st.randomTeams,
+              (v) => (v ? 'Random' : 'As set'),
+              edit && ((v) => edit({ randomTeams: v })),
+            ),
             h(
               'p',
               { class: 'su-teams-note' },
               // How to arrange teams only for the host setting up; everyone reads how teams play.
-              `${edit ? 'Up to 3 teams of 1 or 2: tap + in a team to add to it, or a character to move them. ' : 'Teams of 1 or 2. '}Teammates share their money (3,000G to start), shops and stock, and get ready together before rolling.`,
+              `${
+                st.randomTeams
+                  ? 'Players are shuffled into the teams as the game starts (the team sizes stay). '
+                  : edit
+                    ? 'Up to 3 teams of 1 or 2: tap + in a team to add to it, or a character to move them. '
+                    : 'Teams of 1 or 2. '
+              }Teammates share their money (3,000G to start), shops, stock and suits.`,
             ),
           )
         : null,
@@ -404,14 +419,12 @@ export function rulesPanel(st: RuleSettings, edit?: (patch: Partial<RuleSettings
       h(
         'div',
         { class: 'su-rule opt target-opt su-r-goal' },
-        h('div', { class: 'opt-label' }, teams ? 'Goal per Player' : 'Winning Goal'),
+        h('div', { class: 'opt-label' }, teams ? 'Team Goal' : 'Winning Goal'),
         target.el,
         h(
           'p',
           { class: 'hint' },
-          teams
-            ? `Team goal: ${teamTarget(st.target).toLocaleString('en-US')}G together, then return to the bank.`
-            : 'Reach it, then return to the bank.',
+          teams ? 'Reach it together, then return to the bank.' : 'Reach it, then return to the bank.',
         ),
       ),
       standard
@@ -803,6 +816,8 @@ export function setupScreen(
   // The board and settings are remembered from the last game; the players are not.
   const saved = readJSON(OPTS_KEY, {
     target: K.defaultTarget as number,
+    teamTarget: undefined as number | undefined,
+    randomTeams: false,
     roundCap: 0,
     plots: 'few' as PlotSetting,
     stocks: 'dynamic' as StockSystem,
@@ -822,7 +837,9 @@ export function setupScreen(
   const bots: Spot[] = [];
   let nextSpot = 0;
   const st: RuleSettings = {
-    target: cleanTarget(saved.target),
+    // Teams games keep their own goal (the team's), suggested from the normal one at first.
+    target: cleanTarget(mode === 'teams' ? (saved.teamTarget ?? teamTarget(saved.target)) : saved.target),
+    ...(mode === 'teams' && saved.randomTeams ? { randomTeams: true } : {}),
     // The round limit option was removed: games have none (older saved options may have one).
     roundCap: 0,
     plots: saved.plots ?? 'few',
@@ -1476,7 +1493,14 @@ export function setupScreen(
       names.add(b.name);
     }
     sync();
-    writeJSON(OPTS_KEY, { boardId, ...st, botLevel });
+    // Teams games remember their goal (the team's) apart from the normal one.
+    const kept = readJSON(OPTS_KEY, {} as { target?: number });
+    writeJSON(
+      OPTS_KEY,
+      st.mode === 'teams'
+        ? { ...kept, boardId, ...st, target: kept.target ?? K.defaultTarget, teamTarget: st.target, botLevel }
+        : { ...kept, boardId, ...st, botLevel },
+    );
     const board = getBoard(boardId) ?? BUILT_IN[0];
     const base = { ...st, board };
     /** Teams mode: each seat's team color (seat order). */
@@ -1692,6 +1716,7 @@ export function guestSetup(root: HTMLElement, room: GuestSetupRoom, handlers: Gu
             roundCap: lobby.roundCap,
             plots: lobby.plots ?? 'few',
             stocks: lobby.stocks ?? 'dynamic',
+            randomTeams: lobby.randomTeams,
           })
         : h('section', { class: 'setup-panel glass rules-panel' }, h('h3', null, 'Game Settings')),
     );

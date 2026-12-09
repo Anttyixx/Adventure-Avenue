@@ -38,6 +38,10 @@ export interface GameLink {
   onAuctionAct?: ((seq: number, pid: number, act: 'bid' | 'pass') => void) | null;
   /** Guest: hears the host's live auction updates. */
   onAuctionLive?: ((seq: number, live: AuctionLive) => void) | null;
+  /** Teams: share the die the picker on this device has selected for decision `seq`. */
+  teamSel?(seq: number, sel: number): void;
+  /** Teams: hears the die a picker elsewhere has selected. */
+  onTeamSel?: ((seq: number, sel: number) => void) | null;
   /**
    * Fast CPU speed is the host's setting, for everyone. Host: share a change. Guest: the setting
    * as it stands (from the game it started with or the latest change), and hear changes.

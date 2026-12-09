@@ -316,9 +316,14 @@ export interface MatchOptions {
   stocks?: StockSystem;
   /**
    * Normal or teams (default normal). Teams: up to three teams of one or two (seats' `team`);
-   * `target` is then each player's share, and every team's goal is K.teamGoal times it.
+   * `target` is then every team's goal (setup suggests `teamTarget`, K.teamGoal times a player's).
    */
   mode?: GameMode;
+  /**
+   * Teams: shuffle the players into new teams as the game starts (keeping how many teams there
+   * are and their sizes), with the game's own seeded randomness.
+   */
+  randomTeams?: boolean;
 }
 
 export interface BoardSquareDef {

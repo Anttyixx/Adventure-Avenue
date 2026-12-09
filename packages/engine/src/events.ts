@@ -37,7 +37,8 @@ export type GameEvent =
   /** `sq`: the tile involved (investment/contribution destination, or a Jackpot/Gain tile payout's source). */
   | { type: 'money'; from: number; to: number; amount: number; reason: string; sq?: number }
   | { type: 'owner'; sq: number; owner: number }
-  | { type: 'value'; sqs: number[] }
+  /** Shops' values changed. `look`: the camera goes to them first (a card or game raised them). */
+  | { type: 'value'; sqs: number[]; look?: boolean }
   | { type: 'suit'; pid: number; suit: number; passing?: boolean }
   | { type: 'promote'; pid: number; level: number; salary: number }
   | {

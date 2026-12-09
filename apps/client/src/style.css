@@ -8986,6 +8986,10 @@ input[type='range'] {
   height: 18px;
   image-rendering: pixelated;
 }
+/* Teams: both teammates' faces before the team's name, the second tucked behind the first. */
+.tt-owner img + img {
+  margin-left: -9px;
+}
 .tt-hero {
   display: flex;
   align-items: baseline;
@@ -10928,6 +10932,22 @@ div.sl-inline label {
   height: 56px;
   width: auto;
   flex: none;
+}
+/* Teams: both teammates side by side, the second a step behind. */
+.pv-sprites {
+  flex: none;
+  display: flex;
+}
+.pv-sprites .pv-sprite + .pv-sprite {
+  margin-left: -14px;
+}
+.pv-members {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font: 700 12px var(--body);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .pv-id {
   flex: 1;
@@ -14442,6 +14462,10 @@ div.sl-inline label {
   height: 26px;
   image-rendering: pixelated;
 }
+/* Teams: a tab per team, both teammates' faces, the second tucked behind the first. */
+.ib-player.team img + img {
+  margin-left: -10px;
+}
 .ib-player.on {
   background: var(--pc);
   border-color: var(--pc);
@@ -14591,6 +14615,14 @@ div.sl-inline label {
   width: 32px;
   height: 32px;
   image-rendering: pixelated;
+}
+.info-owner-faces {
+  flex: none;
+  display: flex;
+}
+/* Teams: both teammates' faces, the second tucked behind the first a little. */
+.info-owner.team .info-owner-faces img + img {
+  margin-left: -10px;
 }
 .info-owner-text {
   display: flex;
@@ -16335,12 +16367,15 @@ button.team-chip:active {
   transform: scale(0.95);
 }
 
-/* The dice tray: the picker's question above two dice, each ringed in its roller's color. */
+/* The dice tray: the picker's question above the two dice, each on its own (no box), drawn
+   like the board's die and floating gently (each a little out of step); the selected one glows
+   with a slow gold pulse. The teammate watching (`.watch`) sees the same dice, which they can
+   point at but not pick. */
 .team-pick {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 .team-pick-q {
   text-align: center;
@@ -16348,29 +16383,64 @@ button.team-chip:active {
 .team-tray {
   display: flex;
   justify-content: center;
-  gap: 14px;
+  gap: 22px;
+  padding: 4px 0 2px;
 }
 .team-die {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  min-width: 92px;
-  padding: 8px 10px 6px;
-  border: 2px solid color-mix(in srgb, var(--pc) 60%, transparent);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--text);
-  font: 700 12px var(--body);
+  display: grid;
+  place-items: center;
+  padding: 2px;
+  border: 0;
+  background: none;
   cursor: pointer;
+  animation: team-die-in 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--i, 0) * 90ms) backwards;
+}
+.team-tray.watch .team-die {
+  cursor: default;
+}
+.team-die-float {
+  display: block;
+  animation: team-die-float 2.6s ease-in-out calc(var(--i, 0) * -1.3s) infinite;
+}
+.rolled-die {
+  display: block;
+  width: 46px;
+  height: 48px;
   transition:
     transform 0.15s,
-    background 0.15s,
-    border-color 0.15s,
-    box-shadow 0.15s;
+    filter 0.2s;
 }
-.team-die {
-  animation: team-die-in 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--i, 0) * 90ms) backwards;
+.team-die:hover .rolled-die {
+  transform: scale(1.08);
+}
+.team-die:active .rolled-die {
+  transform: scale(0.94);
+}
+.team-die.on .rolled-die {
+  animation: team-die-glow 1.6s ease-in-out infinite;
+}
+.team-die:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+@keyframes team-die-float {
+  0%,
+  100% {
+    transform: translateY(1px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+@keyframes team-die-glow {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 3px rgba(255, 209, 102, 0.55));
+  }
+  50% {
+    filter: drop-shadow(0 0 9px rgba(255, 209, 102, 0.95));
+  }
 }
 /* The picked dice pop out of the bar (they pop back in over the teammates' heads). */
 .team-die.leave {
@@ -16392,70 +16462,15 @@ button.team-chip:active {
     scale: 0;
   }
 }
-.team-die:hover {
-  background: rgba(255, 255, 255, 0.1);
-}
-.team-die:active {
-  transform: scale(0.96);
-}
-.team-die.on {
-  border-color: var(--accent);
-  background: rgba(255, 209, 102, 0.12);
-  box-shadow: 0 0 14px rgba(255, 209, 102, 0.35);
-  transform: translateY(-3px);
-}
-.team-die .td-roller {
-  color: var(--pc);
-  filter: brightness(1.35);
-}
-.team-die .td-who {
-  min-height: 14px;
-  color: var(--muted);
-  font-size: 11px;
-}
-.team-die.on .td-who {
-  color: var(--accent);
-}
 @media (prefers-reduced-motion: reduce) {
   .team-die,
-  .team-die.on {
-    transition: none;
-    transform: none;
+  .team-die-float,
+  .team-die.on .rolled-die {
     animation: none;
   }
-}
-
-/* A die face as HTML (the board paints its own): white, rounded, pips on a 3 x 3 grid. */
-.die-face {
-  display: grid;
-  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 6px;
-  border: 2.5px solid var(--navy);
-  border-radius: 9px;
-  background: #fff;
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
-}
-.die-face i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-}
-.die-face i.pip {
-  background: var(--navy);
-}
-.die-face.one i.pip {
-  width: 10px;
-  height: 10px;
-  background: #e5484d;
-}
-.die-face.num {
-  display: flex;
-  justify-content: center;
-  color: var(--navy);
-  font: 22px var(--head);
+  .team-die.on .rolled-die {
+    filter: drop-shadow(0 0 6px rgba(255, 209, 102, 0.9));
+  }
 }
 
 /*

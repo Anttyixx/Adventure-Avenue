@@ -6,12 +6,13 @@
 #   setup-bar -> /setup-bar/ preview (a test branch for the game setup redesign)
 #   team-money -> /team-money/ preview (a test branch for shared team money and ready-up)
 #   stock-layout -> /stock-layout/ preview (a test branch for the stock screen layout)
+#   teams-plus -> /teams-plus/ preview (a test branch for more Teams mode changes)
 # GitHub Pages must be set to "Deploy from a branch" -> gh-pages / (root).
 name: Deploy to GitHub Pages
 
 on:
   push:
-    branches: [main, dev, ui-refresh, teams, setup-bar, team-money, stock-layout]
+    branches: [main, dev, ui-refresh, teams, setup-bar, team-money, stock-layout, teams-plus]
   workflow_dispatch:
 
 permissions:
@@ -55,7 +56,7 @@ jobs:
           cd "$SITE"
           if [ "$BRANCH" = "main" ]; then
             # Replace the live site but keep the preview folders.
-            find . -mindepth 1 -maxdepth 1 ! -name .git ! -name dev ! -name ui-refresh ! -name teams ! -name setup-bar ! -name team-money ! -name stock-layout -exec rm -rf {} +
+            find . -mindepth 1 -maxdepth 1 ! -name .git ! -name dev ! -name ui-refresh ! -name teams ! -name setup-bar ! -name team-money ! -name stock-layout ! -name teams-plus -exec rm -rf {} +
             cp -r "$SRC"/. .
           else
             # Each preview branch has its own folder, named after the branch.

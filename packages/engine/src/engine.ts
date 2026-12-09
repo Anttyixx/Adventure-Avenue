@@ -1529,7 +1529,8 @@ export class Game {
 
   async scaleShops(sqs: Square[], factor: number) {
     for (const sq of sqs) sq.value = Math.max(1, Math.round(sq.value * factor));
-    if (sqs.length) await this.emit({ type: 'value', sqs: sqs.map((s) => s.id) });
+    // `look`: shown where it happens (cards and games change shops anywhere on the board).
+    if (sqs.length) await this.emit({ type: 'value', sqs: sqs.map((s) => s.id), look: true });
   }
 
   randomOf<T>(arr: T[]): T | undefined {

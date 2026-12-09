@@ -5,7 +5,6 @@
  */
 import {
   maxSeats,
-  K,
   PLAYER_COLORS,
   seatColors,
   teamColors,
@@ -85,6 +84,12 @@ export class HostRoom implements GameLink {
     this.broadcast({ t: 'auction', seq, live });
   }
 
+  onTeamSel: ((seq: number, sel: number) => void) | null = null;
+
+  teamSel(seq: number, sel: number) {
+    this.broadcast({ t: 'teamSel', seq, sel });
+  }
+
   private constructor(
     public code: string,
     private peer: Peer,
@@ -144,8 +149,7 @@ export class HostRoom implements GameLink {
     room.settings = {
       boardName: G.boardName ?? '',
       rules: G.rules,
-      // Teams: shown like game setup, as the goal per player.
-      target: teams ? Math.round(G.target / K.teamGoal / K.targetStep) * K.targetStep : G.target,
+      target: G.target,
       ...(teams ? { mode: 'teams' as const } : {}),
       roundCap: G.roundCap,
       plots: G.plots,
@@ -402,7 +406,11 @@ export class HostRoom implements GameLink {
       (msg.act === 'bid' || msg.act === 'pass')
     )
       this.onAuctionAct?.(msg.seq, seat.pid, msg.act);
-    else if (msg.t === 'resync' && this.snap && !this.resuming)
+    else if (msg.t === 'teamSel' && typeof msg.seq === 'number' && (msg.sel === 0 || msg.sel === 1)) {
+      // A picker elsewhere: shown here and passed on to everyone (their teammate may be anywhere).
+      this.onTeamSel?.(msg.seq, msg.sel);
+      this.broadcast({ t: 'teamSel', seq: msg.seq, sel: msg.sel });
+    } else if (msg.t === 'resync' && this.snap && !this.resuming)
       this.send(seat, { t: 'start', start: this.startFor(seat) });
     else if (msg.t === 'bye') this.dropped(conn);
   }

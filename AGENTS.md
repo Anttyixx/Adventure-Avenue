@@ -36,6 +36,8 @@ When the spec and the code disagree, ask the owner which is right; then fix the 
   and it is merged into `dev` only when the owner says so. `team-money` was the test branch for
   teams sharing money, property and stock and getting ready together (deploys to `/team-money/`).
   `stock-layout` is the test branch for the stock screen's new layout (deploys to `/stock-layout/`).
+  `teams-plus` is the test branch for more Teams changes (team pages, random teams, the new dice
+  tray; deploys to `/teams-plus/`), merged into `dev` only when the owner says so.
   `ui-refresh`, `teams`, `setup-bar`, `team-money` and `stock-layout` are already merged into `dev`. A new test branch is made from `dev` and added to the branch list
   in `.github/workflows/pages.yml` so it deploys to its own folder.
 - **End every reply that changes something with the playable link** for the branch updated, and
@@ -167,9 +169,14 @@ Requests refer to parts of the game by these names:
   a player up and a slot to move or swap them, joined players tap a slot on another team (full
   teams refuse them, with `barChip`), so teams never pass two players. Online, guests send `{ t: 'team' }` and the host settles every
   seat's `LobbySeat.team`. The tray is `ui/teamdice.ts`, the dice over heads `BoardView.teamDice`.
-  Player cards are one per team (`Hud.cardKey`: the team's first player in `G.order`); the card
+  Player cards are one per team (`Hud.cardKey`: the teammate with the lowest id); the card
   features its active (or last active) teammate big and the other small (`Hud.featured`,
-  `teamSide`), with the team's net worth and rank.
+  `teamSide`), with the team's net worth and rank. Info pages are one per team too (`Hud.infoKey`,
+  `playerOverview` draws the team page). `G.target` is the team goal itself (setup's "Team Goal";
+  `teamTarget` only suggests a first value), and `MatchOptions.randomTeams` deals players into the
+  teams in `newGame` (own seeded generator). While a CPU or a friend online picks the team's die,
+  a teammate on this device watches the tray (`watchTeamDice`, `HotSeat.watchDice`; online the
+  picker's selection travels as `teamSel` messages).
   The `teams` branch is the test branch for it (deploys to `/teams/`).
 - **Motel:** `Player.motelMoves` is optional saved movement added once to the next real roll; `roll.bonus` keeps the die face separate from the movement total. Check-in ends movement directly, bypassing normal landing investment/buyout.
 - **District drawing:** Draw places unassigned properties. Its Buildings → Districts mode paints existing properties with an action-bar color; all twelve colors stay available. `assignPropertyDistrict` removes the oldest member from a full district and assigns the new tile. Persist optional `BoardSquareDef.districtOrder` across editor saves/exports/moves. Unassigned properties block play.

@@ -12,7 +12,9 @@ import {
   cpuLevelName,
   cpuStyleName,
   SUITS,
+  allies,
   canPromote,
+  feeBoost,
   isClosed,
   shopsClosed,
   isShopLike,
@@ -34,7 +36,7 @@ import { SHOP_TIERS, SHOP_TIER_NAMES, STAR3_TIERS, STAR3_TIER_NAMES, propertyIco
 import { boonIconURL, suitIconURL, wildIconURL } from '../icons';
 import { propIconURL, type PropKey } from '../props';
 import { bodyURL, portraitURL } from '../sprites';
-import { motelFee, shortName } from '../names';
+import { motelFee, shortName, teamColorName } from '../names';
 import { fmt, h } from './dom';
 
 /** Net worth parts, in a fixed order and color (validated dataviz palette, on the dark glass). */
@@ -65,10 +67,14 @@ export interface OverviewHooks {
 
 export function playerOverview(G: GameState, p: Player, hooks: OverviewHooks): HTMLElement {
   const color = PLAYER_COLORS[p.color];
-  const nw = netWorth(G, p);
-  const owned = G.nodes.filter((s) => s.owner === p.id);
+  // Teams: the team's page (both teammates, what they own together, the team's place).
+  const mates = G.mode === 'teams' ? G.players.filter((q) => allies(G, q, p)) : [p];
+  const team = mates.length > 1;
+  const nw = team ? goalWorth(G, p) : netWorth(G, p);
+  const owned = G.nodes.filter((s) => s.owner >= 0 && mates.some((q) => q.id === s.owner));
   const ranked = ranking(G);
-  const rank = ranked.findIndex((q) => q.id === p.id) + 1;
+  const sides = team ? ranked.filter((q, i) => ranked.findIndex((r) => allies(G, r, q)) === i) : ranked;
+  const rank = sides.findIndex((q) => allies(G, q, p)) + 1;
   const standard = G.rules === 'standard';
 
   // Columns side by side, each scrolling on its own: who they are and what they are worth; their
@@ -81,8 +87,8 @@ export function playerOverview(G: GameState, p: Player, hooks: OverviewHooks): H
   // ---------------------------------------------------------------- head
   const tags: HTMLElement[] = [];
   if (p.bankrupt) tags.push(h('span', { class: 'pv-tag bad' }, 'Bankrupt'));
-  if (isClosed(p)) tags.push(h('span', { class: 'pv-tag bad' }, 'Shops closed'));
-  if (p.boost > 1) tags.push(h('span', { class: 'pv-tag' }, 'Fees +30%'));
+  if (team ? shopsClosed(G, p) : isClosed(p)) tags.push(h('span', { class: 'pv-tag bad' }, 'Shops closed'));
+  if ((team ? feeBoost(G, p) : p.boost) > 1) tags.push(h('span', { class: 'pv-tag' }, 'Fees +30%'));
   if (p.boon > 0) {
     const boom = p.boon === K.boom;
     tags.push(
@@ -98,27 +104,49 @@ export function playerOverview(G: GameState, p: Player, hooks: OverviewHooks): H
     h(
       'div',
       { class: 'pv-head' },
-      h('img', { class: 'pv-sprite', src: bodyURL(p.ch, 4), alt: '' }),
+      team
+        ? h(
+            'div',
+            { class: 'pv-sprites' },
+            ...mates.map((q) =>
+              h('img', { class: 'pv-sprite', src: bodyURL(q.ch, 4), alt: q.name, title: q.name }),
+            ),
+          )
+        : h('img', { class: 'pv-sprite', src: bodyURL(p.ch, 4), alt: '' }),
       h(
         'div',
         { class: 'pv-id' },
-        h(
-          'div',
-          { class: 'pv-name' },
-          p.name,
-          // CPUs show their level, and their play style in words (rolled at the start of the game).
-          p.cpu
-            ? h(
+        team
+          ? h(
+              'div',
+              { class: 'pv-name' },
+              teamColorName(p.color),
+              // Who is on the team (CPUs with their level).
+              h(
                 'span',
-                {
-                  class: `pv-cpu lv-${p.cpuLevel ?? 'normal'}`,
-                  title: `Plays as a ${cpuStyleName(p.style).toLowerCase()}`,
-                },
-                `${cpuLevelName(p.cpuLevel)} CPU`,
-              )
-            : null,
-          p.cpu ? h('span', { class: 'pv-style' }, cpuStyleName(p.style)) : null,
-        ),
+                { class: 'pv-members' },
+                mates
+                  .map((q) => (q.cpu ? `${q.name} (${cpuLevelName(q.cpuLevel)} CPU)` : q.name))
+                  .join(' & '),
+              ),
+            )
+          : h(
+              'div',
+              { class: 'pv-name' },
+              p.name,
+              // CPUs show their level, and their play style in words (rolled at the start of the game).
+              p.cpu
+                ? h(
+                    'span',
+                    {
+                      class: `pv-cpu lv-${p.cpuLevel ?? 'normal'}`,
+                      title: `Plays as a ${cpuStyleName(p.style).toLowerCase()}`,
+                    },
+                    `${cpuLevelName(p.cpuLevel)} CPU`,
+                  )
+                : null,
+              p.cpu ? h('span', { class: 'pv-style' }, cpuStyleName(p.style)) : null,
+            ),
         h(
           'div',
           { class: 'pv-sub' },
@@ -283,7 +311,7 @@ export function assetMix(G: GameState, p: Player): HTMLElement {
   const { donut, parts, values, total, rest, show, arcs } = netWorthRing(G, p, { total: true });
   // How many properties and shares make up those parts.
   const count: Record<string, number> = {
-    props: G.nodes.filter((s) => s.owner === p.id).length,
+    props: G.nodes.filter((s) => s.owner >= 0 && wallet(G, p).some((q) => q.id === s.owner)).length,
     stock: p.shares.reduce((a, n) => a + n, 0),
   };
   return h(

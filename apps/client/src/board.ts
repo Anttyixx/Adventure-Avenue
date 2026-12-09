@@ -9,6 +9,7 @@ import {
   K,
   PLAYER_COLORS,
   SUITS,
+  allies,
   shopsClosed,
   squareFee,
   type BoardLayout,
@@ -1979,6 +1980,12 @@ export class BoardView {
     return gameNearZoom(this.w, this.h);
   }
 
+  /** Whether these squares fit on screen together without zooming out much past the follow zoom. */
+  fitsTogether(ids: number[]): boolean {
+    if (!this.G || ids.length < 2) return true;
+    return this.frameSquares(ids).z >= this.followZoom() * 0.7;
+  }
+
   updateCamera() {
     if (this.openingActive) {
       this.camTarget = this.openingCamera();
@@ -2611,7 +2618,10 @@ export class BoardView {
       if (
         this.spot >= 0
           ? sq.id === this.spot
-          : (sq.t !== 'shop' && sq.t !== 'plot') || sq.owner === this.focusOwner
+          : (sq.t !== 'shop' && sq.t !== 'plot') ||
+            sq.owner === this.focusOwner ||
+            // Teams: the team's page keeps both teammates' properties.
+            (sq.owner >= 0 && allies(this.G, sq.owner, this.focusOwner))
       )
         continue;
       const c = this.center(sq);
