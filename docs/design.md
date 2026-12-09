@@ -95,6 +95,7 @@ Rules of thumb:
 | "Add another" at the end of a list              | **Dashed add row** (`.ed-add`)                                              |
 | Choose 1 of 2-4 modes                           | **Segmented pills** (`.seg` + `.seg-btn`)                                   |
 | A number in a **list** (several per screen)     | **Stepper** (`ui/stepper.ts`: − value +, hold to repeat)                    |
+| An amount from a short ordered list (None…All)  | The stepper look (`listStepper` in `ui/start.ts`), ends disabled            |
 | One **big** amount (shares, investment, target) | **Digit picker** (`ui/digits.ts`)                                           |
 | A name                                          | Text input; inside cards use the **inline-edit** style                      |
 | A color                                         | Round **swatch** wrapping a hidden `<input type=color>`                     |
@@ -938,7 +939,7 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
   and the panels' height fits; with `layout-fill` the panels then grow to fill the room's height,
   up to `SIDE_MAX_H` 560px), `layout-side layout-fill` on narrower sideways rooms down to
   `PHONE_SIDE_WIDTH` 560px (phones: both panels as tall as the room, the board column 0.8fr, the
-  settings scrolling inside their panel if needed, their cyclers a size smaller), `layout-stack`
+  settings scrolling inside their panel if needed, their steppers a size smaller), `layout-stack`
   (upright, when Board over Game Settings fits: full width, zoom min(s, room / `UPRIGHT_WIDTH`
   540px)), else `layout-tabs` (one panel at a time at that zoom, `.su-main` exactly the room's
   size with 0/10/10px padding, `.su-tabs` under the title: two `.su-tab` chips on the left
@@ -954,17 +955,18 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
 - **Setting cards** (`rulesPanel`, `setting()`): the settings are a column of cards, one setting
   per card, one per row, never two side by side (`.su-rules`, 8px apart; 6px on phones). Each
   `.su-set` is an inset box (white 5%, 1px `--glass-line` border, radius 10, padding 10/12px;
-  7/10px on phones) holding the name (`.su-set-title`, Lilita 17px, `--text`; 15px on phones), a
-  muted 13px line on what the setting does (`.su-set-about`; 12px on phones) ending in what the
-  current choice means in lighter `#d4dced` (`.su-set-now`), and the control (`.su-set-ctl`). The
+  7/10px on phones) holding the name (`.su-set-title`, Lilita 17px, `--text`; 15px on phones),
+  one muted 13px sentence on what the setting does (`.su-set-about`; 12px on phones) and, on a
+  line of its own, what the current choice means in lighter `#d4dced` (`.su-set-now`, same size;
+  left out when there is no choice to explain). Both are whole sentences: never split one sentence
+  across the two lines. Then the control (`.su-set-ctl`). The
   list is a size container: from 360px wide the text sits left and the control right (a 180px
   column, 220px from 440px), vertically centered; narrower, the control goes under the text at
   full width. Choice pills (`.seg`) share the control's width (Lilita 15px, 36px tall, 2px
-  border, gold border on hover; 13px / 30px on phones, `aria-pressed`). Vacant plots is a cycler
-  (`cycler()`, `.su-cycle`) spanning the control: the value in a gold-outlined pill (2px, gold
-  12% fill, Lilita 15px) between two 32px gold round arrow buttons (`.su-cycle-btn`, 3px drop
-  shadow, pressed 2px down; 26px on phones) that loop through the amounts; read-only shows the
-  pill alone. The goal's digit picker is a size smaller (34 x 40px faces with 34 x 22px arrows; phones
+  border, gold border on hover; 13px / 30px on phones, `aria-pressed`). Vacant plots, an ordered
+  list of five, uses the shared stepper look (`listStepper()`: `.stp` well, round − / + `.stp-btn`
+  36px, 30px on phones, the gold value between; the ends disabled at None and All) spanning the
+  control; read-only disables both buttons. The goal's digit picker is a size smaller (34 x 40px faces with 34 x 22px arrows; phones
   28 x 32px faces with 28 x 20px arrows, the same shape), 6px from its "G", right-aligned beside
   the text.
 - **Settings scroll line** (`scrollLine()`, `.su-sline`): when the cards don't fit the panel

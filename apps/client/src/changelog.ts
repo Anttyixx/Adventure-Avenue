@@ -35,6 +35,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-09-settings-cards',
+    date: 'Dec 9, 2026',
+    title: 'Tidier game settings',
+    features: [
+      {
+        tag: 'better',
+        title: 'Clearer game settings',
+        text: 'Each setting now says what it does, then what your choice means on its own line. Vacant Plots uses the same − and + buttons as the rest of the game.',
+      },
+    ],
+  },
+  {
     id: '2026-12-09-team-trade-suits',
     date: 'Dec 9, 2026',
     title: 'Team trade suits',

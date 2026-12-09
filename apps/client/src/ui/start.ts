@@ -39,7 +39,7 @@ import { barChip, popMenu, seatBar, type BarEmpty, type BarGroup, type BarSeat }
 import { editSeat } from './seatedit';
 import { closeSoundPopover, soundButton } from './soundpanel';
 import { sound } from '../audio';
-import { clear, h } from './dom';
+import { clear, fmt, h } from './dom';
 
 const NAMES = PLAYER_NAMES;
 /** A friendly random name (for joining before a name has been typed). */
@@ -317,32 +317,36 @@ function seg<T>(
 }
 
 /**
- * One choice shown as its value between two arrows that cycle through `values` (looping). Without
- * `set` only the value shows (a joined player's view).
+ * One choice from an ordered list (fewer to more), drawn like the shared stepper (`ui/stepper.ts`):
+ * − the value +, the ends disabled at the first and last choice. Without `set` the buttons are
+ * disabled (a joined player's view).
  */
-function cycler<T>(label: string, values: T[], cur: T, text: (v: T) => string, set?: (v: T) => void) {
+function listStepper<T>(label: string, values: T[], cur: T, text: (v: T) => string, set?: (v: T) => void) {
   const i = Math.max(0, values.indexOf(cur));
-  const step = (d: number) => set?.(values[(i + d + values.length) % values.length]);
+  const btn = (d: number, glyph: string, name: string) =>
+    h(
+      'button',
+      {
+        class: 'stp-btn',
+        'aria-label': `${name}: ${label}`,
+        disabled: !set || !values[i + d],
+        onclick: () => set?.(values[i + d]),
+      },
+      glyph,
+    );
   return h(
     'div',
-    { class: `su-cycle ${set ? '' : 'ro'}` },
-    set
-      ? h(
-          'button',
-          { class: 'su-cycle-btn', 'aria-label': `Previous: ${label}`, onclick: () => step(-1) },
-          '‹',
-        )
-      : null,
-    h('output', { class: 'su-cycle-value', 'aria-live': 'polite' }, text(cur)),
-    set
-      ? h('button', { class: 'su-cycle-btn', 'aria-label': `Next: ${label}`, onclick: () => step(1) }, '›')
-      : null,
+    { class: 'stp', role: 'group', 'aria-label': label },
+    btn(-1, '−', 'Fewer'),
+    h('output', { class: 'stp-value', 'aria-live': 'polite' }, text(cur)),
+    btn(1, '+', 'More'),
   );
 }
 
 /**
- * One setting's card: its name, a short line on what it does (`about`, then what the current
- * choice means in `now`) and its control. Each setting is its own card, one per row.
+ * One setting's card: its name, one muted sentence on what it does (`about`), what the current
+ * choice means on a line of its own (`now`, lighter; empty for none) and its control. Each setting
+ * is its own card, one per row.
  */
 function setting(key: string, title: string, about: string, now: string, control: HTMLElement) {
   return h(
@@ -352,13 +356,8 @@ function setting(key: string, title: string, about: string, now: string, control
       'div',
       { class: 'su-set-text' },
       h('h4', { class: 'su-set-title' }, title),
-      h(
-        'p',
-        { class: 'su-set-about' },
-        about,
-        now ? ' ' : '',
-        now ? h('span', { class: 'su-set-now' }, now) : null,
-      ),
+      h('p', { class: 'su-set-about' }, about),
+      now ? h('p', { class: 'su-set-now' }, now) : null,
     ),
     h('div', { class: 'su-set-ctl' }, control),
   );
@@ -430,7 +429,7 @@ function scrollLine(list: HTMLElement): HTMLElement {
 /**
  * The rules panel: one card per setting, one per row (teams games start with Team Style),
  * then rule set, the goal (arrows on each digit, in 1,000G steps), stocks and vacant plots
- * (arrows cycle through the amounts). The cards scroll inside the panel beside a slim scroll line
+ * (a stepper through the amounts). The cards scroll inside the panel beside a slim scroll line
  * when they don't fit. Without `edit` everything is shown but locked.
  */
 export function rulesPanel(st: RuleSettings, edit?: (patch: Partial<RuleSettings>) => void): HTMLElement {
@@ -457,8 +456,8 @@ export function rulesPanel(st: RuleSettings, edit?: (patch: Partial<RuleSettings
           'Team Style',
           'How teammates play together.',
           st.teamMoney === 'own'
-            ? 'Partners: each keeps their own money, stock and suits. Shops are bought for the team (in its color) but the buyer collects the fees.'
-            : 'United: the team shares everything: money (3,000G to start), shops, stock and suits.',
+            ? 'Each keeps their own money, stock and suits; shops count for the team.'
+            : `The team shares money (${fmt(K.teamStartCash)} to start), shops, stock and suits.`,
           seg(
             'Team Style',
             ['shared', 'own'] as TeamMoney[],
@@ -474,7 +473,7 @@ export function rulesPanel(st: RuleSettings, edit?: (patch: Partial<RuleSettings
       'How much there is to the game.',
       standard
         ? 'Districts, vacant plots and the stock market.'
-        : 'Rows of connected shops, no plots or stocks.',
+        : 'Rows of connected shops, with no plots or stocks.',
       seg(
         'Rule Set',
         ['standard', 'easy'] as RuleSet[],
@@ -486,8 +485,8 @@ export function rulesPanel(st: RuleSettings, edit?: (patch: Partial<RuleSettings
     setting(
       'goal',
       teams ? 'Team Goal' : 'Winning Goal',
-      teams ? 'The net worth to reach together,' : 'The net worth to reach,',
-      'then get back to the bank to win.',
+      teams ? 'The net worth your team must reach.' : 'The net worth you must reach.',
+      'Then get back to the bank to win.',
       target.el,
     ),
     setting(
@@ -495,7 +494,7 @@ export function rulesPanel(st: RuleSettings, edit?: (patch: Partial<RuleSettings
       'Weighted Die',
       'How the die you move with rolls.',
       st.weightedDie
-        ? '6 and 7 come up a little less often (7 the least), 1 to 5 a little more.'
+        ? '6 and 7 come up a little less often, 1 to 5 a little more.'
         : 'Every number from 1 to 7 is just as likely.',
       seg(
         'Weighted Die',
@@ -511,8 +510,8 @@ export function rulesPanel(st: RuleSettings, edit?: (patch: Partial<RuleSettings
           'Stocks',
           'How share prices move.',
           st.stocks === 'dynamic'
-            ? `Buying lifts prices; selling ${K.sellOff}+ shakes a district.`
-            : 'Trading 10+ shares at once moves the price 10%.',
+            ? `Buying lifts prices; selling ${K.sellOff} or more shakes a district.`
+            : 'Trading 10 or more shares at once moves the price 10%.',
           seg(
             'Stocks',
             ['dynamic', 'classic'] as StockSystem[],
@@ -526,15 +525,15 @@ export function rulesPanel(st: RuleSettings, edit?: (patch: Partial<RuleSettings
       ? setting(
           'plots',
           'Vacant Plots',
-          'Empty properties the buyer picks a building for.',
+          'Empty lots the buyer picks a building for.',
           st.plots === 'all'
             ? 'Every property starts as a plot.'
             : st.plots === 'none'
               ? 'No property starts as a plot.'
               : K.plotsPerDistrict[st.plots] === 1
-                ? '1 of the 4 properties in each district starts as a plot.'
-                : `${K.plotsPerDistrict[st.plots]} of the 4 properties in each district start as plots.`,
-          cycler(
+                ? '1 property in each district starts as a plot.'
+                : `${K.plotsPerDistrict[st.plots]} properties in each district start as plots.`,
+          listStepper(
             'Vacant Plots',
             ['none', 'few', 'some', 'lot', 'all'] as PlotSetting[],
             st.plots,

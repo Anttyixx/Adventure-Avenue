@@ -1328,14 +1328,14 @@ headings are large.
 - **Game settings** are a list of cards, one setting per card and one card per row: Team Style (teams games only; **United**, the default: the team shares all its resources, or
   **Partners**: each teammate keeps their own, see "Partners" under Teams mode), Rule Set, Winning Goal (Team Goal), Weighted Die (Off / On, default Off: 6 and 7 a
   little rarer to roll for movement), Stocks and Vacant Plots (the last two with the Standard rules
-  only). The game info pop-up lists the die (Fair or Weighted) and, in teams games, the team style (United or Partners). Each card has the setting's name, a short line on what it does followed by
-  what the current choice means, and its control (choice pills, the goal's digits or the plots'
-  arrows): beside the text where the panel is wide enough, under it otherwise. When the cards
+  only). The game info pop-up lists the die (Fair or Weighted) and, in teams games, the team style (United or Partners). Each card has the setting's name, one short sentence on what it does, what
+  the current choice means on its own line, and its control (choice pills, the goal's digits or
+  the plots' stepper): beside the text where the panel is wide enough, under it otherwise. When the cards
   don't fit, the list scrolls inside the panel beside a slim scroll line like the board
   carousel's (a gold bar on a faint track: drag it or tap the track); the line hides when
   everything fits, and the list keeps its place when a setting changes.
-- **Vacant Plots:** the amount (None, A few, Some, A lot, All) between two gold arrows that cycle
-  through them, looping. Joined players see the amount only.
+- **Vacant Plots:** the amount (None, A few, Some, A lot, All) in the game's stepper: − for fewer,
+  - for more (− is off at None, + at All). Joined players see it with both buttons off.
 - **Round limit:** no longer offered: games have no round limit (older saved options with one are
   ignored; saved games keep theirs).
 - **Characters:** each seat starts with a different random character and a name. The edit pop-up
