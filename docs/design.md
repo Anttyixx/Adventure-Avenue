@@ -1235,6 +1235,9 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
   with a lighter ring and the number), the name in Lilita 17px (player color mixed 55% with white
   for contrast) and net worth in Lilita 15px. Steps rise from the bottom (`res-rise`, 3rd, 2nd,
   1st, 0.25s apart), the player then drops in (`res-drop`); none with reduced motion.
+  In Teams (`.res-podium.teams`, columns up to 180px) a team's characters stand side by side in
+  `.res-stand.team` (8px overlap), with `.res-mates` (muted 12px 600) under the name; ribbon chips
+  and the table's `.rs-ph.team` tabs show both faces overlapping, the tab with `.rs-mates` (10.5px).
 - **Participation ribbons** (`.res-ribbon`): pill chips, 1.5px border in the player color over a
   16% tint, a teal rosette SVG with lavender tails, muted place, 22px portrait, name, net worth.
 - **Panels** (`.res-panel`): faint glass (4% white, inset glass-line ring), radius 14px, padding

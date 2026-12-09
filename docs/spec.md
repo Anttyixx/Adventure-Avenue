@@ -1051,6 +1051,18 @@ as the stocks pop-up, Standard rules only). On a screen 1100px or wider (a compu
 across the top (200px tall) with the stats table and the stock market side by side under it
 (without stocks the table is centered on its own); narrower screens stack them in that order,
 chart first.
+
+**Teams** (`resultSides` in `ui/results.ts`): everything goes by **team** instead of by player.
+The title names the winning team ("Blue Team wins!") with "Milo & Juno are the champions!" under
+the reason; the podium holds the top three teams, the teammates standing side by side on their
+step, with the team's name, the teammates' names small under it and the team's net worth. Ribbons,
+the chart (one line per team, the key naming teams) and the stats table (one column per team: both
+faces, the team's name and its players) are per team too. Team stats: net worth, highest net
+worth, cash and stocks are the team's own (a shared wallet counted once); fees, salary, dividends,
+commission, spending, properties, shops bought, buyouts, venture cards and squares walked add
+both teammates up; level and biggest fee take the higher; districts count those either teammate
+dominates. A team with a bankrupt player is "Out".
+
 On a screen at least 800px tall the podium stays put and the panels scroll under it; on shorter
 screens the whole pop-up scrolls. "Net worth by round" is a line chart that fills its panel, with
 round numbers, the goal as a dashed gold line, the winner's line thicker, and a key of names.

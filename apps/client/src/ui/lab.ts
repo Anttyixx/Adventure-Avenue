@@ -117,12 +117,7 @@ const rnd = (n: number) => Math.floor(Math.random() * n);
  * Controls for UI elements that were just added or changed: they shake once and glow so they
  * are easy to find. Update this list with each change.
  */
-const RECENT = new Set([
-  'Team cards (teams mode)',
-  "Teammate's turn (team cards)",
-  'Team page (teams mode)',
-  'Hot spot card (camera to the shop)',
-]);
+const RECENT = new Set(['Results screen (teams)', 'Results screen']);
 
 /**
  * Which board the lab plays on: Town with portal links (square, the default) or Twin Lakes (hex),
@@ -3074,6 +3069,24 @@ export async function openLab(app: HTMLElement, section?: string) {
         R.over = true;
         R.winner = ranking(R)[0].id;
         R.endReason = `Reached the ${R.target}G target`;
+        showResults(hud, R, () => hud.modalLayer.lastElementChild?.remove());
+      }),
+      // Teams: three teams (a pair and two solo players) on the podium, with team stats.
+      btn('Results screen (teams)', () => {
+        const R = cloneState(G);
+        R.over = true;
+        R.mode = 'teams';
+        R.sharedCash = true;
+        R.sharedSuits = true;
+        const [a, b, ...rest] = R.order.map((id) => R.players[id]);
+        for (const [t, p] of [a, b, ...rest].entries()) p.team = Math.max(0, t - 1);
+        // Teammates share one color, wallet and shares, and so one net worth each round.
+        b.color = a.color;
+        b.cash = a.cash;
+        b.shares = a.shares.slice();
+        for (const row of R.hist) row[b.id] = row[a.id];
+        R.winner = a.id;
+        R.endReason = `Reached the ${R.target}G team goal`;
         showResults(hud, R, () => hud.modalLayer.lastElementChild?.remove());
       }),
       btn('Results screen (one bankrupt)', () => {

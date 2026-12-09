@@ -5629,6 +5629,68 @@ input[type='range'] {
   margin-bottom: 4px;
   animation: res-drop 0.45s ease-out both;
 }
+/* Teams on the podium: the teammates stand side by side (overlapping a little), with their names
+   small under the team's. */
+.res-podium.teams {
+  grid-template-columns: repeat(3, minmax(0, 180px));
+}
+.res-stand.team {
+  display: flex;
+  align-items: flex-end;
+}
+.res-stand.team .res-body + .res-body {
+  margin-left: -8px;
+}
+.res-mates {
+  max-width: 100%;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  animation: res-drop 0.45s ease-out both;
+  animation-delay: calc(var(--d, 0s) + 0.35s);
+}
+.res-win-mates {
+  margin-top: -6px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.res-ribbon.team .portrait + .portrait {
+  margin-left: -10px;
+}
+.rs-faces {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 2px;
+}
+.rs-ph .rs-faces img {
+  display: block;
+  margin: 0;
+  width: 38px;
+  height: 38px;
+  image-rendering: pixelated;
+}
+.rs-ph.team .rs-faces img {
+  width: 32px;
+  height: 32px;
+}
+.rs-ph.team .rs-faces img + img {
+  margin-left: -6px;
+}
+.rs-mates {
+  display: block;
+  max-width: 120px;
+  margin: 0 auto;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.8);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .res-step {
   display: flex;
   align-items: flex-start;

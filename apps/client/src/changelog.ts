@@ -49,6 +49,11 @@ export const CHANGELOG: ChangelogEntry[] = [
         title: 'Steadier team cards',
         text: "The big character on a team card is the teammate moving first, and it stays big for the team's whole turn. Names keep their places, and the acting player's name lights up.",
       },
+      {
+        tag: 'better',
+        title: 'Team results',
+        text: "At the end of a Teams game, the teams stand on the podium with both teammates side by side, and the stats, chart and ribbons show each team's totals.",
+      },
     ],
     extras: ['Shops that go up show the fee rise', "Team page shows the team's real promotion pay"],
   },
