@@ -902,7 +902,9 @@ input[type='range'] {
   position: absolute;
   right: 10px;
   bottom: calc(10px + var(--badge-h, 0px));
-  width: 300px;
+  /* Wide enough that a 10-letter name fits on every card (Partners rows included, see
+     .pc-mate .mate-name); phones use a narrower card that still fits 6 letters. */
+  width: 336px;
   /* 10% bigger on computer screens (phones keep the compact size below). */
   zoom: 1.1;
   display: flex;
@@ -1563,8 +1565,8 @@ input[type='range'] {
 .pc-mate .mate-name {
   /* The name takes the free room, so both rows' cash and suits line up in columns. */
   flex: 1 1 0;
-  /* Always room for a few letters (the rest slides into view). */
-  min-width: 30px;
+  /* Always room for 10 letters ("Maximilian", 74px; phones 6); longer names slide into view. */
+  min-width: 76px;
   font-family: var(--head);
   font-size: 15px;
 }
@@ -6332,11 +6334,16 @@ input[type='range'] {
   .cards-wrap {
     --card-zoom: 0.72;
     zoom: var(--card-zoom);
+    /* Narrower than on computers: names still get 6 letters (.mate-name below). */
+    width: 312px;
     right: 14px;
     bottom: calc(14px + var(--badge-h, 0px));
   }
   .cards-bar {
     zoom: calc(1 / var(--card-zoom));
+  }
+  .pc-mate .mate-name {
+    min-width: 46px;
   }
   .prompt-text {
     font-size: 13px;

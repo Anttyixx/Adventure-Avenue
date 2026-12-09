@@ -117,7 +117,7 @@ const rnd = (n: number) => Math.floor(Math.random() * n);
  * Controls for UI elements that were just added or changed: they shake once and glow so they
  * are easy to find. Update this list with each change.
  */
-const RECENT = new Set(['Game setup', 'Teams setup', 'Game setup (friend joined)', 'Tooltip: Partners shop']);
+const RECENT = new Set(['Team cards (Partners)', 'Team cards (teams mode)']);
 
 /**
  * Which board the lab plays on: Town with portal links (square, the default) or Twin Lakes (hex),

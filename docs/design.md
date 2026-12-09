@@ -692,10 +692,15 @@ if (!(await ask(`Delete ${d.name}?`, 'Its 4 properties will be removed from the 
     rank bumps, the cash flashes green or red as it counts. Money changes pop out
     beside the card ("+120G" green / "-50G" red). Can win: net worth and portrait pulse gold.
     Pointing at the character shows the player glance; clicking the character opens that player's page in the info pop-up.
-- **One design at every size:** the card is built once, at its computer size (300px wide, shown
+- **Name room:** a name always gets room for **10 letters** on computers (about 74px of Lilita
+  15-16px) and **at least 6** on phones before it slides (`.name-fit`). The card's width is set
+  for that, Partners rows included: `.pc-mate .mate-name` has `min-width` 76px (46px on phones)
+  even with 5-digit cash and a Suit Yourself card in the row. If something new joins a card's
+  row, widen the card rather than shrink the name.
+- **One design at every size:** the card is built once, at its computer size (336px wide, shown
   10% bigger there with `zoom: 1.1`). Phones and short screens (`max-height: 500px`,
   `max-width: 760px`) show the very same card scaled down as a whole (`--card-zoom` 0.72 on
-  `.cards-wrap`; `.cards-bar` undoes it so the chips keep their size), never their own font sizes,
+  `.cards-wrap`, at 312px wide; `.cards-bar` undoes it so the chips keep their size), never their own font sizes,
   rows or icon sizes, so the coin always matches the cash and the layout never changes. Too
   little room still shrinks the cards further (`fitCards`).
 - **Chips under the cards** (`.cards-bar` of `.cards-chip.glass`): one row, right-aligned, 5px

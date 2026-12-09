@@ -49,6 +49,11 @@ export const CHANGELOG: ChangelogEntry[] = [
         title: 'Who owns a shop in Partners',
         text: 'Pointing at a shop in a Partners game shows the player who owns it and the team that controls it.',
       },
+      {
+        tag: 'fix',
+        title: 'Names fit on player cards',
+        text: 'Player cards are a little wider, so names up to 10 letters show in full (6 on phones), Partners cards included.',
+      },
     ],
   },
   {
