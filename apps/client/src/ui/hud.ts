@@ -138,9 +138,9 @@ const WAVE_UNIT = '.dot, .log-icon, .ab-dots, .gc, .fact, .btn, img, svg, .bp-ca
 const WAVE_TEXT = '.tick-text, .rich-title, .prompt-text:not(.rich), .bp-title';
 /** Wrappers the wave looks inside; anything else in the bar moves as one piece. */
 const WAVE_OPEN =
-  '.ask-content, .prompt-text, .ask-status, .rich-body, .facts, .btn-row, .bp, .bp-info, .bp-cards, .bp-actions';
-/** Never animated by the wave (the building picker's tip shows and hides on its own). */
-const WAVE_SKIP = '.ask-leaving, .bp-tip';
+  '.ask-content, .prompt-text, .ask-status, .rich-body, .facts, .btn-row, .bp, .bp-panel, .bp-cards, .bp-actions';
+/** Never animated by the wave (the building picker's details change on their own). */
+const WAVE_SKIP = '.ask-leaving, .bp-det';
 
 /**
  * The pieces of the action bar's content in reading order, for the wave: each letter of its text

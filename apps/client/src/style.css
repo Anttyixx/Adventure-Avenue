@@ -13284,79 +13284,43 @@ div.sl-inline label {
   }
 }
 
-/* Building on a vacant plot (and renovating), in the action bar: the chosen building's details
-   with Build / Skip beside them on top, a row of same-size building cards below. Phones show the
-   cards as picture + price only (the details name the chosen one). */
+/* Building on a vacant plot (and renovating), in the action bar: the question in the tab, the
+   building cards in a grid of four across on the left, and a panel on the right with the hovered
+   or picked building's details over Skip / Build. The panel has a fixed width, so the bar never
+   resizes while choosing. Phones show the cards as picture + price only (the panel names it). */
 .bp {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas:
-    'info actions'
-    'cards cards';
-  align-items: center;
-  gap: 8px 16px;
-  width: 100%;
-  min-width: min(560px, 100%);
-  padding: 8px 0 6px;
-}
-.bp-info {
-  grid-area: info;
-  min-width: 0;
-  min-height: 52px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 1px;
-  font-size: 12px;
-  line-height: 1.3;
-}
-.bp-info p {
-  margin: 0;
-  color: var(--text);
-}
-.bp-info em {
-  font-style: normal;
-  color: var(--muted);
+  grid-template-columns: auto 236px;
+  grid-template-areas: 'cards panel';
+  align-items: stretch;
+  gap: 16px;
+  padding: 2px 0;
 }
 .bp-title {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin-bottom: 1px;
   font: 400 17px var(--head);
-  line-height: 1.15;
-}
-.bp-cost {
-  font-size: 15px;
-  color: var(--accent);
-}
-.bp-hint {
-  color: var(--muted) !important;
-}
-.bp-note {
-  font-weight: 700;
-  color: var(--accent) !important;
-}
-.bp-note.bad {
-  color: var(--bad) !important;
 }
 .bp-cards {
   grid-area: cards;
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(4, 80px);
+  grid-auto-rows: 1fr;
   gap: 6px;
 }
 .bp-card {
   position: relative;
+  width: 100%;
+  box-sizing: border-box;
   min-width: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  padding: 6px 3px 5px;
+  gap: 3px;
+  padding: 9px 4px 7px;
   border: 0;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.07);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
   color: var(--text);
   cursor: pointer;
   transition:
@@ -13365,7 +13329,7 @@ div.sl-inline label {
     box-shadow 0.15s;
 }
 .bp-card:hover {
-  background: rgba(255, 255, 255, 0.13);
+  background: rgba(255, 255, 255, 0.1);
   transform: translateY(-2px);
 }
 .bp-card:focus-visible {
@@ -13374,11 +13338,13 @@ div.sl-inline label {
 }
 .bp-card[aria-pressed='true'] {
   background: rgba(255, 209, 102, 0.16);
-  box-shadow: inset 0 0 0 2px var(--accent);
-  transform: translateY(-2px);
+  box-shadow:
+    inset 0 0 0 2px var(--accent),
+    0 4px 12px rgba(255, 209, 102, 0.2);
+  transform: translateY(-3px);
 }
 .bp-card img {
-  height: 40px;
+  height: 38px;
   width: 100%;
   object-fit: contain;
 }
@@ -13390,26 +13356,12 @@ div.sl-inline label {
   font: 400 11px var(--head);
 }
 .bp-price {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font: 400 12px var(--head);
   color: var(--accent);
-}
-/* How many more of this building the board allows, in the card's top-right corner. */
-.bp-left {
-  position: absolute;
-  top: 3px;
-  right: 3px;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: rgba(16, 26, 51, 0.85);
-  color: var(--text);
-  font: 700 9px/15px var(--body);
-  white-space: nowrap;
-}
-.bp-left.none {
-  color: var(--bad);
-}
-.bp-left b {
-  font-weight: 800;
 }
 .bp-card.off img {
   filter: grayscale(1);
@@ -13419,186 +13371,15 @@ div.sl-inline label {
 .bp-card.off .bp-price {
   color: var(--muted);
 }
-.bp-actions {
-  grid-area: actions;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.bp-actions .btn {
-  white-space: nowrap;
-}
-/* A building's details float above its card, so the bar itself never changes size. */
-.bp {
-  position: relative;
-}
-.bp-tip {
-  position: absolute;
-  bottom: calc(100% + 14px);
-  left: 50%;
-  z-index: 3;
-  width: 250px;
-  box-sizing: border-box;
-  padding: 9px 12px 10px;
-  border-top: 5px solid var(--pc);
-  border-radius: 12px;
-  font-size: 12px;
-  line-height: 1.3;
-  pointer-events: none;
-  opacity: 0;
-  transform: translate(-50%, 6px);
-  transition:
-    opacity 0.12s,
-    transform 0.12s;
-}
-.bp-tip.show {
-  opacity: 1;
-  transform: translate(-50%, 0);
-}
-.bp-tip p {
-  margin: 2px 0 0;
-}
-.bp-tip em {
-  font-style: normal;
-  color: var(--muted);
-}
-.bp-tip-title {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  font: 400 16px var(--head);
-}
-/* The picker is taller than a one-line question: let the bar and its text area fit it. */
-.prompt-center:has(.bp) {
-  max-height: none;
-}
-.prompt-center .prompt-text:has(> .bp) {
-  max-height: none;
-  overflow: visible;
-}
-@media (max-height: 500px), (max-width: 760px) {
-  .bp {
-    gap: 6px 10px;
-    padding: 4px 0;
-  }
-  .bp-info {
-    min-height: 0;
-    font-size: 10px;
-    line-height: 1.25;
-  }
-  .bp-title {
-    font-size: 14px;
-    margin: 0;
-  }
-  .bp-cost {
-    font-size: 12px;
-  }
-  .bp-actions {
-    flex-direction: row;
-  }
-  .bp-actions .btn {
-    padding: 6px 10px;
-    font-size: 13px;
-  }
-  .bp-cards {
-    gap: 4px;
-  }
-  .bp-card {
-    padding: 3px 2px;
-  }
-  .bp-card img {
-    height: 26px;
-  }
-  /* Phones: just the number, so the badge doesn't cover the picture. */
-  .bp-left {
-    top: 2px;
-    right: 2px;
-    padding: 0 4px;
-    font-size: 8px;
-    line-height: 13px;
-  }
-  .bp-left-word {
-    display: none;
-  }
-  .bp-name {
-    display: none;
-  }
-  .bp-price {
-    font-size: 10px;
-  }
-}
-
-/* The building picker in the refreshed action bar: cards are soft inset tiles with an even
-   hairline edge (no one-sided edges anywhere), the chosen one gold and lifted; Build / Skip stack
-   like any two-choice question; the details tip has the player's color as a ring all round; how
-   many more of a building may go up is a row of dots (filled = still free). */
-.bp-card {
-  border-radius: 14px;
-  padding: 10px 8px 8px;
-  gap: 3px;
-  background: rgba(255, 255, 255, 0.05);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
-}
-.bp-card:hover {
-  background: rgba(255, 255, 255, 0.1);
-}
-.bp-card[aria-pressed='true'] {
-  background: rgba(255, 209, 102, 0.16);
-  box-shadow:
-    inset 0 0 0 2px var(--accent),
-    0 4px 12px rgba(255, 209, 102, 0.2);
-  transform: translateY(-3px);
-}
-/* A plain line of text (the wave splits it into words, which a flex row would space apart). */
-.bp-info .bp-title {
-  display: block;
-}
-.bp-actions {
-  flex-direction: row;
-  align-items: center;
-  align-self: start;
-  gap: 8px;
-}
-.bp-actions .btn {
-  padding: 8px 20px;
-}
-.bp-tip {
-  border: 0;
-  border-radius: 16px;
-  background: linear-gradient(180deg, rgba(28, 40, 74, 0.97), rgba(16, 26, 51, 0.97));
-  box-shadow:
-    0 0 0 2px var(--pc),
-    0 12px 30px rgba(0, 0, 0, 0.35),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
-}
-/* The dots sit in the card's own flow, centered above the picture, so they never touch its edge. */
+/* How many more of this building the board allows: a row of dots above the picture (filled =
+   still free, red outlines when none are left). */
 .bp-left {
-  position: static;
   display: flex;
   justify-content: center;
   gap: 3px;
   height: 5px;
   margin-bottom: 2px;
-  padding: 0;
-  background: none;
 }
-/* Every card the same size, whatever its name or price. */
-.bp-cards {
-  grid-auto-rows: 1fr;
-}
-.bp-card {
-  width: 100%;
-  box-sizing: border-box;
-  overflow: hidden;
-}
-.bp-price {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .bp-left i {
   width: 5px;
   height: 5px;
@@ -13612,15 +13393,100 @@ div.sl-inline label {
 .bp-left.none i {
   box-shadow: inset 0 0 0 1px rgba(255, 138, 138, 0.6);
 }
-@media (max-height: 500px), (max-width: 760px) {
-  .bp-actions {
-    flex-direction: row;
+/* The panel: the details at the top, Skip / Build at the bottom right. */
+.bp-panel {
+  grid-area: panel;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+.bp-det {
+  font-size: 13px;
+  line-height: 1.35;
+}
+.bp-det p {
+  margin: 3px 0 0;
+}
+.bp-det em {
+  font-style: normal;
+  font-weight: 700;
+  color: var(--accent);
+}
+.bp-det.empty {
+  display: flex;
+  align-items: center;
+  flex: 1;
+}
+.bp-det-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font: 400 18px var(--head);
+  line-height: 1.15;
+}
+.bp-cost {
+  font-size: 15px;
+  color: var(--accent);
+}
+.bp-hint {
+  color: var(--muted);
+}
+.bp-note {
+  font-weight: 700;
+  color: var(--accent);
+}
+.bp-note.bad {
+  color: var(--bad);
+}
+.bp-det.fresh {
+  animation: bp-fresh 0.25s ease-out;
+}
+@keyframes bp-fresh {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
   }
-  .bp-actions .btn {
-    padding: 6px 10px;
+}
+.bp-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+.bp-actions .btn {
+  white-space: nowrap;
+}
+/* The picker is taller than a one-line question: let the bar and its text area fit it. */
+.prompt-center:has(.bp) {
+  max-height: none;
+}
+.prompt-center .prompt-text:has(> .bp) {
+  max-height: none;
+  overflow: visible;
+}
+@media (max-height: 500px), (max-width: 760px) {
+  .bp {
+    grid-template-columns: auto 180px;
+    gap: 10px;
+  }
+  .bp-cards {
+    grid-template-columns: repeat(4, 52px);
+    gap: 4px;
   }
   .bp-card {
-    padding: 7px 5px 6px;
+    padding: 6px 3px 5px;
+    gap: 2px;
+  }
+  .bp-card img {
+    height: 26px;
+  }
+  .bp-name {
+    display: none;
+  }
+  .bp-price {
+    font-size: 10px;
   }
   .bp-left {
     gap: 2px;
@@ -13629,6 +13495,28 @@ div.sl-inline label {
   .bp-left i {
     width: 4px;
     height: 4px;
+  }
+  .bp-det {
+    font-size: 11px;
+    line-height: 1.3;
+  }
+  .bp-det-title {
+    font-size: 14px;
+  }
+  .bp-cost {
+    font-size: 12px;
+  }
+  .bp-actions {
+    gap: 5px;
+  }
+  .bp-actions .btn {
+    padding: 5px 10px;
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bp-det.fresh {
+    animation: none;
   }
 }
 
@@ -17274,24 +17162,26 @@ button.team-chip:active {
   transform: scale(0.95);
 }
 
-/* The dice tray: the picker's question above the two dice, each on its own (no box), drawn
+/* The dice tray: the question in the tab, then one row: a short line, the two dice, Go. Each die
+   is on its own (no box), drawn
    like the board's die and floating gently (each a little out of step); the selected one grows
    20% and glows with a slow gold pulse (a pointed-at one grows too). The teammate watching (`.watch`) sees the same dice, which they can
    point at but not pick. */
 .team-pick {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 18px;
 }
 .team-pick-q {
-  text-align: center;
+  max-width: 190px;
+  font-size: 15px;
+  line-height: 1.3;
 }
 .team-tray {
   display: flex;
   justify-content: center;
-  gap: 22px;
-  padding: 4px 0 2px;
+  gap: 18px;
+  padding: 2px 4px;
 }
 .team-die {
   display: grid;

@@ -590,12 +590,13 @@ export function investAmountModal(hud: Hud, G: GameState, sqId: number, lim: num
 // ------------------------------------------------------------------ build / renovate
 
 /**
- * Pick a building, in the action bar: the details of the chosen building on the left (what a
- * rival pays and what the owner gets, or why it can't be built), a row of same-size building
- * cards (picture, name, price) in the middle, and Skip / Build (with the cost under it) on the right. Tapping a card
- * selects it (hovering or focusing one previews it); tapping the selected card again, or Build,
- * builds it. On phones the details and buttons sit above the cards. `extra` is added to every
- * cost (renovating). Cash is on the player's card, so it is not repeated here.
+ * Pick a building, in the action bar: the question in the tab, the same-size building cards
+ * (picture, name, price) in a grid of four across on the left, and a panel on the right with the
+ * hovered or picked building's details (what a rival pays and what the owner gets, or why it
+ * can't be built) and Skip / Build (with the cost under it) below them. Tapping a card selects
+ * it (hovering or focusing one previews it); tapping the selected card again, or Build, builds
+ * it. `extra` is added to every cost (renovating). Cash is on the player's card, so it is not
+ * repeated here.
  */
 export function buildPrompt(
   hud: Hud,
@@ -618,21 +619,14 @@ export function buildPrompt(
         : 'You can’t afford it right now.';
   let picked: BuildingKey | null = null;
 
-  // The bar's own text and buttons never change while choosing, so the bar never resizes:
-  // a building's details show in a tip floating above its card instead.
-  const info = h(
-    'div',
-    { class: 'bp-info' },
-    h('div', { class: 'bp-title' }, text),
-    h(
-      'p',
-      { class: 'bp-hint' },
-      extra
-        ? `Each costs its price + ${fmt(extra)} to swap in. Tap one to see what it does, then ${verb}.`
-        : `Tap a building to see what it does, then ${verb}.`,
-    ),
-  );
-  const tip = h('div', { class: 'bp-tip glass', role: 'status', 'aria-live': 'polite' });
+  // The question goes in the tab. The cards sit in a grid on the left; the panel on the right
+  // shows the hovered or picked building (what it does for rivals and for you), with Skip and
+  // Build under it. The panel keeps its size, so the bar never resizes while choosing.
+  const title = h('div', { class: 'bp-title' }, text);
+  const empty = extra
+    ? `Each costs its price + ${fmt(extra)} to swap in. Tap one to see what it does.`
+    : 'Tap a building to see what it does.';
+  const det = h('div', { class: 'bp-det', role: 'status', 'aria-live': 'polite' });
   // The cost of the building picked sits under Build; before a pick it says to pick one, so the
   // button keeps its size.
   const go = h(
@@ -641,30 +635,31 @@ export function buildPrompt(
     buttonLabel(verb, 'Pick one'),
   ) as HTMLButtonElement;
   const skip = h('button', { class: 'btn ghost', onclick: () => hud.resolvePrompt(null) }, 'Skip');
-  /** Show a building's details above its card, or hide the tip. */
+  /** Show a building's details in the panel, or the hint when none is picked or pointed at. */
   const describe = (b: BuildingKey | null) => {
-    clear(tip);
-    tip.classList.toggle('show', !!b);
-    if (!b) return;
+    clear(det);
+    det.classList.toggle('empty', !b);
+    if (!b) {
+      det.append(h('p', { class: 'bp-hint' }, empty));
+      return;
+    }
     const def = BUILDINGS.find((x) => x.b === b)!;
     const why = blocked(b);
     const over = !why && cost(b) > p.cash;
-    tip.append(
-      h('div', { class: 'bp-tip-title' }, def.name, h('span', { class: 'bp-cost' }, fmt(cost(b)))),
+    det.append(
+      h('div', { class: 'bp-det-title' }, def.name, h('span', { class: 'bp-cost' }, fmt(cost(b)))),
       h('p', null, h('em', null, 'Rivals: '), BUILDING_INFO[b].rival),
       h('p', null, h('em', null, 'You: '), BUILDING_INFO[b].owner),
     );
-    if (why) tip.append(h('p', { class: 'bp-note bad' }, why));
+    if (why) det.append(h('p', { class: 'bp-note bad' }, why));
     else if (over)
-      tip.append(h('p', { class: 'bp-note' }, 'More than your cash: sell at the end of your turn.'));
-    // Centered over the card, kept inside the picker's width.
-    const card = cards[BUILDABLE.findIndex((x) => x.b === b)];
-    const box = tip.parentElement;
-    if (!box) return;
-    const half = tip.offsetWidth / 2;
-    const mid = card.offsetLeft + card.offsetWidth / 2;
-    tip.style.left = `${Math.max(half, Math.min(box.clientWidth - half, mid))}px`;
+      det.append(h('p', { class: 'bp-note' }, 'More than your cash: sell at the end of your turn.'));
+    // A fresh line fades in each time.
+    det.classList.remove('fresh');
+    void det.offsetWidth;
+    det.classList.add('fresh');
   };
+  describe(null);
   const cards: HTMLButtonElement[] = BUILDABLE.map((def) => {
     const key = (def.b === 'star3' ? 'star0' : def.b === 'circus' ? 'circus0' : def.b) as PropKey;
     // How many more can go up on this board (renovating counts the building being replaced).
@@ -713,10 +708,9 @@ export function buildPrompt(
     h(
       'div',
       { class: 'bp', style: `--pc:${color}` },
-      info,
-      tip,
+      title,
       h('div', { class: 'bp-cards', role: 'group', 'aria-label': 'Buildings' }, ...cards),
-      h('div', { class: 'bp-actions' }, skip, go),
+      h('div', { class: 'bp-panel' }, det, h('div', { class: 'bp-actions' }, skip, go)),
     ),
     [],
     p.color,

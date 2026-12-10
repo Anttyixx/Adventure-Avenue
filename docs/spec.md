@@ -1565,12 +1565,12 @@ out (a quick swell, then shrinking away) and pop into the picker's action bar. T
 chooses which die they take, and their teammate gets the other. As the teammates swap who moves
 first every round, they also take turns picking (a person teamed with a CPU picks in the first
 round, the CPU in the second, and so on).
-Equal dice skip the choice ("Rosa and Milo both move 3."). The dice tray (action bar) shows the
-question ("Rosa, pick your die. Milo gets the other.") above the two dice, drawn like the dice
+Equal dice skip the choice ("Rosa and Milo both move 3."). The dice tray (action bar) has the
+title "Rosa, pick your die" in its tab and one row: "Milo gets the other one.", the two dice and Go, drawn like the dice
 rolled on the board but smaller, each on its own (no box or names), floating gently; the selected
 die grows a little bigger than the other (so does a die being pointed at) and glows with a slow gold pulse. It starts on the die the picker rolled. When the picker is a CPU
-or a friend on another device, their teammate sees the same dice in their own action bar ("Rosa is
-picking a die. Milo, point at one to see your moves."), with the picker's current selection
+or a friend on another device, their teammate sees the same dice in their own action bar (tab "Rosa is
+picking a die", text "Milo, point at one to see your moves."), with the picker's current selection
 glowing (online it follows the picker's taps as they make them); they can point at either die to
 light the board for it, but only the picker chooses. Tapping (or hovering) a die lights the board: where the picker could stop
 glows as usual (pins in their color) with gold pulsing rings, where the teammate could stop glows with the classic white rings (without pins), and the
@@ -1850,14 +1850,7 @@ waits. When the bar's content changes, the old words lift away letter by letter 
 new ones bounce in like a little wave, once the bar has made room for them. Questions stay short ("Buy this Bay
 Market shop?", "Buy out Milo's Bay Market shop at 5x?") and the numbers that go with them (price,
 cash after, your cash, value, high bid...) show as chips under the question, most important first. It slides up when a question is asked and back down once it
-is answered, and is hidden otherwise. Building and renovating use a building picker in the bar: the question and a hint on the left,
-Build (gold) and Skip on the right, and a row of seven same-size cards (picture, name, price)
-below. Hovering or tapping a card shows its name, cost and what it does for rivals and for you in a
-tip floating just above that card; the bar's own text and buttons never change while choosing, so
-the bar never resizes. Tapping selects a card (gold ring). Building takes Build or a second tap on
-the selected card, so one stray tap never builds. Buildings you can't build are greyed out and the
-tip says why (all 3 already built, or can't afford). Phones show the cards as picture and price
-only, with the question and buttons above them. Trades
+is answered, and is hidden otherwise. Building and renovating use a building picker in the bar: the question sits in the bar's tab, the seven same-size cards (picture, name, price) fill a grid four across on the left, and a details panel on the right shows the hovered or tapped card's name, cost and what it does for rivals and for you, with Skip and Build (gold) under it. Before a pick the panel shows a short hint; the bar never resizes while choosing. Tapping selects a card (gold ring). Building takes Build or a second tap on the selected card, so one stray tap never builds. Buildings you can't build are greyed out and the panel says why (all 3 already built, or can't afford). Phones show the cards as picture and price only. Trades
 use the bar too (see Trades), and so do stock amounts (the market in a pop-up above the bar). Choices
 with more to them (investing amounts, auctions) open their own windows.
 

@@ -567,26 +567,20 @@ hint)` in `ui/pick.ts`, `.q-hint`; bold parts with `bold()`, never HTML strings)
 - **Don't:** put forms, lists or scrolling areas here (→ side panel / pop-up).
 - **Picker variant** (`.bp`, building on a vacant plot / renovating, `buildPrompt` in
   `ui/modals.ts`): when the choice is one of several pictured things and each needs explaining,
-  use a grid: the question and a muted hint top left (they never change while choosing, so the bar
-  keeps one size), the buttons side by side top right (ghost Skip, then gold "Build" disabled until a
-  pick, with "Pick one" under it, then the picked building's cost). The hovered or selected card's details float in a glass tip above that
-  card (`.bp-tip`: 250px, 5px top edge in the player color, Lilita name + gold price, then muted
-  "Rivals:"/"You:" lines, kept inside the picker's width), and a row of same-size cards below (inset surface,
-  radius 10, picture 40px, Lilita name 11px, gold price; selected = gold tint + 2px inset gold
-  ring + lifted; unavailable = greyscale picture and muted text, still selectable to read why).
-  Refreshed look: cards are 14px inset tiles with an even 1px hairline (selected: gold tint, 2px
-  inset gold ring, a soft gold glow, lifted 3px); Skip / Build side by side; the tip has the player's color as a 2px ring all round (no top edge);
-  how many more of a building the board allows is a row of `K.buildingLimit` dots in the card's
-  own flow, centered above the picture so they never touch its edge (filled gold = still free, red
-  outlines when none are left); every card is the same size. Cards join the bar's wave.
-  Layout: the question and hint top left, Skip / Build side by side in the top right, the cards
-  across the full width below (cards padded 10px 8px 8px, 7px 5px 6px on phones, so nothing inside
-  nears their edge). If a centered bar squeezes the cards so their names are cut short, the bar
-  moves to the bottom-left corner for this window size (`abLeftAt` in `chooseAskLayout`), like any
-  question that doesn't fit centered.
-  Choosing is two steps (select, then the main button or a second tap on the card) so one stray
-  tap never commits money. Phones: cards become picture + price only, buttons sit in a row beside
-  the details. The bar lifts its height cap for it (`.prompt-center:has(.bp)`).
+  use a two-column grid (`auto 236px`, gap 16; phones `auto 180px`). The question is a
+  `.bp-title`, so it moves into the bar's tab. Left: the cards (`.bp-cards`) four across in
+  same-size 80px columns (52px on phones, picture + price only). Right: the details panel
+  (`.bp-panel`) with the picked or hovered card's details on top (`.bp-det`, `aria-live`:
+  Lilita 18px name + gold price, then 13px "Rivals:"/"You:" lines with gold labels, then a muted
+  note, red when it can't be built) and Skip (ghost) / Build (gold, "Pick one" under it, then the
+  cost) at the bottom right. Before a pick the panel shows a muted hint (`.bp-det.empty`). New
+  details fade up in 0.2s (`.fresh`, off with reduced motion) and skip the bar's wave. Cards:
+  14px inset tiles with an even 1px hairline (selected: gold tint, 2px inset gold ring, a soft
+  gold glow, lifted 3px; unavailable = greyscale picture and muted text, still selectable to read
+  why); how many more of a building the board allows is a row of `K.buildingLimit` dots above
+  the picture (filled gold = still free, red outlines when none are left). Cards join the bar's
+  wave. Choosing is two steps (select, then the main button or a second tap on the card) so one
+  stray tap never commits money. The bar lifts its height cap for it (`.prompt-center:has(.bp)`).
 
 Example (TypeScript):
 
@@ -971,8 +965,9 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
 - **Team Style card** in the rules panel (`.su-set-money`, teams games only): the first setting
   card, "Team Style", with **United** / **Partners** (`seg`) and a line on what the picked style
   shares. Random teams are only the seat bar's **Random Teams** button, not a setting.
-- **Dice tray** (`ui/teamdice.ts`, inside the action bar as a rich prompt): the question centered
-  above `.team-tray`, two bare `.team-die` buttons (no box, border or label; 22px apart), each
+- **Dice tray** (`ui/teamdice.ts`, inside the action bar as a rich prompt): the title ("Rosa, pick
+  your die" / "Rosa is picking a die") sits in the bar's tab; the body is one row (`.team-pick`,
+  gap 18): the short line (`.team-pick-q`, 15px, max 190px), then `.team-tray`, two bare `.team-die` buttons (no box, border or label; 18px apart), each
   holding the board's die as a 46px vector image (`rolledDie`, `.rolled-die`: the same shape,
   outline, shadow and pips as `BoardView.paintDie`). Each die floats (`.team-die-float`: 5px up
   and down over 2.6s, the two half a cycle apart); the selected or hovered die grows to 1.2x
