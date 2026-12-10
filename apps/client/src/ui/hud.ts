@@ -2347,6 +2347,7 @@ export class Hud {
     const rect = a.getBoundingClientRect();
     const to = { w: rect.width, h: rect.height };
     if (Math.abs(to.w - from.w) < 1 && Math.abs(to.h - from.h) < 1) return;
+    this.chip.resizing(to.w, to.h);
     const style = getComputedStyle(a);
     const content = h('div', { class: 'ask-content' });
     const bl = parseFloat(style.borderLeftWidth);

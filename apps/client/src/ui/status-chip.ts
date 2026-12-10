@@ -55,6 +55,15 @@ export class StatusChip {
     return this.mode === 'ask' && this.bar.classList.contains('show');
   }
 
+  /** The bar's size at the end of its current resize (set by `Hud.morphAsk`). */
+  private end: { w: number; h: number } | null = null;
+
+  /** The bar is resizing to this size: the tab aims for where the bar ends up. */
+  resizing(w: number, h: number) {
+    this.end = { w, h };
+    this.kick();
+  }
+
   /** The tab's width for the current question. */
   get tabWidth() {
     return this.tabW;
@@ -155,10 +164,19 @@ export class StatusChip {
     const base = this.root.getBoundingClientRect();
     const b = bar.getBoundingClientRect();
     if (this.mode === 'ask') {
-      const phone = b.width < 560;
+      // Head for where the bar will be once it finishes resizing, not where it is this frame, so
+      // the tab flies straight to its corner instead of landing short and sliding along. The bar
+      // grows from its bottom middle (bottom left when it sits bottom left).
+      let { left, top, width } = b;
+      if (this.end && bar.classList.contains('morphing')) {
+        if (!bar.closest('.ab-left')) left = b.left + b.width / 2 - this.end.w / 2;
+        top = b.bottom - this.end.h;
+        width = this.end.w;
+      }
+      const phone = width < 560;
       return {
-        l: b.left - base.left + (phone ? 16 : 22),
-        t: b.top - base.top - (TAB_H - TAB_OVERLAP),
+        l: left - base.left + (phone ? 16 : 22),
+        t: top - base.top - (TAB_H - TAB_OVERLAP),
         w: this.tabW,
         h: TAB_H,
       };
