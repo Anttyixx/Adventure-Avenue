@@ -37,11 +37,23 @@ const ICON_BG: Record<IconKind, string> = {
   alert: '#e8590c',
 };
 
+/** `painted`: the glossy white sprites in `status-icons-v24/`; `previous`: the line icons above. */
+export const ICON_SET: string = 'painted';
+// 72px copies of the 256px source art: sharp on every screen at the 15-20px they show at.
+const ICON_ART = import.meta.glob<string>('../assets/status-icons-v24/small/*.png', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+});
+const iconArt = (k: IconKind) => ICON_ART[`../assets/status-icons-v24/small/${k}.png`];
+
 export function kindIcon(kind: IconKind | undefined) {
   const k = kind ?? 'effect';
-  const svg = `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON_PATHS[k]}</svg>`;
   const el = h('span', { class: `log-icon k-${k}`, style: `background:${ICON_BG[k]}`, title: k });
-  el.innerHTML = svg;
+  const art = ICON_SET === 'painted' ? iconArt(k) : undefined;
+  if (art) el.append(h('img', { src: art, alt: '', draggable: 'false' }));
+  else
+    el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON_PATHS[k]}</svg>`;
   return el;
 }
 

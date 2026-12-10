@@ -45,7 +45,10 @@ export const CHANGELOG: ChangelogEntry[] = [
         text: 'The status line starts with a round chip in the player’s color showing what’s happening. When you have a choice to make, the chip pops up into a tab above the bar that holds the question, and drops back in when you answer.',
       },
     ],
-    extras: ['The main button floats gently while it waits'],
+    extras: [
+      'New glossy icons in the status chip and game log',
+      'The main button floats gently while it waits',
+    ],
   },
   {
     id: '2026-12-09-partner-bots',
