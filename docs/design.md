@@ -855,7 +855,13 @@ if (!(await ask(`Delete ${d.name}?`, 'Its 4 properties will be removed from the 
   Stocks (`marketView(..., { split: true })`);
   a player (`playerOverview`: three columns. First: the head (sprite, name + CPU tag,
   level/rank/suits, net worth in Lilita 26px at the right; the head wraps, so on a narrow page
-  the net worth drops below the name instead of squeezing it), an 8px goal bar (`.pv-goal`;
+  the net worth drops below the name instead of squeezing it; the sprite sits in `.pv-avatar`, which
+  carries the player card's Boon/Boom sparkles `.pc-fx` bigger: 6px/4px particles rising 50px via
+  `--rise`), the effect tiles (`.pv-effects`: a grid of tiles min 150px, 6px apart; `.pv-effect`:
+  12px radius, white 5% with a 1px inset hairline, a 30px icon square (9px radius) on `--tone` 18%
+  in `--tone` (`--good`, `--bad`, gold `#ffc23d` for Boom, else `--pc`), the name in Lilita 14px
+  with a 12px muted clock `.pv-effect-turn` for until-next-turn effects, the detail muted 11px;
+  both one line with ellipsis), an 8px goal bar (`.pv-goal`;
   hover/focus pops a `.pv-tip` with the percentage and what is left), a muted "Next promotion
   pays" line, then the ring chart. Second: properties as a one-column list (`.pv-row`: 4px
   district left edge, 40px building art on the left, then the kind in bold over the district with

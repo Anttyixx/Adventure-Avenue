@@ -1059,7 +1059,7 @@ input[type='range'] {
     opacity: 0.9;
   }
   100% {
-    translate: 0 -30px;
+    translate: 0 var(--rise, -30px);
     scale: 1;
     opacity: 0;
   }
@@ -11515,6 +11515,24 @@ div.sl-inline label {
   width: auto;
   flex: none;
 }
+/* The character(s) with Boon / Boom sparkles rising round them (the player cards' `.pc-fx`, bigger). */
+.pv-avatar {
+  position: relative;
+  flex: none;
+  isolation: isolate;
+}
+.pv-avatar .pc-fx {
+  --rise: -50px;
+  inset: -6px -12px 0;
+}
+.pv-avatar .pc-fx i {
+  width: 6px;
+  height: 6px;
+}
+.pv-avatar .pc-fx i:nth-child(even) {
+  width: 4px;
+  height: 4px;
+}
 /* Teams: both teammates side by side, the second a step behind. */
 .pv-sprites {
   flex: none;
@@ -11587,29 +11605,85 @@ div.sl-inline label {
   width: 16px;
   height: 16px;
 }
-.pv-tags {
+/* What is affecting the player right now: a tile per effect under the head (icon on a tint of
+   the effect's tone, short name, what it does and how long). */
+.pv-effects {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr));
+  gap: 6px;
+}
+.pv-effect {
+  --tone: var(--pc);
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-.pv-tag {
-  max-width: 100%;
-  display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 10px 6px 6px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+.pv-effect.good {
+  --tone: var(--good);
+}
+.pv-effect.bad {
+  --tone: var(--bad);
+}
+.pv-effect.k-boom {
+  --tone: #ffc23d;
+}
+.pv-effect-ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--tone) 18%, transparent);
+  color: var(--tone);
+}
+.pv-effect-ico img,
+.pv-effect-ico .mini-die-wrap {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+.pv-effect-ico .pg-line,
+.pv-effect-ico svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+.pv-effect-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.15;
+}
+.pv-effect-text b {
+  font: 400 14px var(--head);
+}
+.pv-effect-turn {
+  display: inline-block;
+  margin-left: 5px;
+  color: var(--muted);
+  vertical-align: -1px;
+}
+.pv-effect-turn .pg-line,
+.pv-effect-turn svg {
+  width: 12px;
+  height: 12px;
+}
+.pv-effect-text small,
+.pv-effect-text b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pv-effect-text small {
   font-size: 11px;
-  font-weight: 700;
-}
-.pv-tag img {
-  width: 14px;
-  height: 14px;
-}
-.pv-tag.bad {
-  background: rgba(255, 107, 107, 0.2);
-  color: #ffb0b0;
+  color: var(--muted);
 }
 .pv-nw-row {
   display: flex;

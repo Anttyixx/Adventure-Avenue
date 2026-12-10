@@ -16,11 +16,7 @@ import {
   cpuLevelName,
   cpuStyleName,
   dominated,
-  isClosed,
   shopsClosed,
-  teamMode,
-  teamBoon,
-  feeBoost,
   maxValue,
   teammate,
   netWorth,
@@ -45,7 +41,7 @@ import {
   teamChip,
   teamColorName,
 } from '../names';
-import { boonIconURL, suitIconURL, wildIconURL } from '../icons';
+import { suitIconURL, wildIconURL } from '../icons';
 import { bodyURL, portraitURL } from '../sprites';
 import { nameText } from './marquee';
 import { goalText } from './overview';
@@ -56,6 +52,7 @@ import { TIMING as T } from '../timing';
 import { liveTurnKey, logView, namesInColor, turnKeys, type IconKind } from './log';
 import { InfoPopup, type InfoPage } from './info';
 import { miniDie } from './teamdice';
+import { boonSparkles, playerEffects } from './effects';
 import { StatusChip } from './status-chip';
 
 export interface PromptButton<T> {
@@ -99,13 +96,6 @@ const ZOOM_TITLES = {
   auto: 'Auto zoom: the game is showing part of the board. You can still zoom; tap to reset.',
   locked: 'Locked zoom: the game is showing something. Your zoom comes back in a moment.',
 };
-
-/** A small 24 x 24 line icon (design.md: line paths, never emoji) for the glance pop-up. */
-function lineIcon(d: string): HTMLElement {
-  const el = h('span', { class: 'pg-line', 'aria-hidden': 'true' });
-  el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
-  return el;
-}
 
 /** A status line's text with names in their colors; a trailing "..." becomes three bouncing dots. */
 function statusText(G: GameState | undefined, text: string): (string | HTMLElement)[] {
@@ -1692,27 +1682,12 @@ export class Hud {
     const G = this.G;
     const boon = Math.max(0, ...members.map((id) => (G.players[id].bankrupt ? 0 : G.players[id].boon)));
     const kind = boon <= 0 ? '' : boon >= K.boom ? 'boom' : 'boon';
-    let fx = side.querySelector<HTMLElement>(':scope > .pc-fx');
+    const fx = side.querySelector<HTMLElement>(':scope > .pc-fx');
     if ((fx?.dataset.kind ?? '') !== kind) {
       fx?.remove();
-      fx = null;
-      if (kind) {
-        const name = kind === 'boom' ? 'Boom' : 'Boon';
-        fx = h(
-          'span',
-          {
-            class: `pc-fx ${kind}`,
-            'data-kind': kind,
-            role: 'img',
-            'aria-label': `${name}: ${Math.round(boon * 100)}% commission until their next turn`,
-          },
-          ...Array.from({ length: 7 }, (_, i) => h('i', { style: `--i:${i}` })),
-        );
-        side.append(fx);
-      }
-    }
-    if (fx)
-      fx.title = `${kind === 'boom' ? 'Boom' : 'Boon'}: ${Math.round(boon * 100)}% commission on every fee paid until their next turn`;
+      const spark = boonSparkles(boon, 'until their next turn');
+      if (spark) side.append(spark);
+    } else if (fx) fx.title = boonSparkles(boon, 'until their next turn')!.title;
     const saved = members
       .map((id) => G.players[id])
       .filter((q) => (q.motelMoves ?? 0) > 0 && !q.bankrupt)
@@ -1820,43 +1795,14 @@ export class Hud {
 
   /** The glance pop-up's line per effect on player `p` right now (none: an empty list). */
   private glanceRows(p: Player): HTMLElement[] {
-    const row = (icon: HTMLElement | string, text: string, kind = '') =>
-      h('div', { class: `pg-row ${kind}` }, h('span', { class: 'pg-ico' }, icon), h('span', null, text));
-    const rows: HTMLElement[] = [];
-    const G = this.G;
-    // Teams: effects belong to the whole team and last until the team's next turn.
-    const team = teamMode(G);
-    const until = team ? "until the team's next turn" : 'until their next turn';
-    const boon = team ? teamBoon(G, p) : p.boon;
-    const boost = team ? feeBoost(G, p) : p.boost;
-    if (p.bankrupt) return [row(lineIcon('M6 6l12 12M18 6 6 18'), 'Bankrupt', 'bad')];
-    if (boon > 0) {
-      const boom = boon >= K.boom;
-      rows.push(
-        row(
-          h('img', { src: boonIconURL(boom ? 'boom' : 'boon'), alt: '' }),
-          `${boom ? 'Boom' : 'Boon'}: earns ${Math.round(boon * 100)}% of every fee paid, ${until}`,
-          'good',
-        ),
-      );
-    }
-    if (boost > 1)
-      rows.push(
-        row(
-          lineIcon('M12 19V5M6 11l6-6 6 6'),
-          `Fees ${Math.round((boost - 1) * 100)}% higher ${until}`,
-          'good',
-        ),
-      );
-    if (team ? shopsClosed(G, p) : isClosed(p))
-      rows.push(row(lineIcon('M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3'), `Shops closed ${until}`, 'bad'));
-    const saved = p.motelMoves ?? 0;
-    if (saved > 0)
-      rows.push(row(miniDie(saved), `${saved} saved space${saved > 1 ? 's' : ''} added to the next roll`));
-    if (canPromote(p))
-      rows.push(row(h('img', { src: suitIconURL(0, true), alt: '' }), 'All four suits: back to the bank!'));
-    if (this.autoPids.has(p.id)) rows.push(row(lineIcon('M8 5v14l11-7z'), 'Auto play is on'));
-    return rows;
+    return playerEffects(this.G, p, { auto: this.autoPids.has(p.id) }).map((e) =>
+      h(
+        'div',
+        { class: `pg-row ${e.tone}` },
+        h('span', { class: 'pg-ico' }, e.icon()),
+        h('span', null, e.line),
+      ),
+    );
   }
 
   /** Beside the card, on the board side (above it when the cards run along the bottom). */

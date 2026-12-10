@@ -7,15 +7,12 @@
  */
 import {
   BUILDINGS,
-  K,
   PLAYER_COLORS,
   cpuLevelName,
   cpuStyleName,
   SUITS,
   allies,
   canPromote,
-  feeBoost,
-  isClosed,
   shopsClosed,
   isShopLike,
   maxValue,
@@ -34,11 +31,12 @@ import {
   type Square,
 } from '@aa/engine';
 import { SHOP_TIERS, SHOP_TIER_NAMES, STAR3_TIERS, STAR3_TIER_NAMES, propertyIconURL, tierFor } from '../art';
-import { boonIconURL, suitIconURL, wildIconURL } from '../icons';
+import { suitIconURL, wildIconURL } from '../icons';
 import { propIconURL, type PropKey } from '../props';
 import { bodyURL, portraitURL } from '../sprites';
 import { motelFee, shortName, teamColorName } from '../names';
 import { fmt, h } from './dom';
+import { boonSparkles, lineIcon, playerEffects } from './effects';
 
 /** Net worth parts, in a fixed order and color (validated dataviz palette, on the dark glass). */
 const PARTS = [
@@ -66,6 +64,9 @@ export interface OverviewHooks {
   onFind(id: number): void;
 }
 
+/** A small clock: the effect lasts until the next turn. */
+const clock = () => lineIcon('M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0');
+
 export function playerOverview(G: GameState, p: Player, hooks: OverviewHooks): HTMLElement {
   const color = PLAYER_COLORS[p.color];
   // Teams: the team's page (both teammates, what they own together, the team's place).
@@ -86,37 +87,61 @@ export function playerOverview(G: GameState, p: Player, hooks: OverviewHooks): H
   const colC = h('div', { class: 'pv-col pv-col-c' });
 
   // ---------------------------------------------------------------- head
-  const tags: HTMLElement[] = [];
-  if (p.bankrupt) tags.push(h('span', { class: 'pv-tag bad' }, 'Bankrupt'));
-  if (team ? shopsClosed(G, p) : isClosed(p)) tags.push(h('span', { class: 'pv-tag bad' }, 'Shops closed'));
-  const boost = team ? feeBoost(G, p) : p.boost;
-  if (boost > 1) tags.push(h('span', { class: 'pv-tag' }, `Fees +${Math.round((boost - 1) * 100)}%`));
-  // Teams: one commission for the team, the strongest either teammate holds.
-  const boon = team ? teamBoon(G, p) : p.boon;
-  if (boon > 0) {
-    const boom = boon >= K.boom;
-    tags.push(
-      h(
-        'span',
-        { class: 'pv-tag' },
-        h('img', { src: boonIconURL(boom ? 'boom' : 'boon'), alt: '' }),
-        `${boom ? 'Boom' : 'Boon'} ${Math.round(boon * 100)}%`,
-      ),
-    );
-  }
+  // What is affecting them right now, as tiles under the head (a teammate's saved motel spaces too).
+  const effects = playerEffects(G, p, { named: team });
+  if (team && !p.bankrupt)
+    for (const q of mates)
+      if (q.id !== p.id)
+        effects.push(...playerEffects(G, q, { named: true }).filter((e) => e.key === 'motel'));
+  const until = team ? "Until the team's next turn" : 'Until their next turn';
+  const effectList = effects.length
+    ? h(
+        'div',
+        { class: 'pv-effects', role: 'list', 'aria-label': 'Effects' },
+        ...effects.map((e) =>
+          h(
+            'div',
+            { class: `pv-effect ${e.tone} k-${e.key}`, role: 'listitem', title: e.line },
+            h('span', { class: 'pv-effect-ico' }, e.icon()),
+            h(
+              'span',
+              { class: 'pv-effect-text' },
+              h(
+                'b',
+                null,
+                e.title,
+                // Lasts until the next turn: a small clock (its words on hover).
+                e.untilTurn
+                  ? h('span', { class: 'pv-effect-turn', title: until, 'aria-label': until }, clock())
+                  : null,
+              ),
+              h('small', null, e.detail),
+            ),
+          ),
+        ),
+      )
+    : null;
+  // Boon / Boom: sparkles rise round the character(s), as on the player card.
+  const boon = p.bankrupt ? 0 : team ? teamBoon(G, p) : p.boon;
+  const sparkles = boonSparkles(boon, until.toLowerCase());
   colA.append(
     h(
       'div',
       { class: 'pv-head' },
-      team
-        ? h(
-            'div',
-            { class: 'pv-sprites' },
-            ...mates.map((q) =>
-              h('img', { class: 'pv-sprite', src: bodyURL(q.ch, 4), alt: q.name, title: q.name }),
-            ),
-          )
-        : h('img', { class: 'pv-sprite', src: bodyURL(p.ch, 4), alt: '' }),
+      h(
+        'div',
+        { class: `pv-avatar ${team ? 'team' : ''}` },
+        team
+          ? h(
+              'div',
+              { class: 'pv-sprites' },
+              ...mates.map((q) =>
+                h('img', { class: 'pv-sprite', src: bodyURL(q.ch, 4), alt: q.name, title: q.name }),
+              ),
+            )
+          : h('img', { class: 'pv-sprite', src: bodyURL(p.ch, 4), alt: '' }),
+        sparkles,
+      ),
       h(
         'div',
         { class: 'pv-id' },
@@ -170,12 +195,12 @@ export function playerOverview(G: GameState, p: Player, hooks: OverviewHooks): H
             ...SUITS.map((_, i) => h('img', { src: suitIconURL(i, p.suits[i]), alt: SUITS[i] })),
           ),
         ),
-        tags.length ? h('div', { class: 'pv-tags' }, ...tags) : null,
       ),
       // Net worth, big, on the right of the name and level.
       h('b', { class: 'pv-head-nw', title: 'Net worth' }, fmt(nw)),
     ),
   );
+  if (effectList) colA.append(effectList);
 
   // ---------------------------------------------------------------- progress toward the goal
   // The bar toward the goal; hovering (or tapping) it shows how far along they are.

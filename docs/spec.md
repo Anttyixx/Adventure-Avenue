@@ -2121,7 +2121,14 @@ While View board has the pop-up out of the way, the screen is unlocked.
 - **A player** (`ui/overview.ts`): every property the player does not own is greyed out on the
   board while it is open, and the page has a 5px top edge in their color. Its columns (stacked
   on narrow screens, with more room from the screen edges on phones): (1) the whole sprite, name,
-  level, rank, suits and status tags, with the **net worth** big on the right of the head; under it
+  level, rank and suits, with the **net worth** big on the right of the head (an active Boon or
+  Boom shows as the player card's soft glow and rising sparkles round the sprite, both teammates
+  on a team page); under the head, a tile per **effect** on them now (`ui/effects.ts`
+  `playerEffects`, the same list as the player glance: Bankrupt, Boon/Boom, raised fees, closed
+  shops, saved motel spaces (each teammate's, named), promotion ready), each with its icon on a
+  tint of its tone (green good, red bad, gold Boom), a short name ("Boom 50%") and what it does
+  ("Earns 50% of every fee"), and a small clock after the name when it lasts until the next turn
+  (the words on hover); no tiles when nothing is going on; under that
   the bar toward the goal (hovering or focusing it pops up "5,000G to go · 28% of the 7,000G goal",
   or "Reached the 7,000G goal: back to the bank to win!"); under the bar a quiet line with how much
   is still **to go** on the left ("5,000G to go", or a gold "Goal reached: get to the bank!") and

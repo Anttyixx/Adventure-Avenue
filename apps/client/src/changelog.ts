@@ -54,7 +54,8 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Glossy status icons; the main button floats while it waits',
       'Headings for arcade, trades, investing and info pages sit in the tab',
       'Your venture tiles glow in your color',
-      'Setup buttons fit the bar’s corners; info pages never overlap',
+      'Setup buttons fit the bar’s corners',
+      'Cleaner player pages: effect tiles, Boon/Boom sparkles, nothing overlaps',
     ],
   },
   {
