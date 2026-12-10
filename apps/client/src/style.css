@@ -8374,11 +8374,162 @@ input[type='range'] {
     justify-content: center;
   }
 }
-/* The status line's icon is round. */
-.prompt-center .ask-status > .log-icon {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
+/* The status line keeps an empty round slot at its start; the status chip sits on it. */
+.prompt-center .ask-status > .ab-slot {
+  flex: none;
+  width: 30px;
+  height: 30px;
+}
+/* The status chip (ui/status-chip.ts): a round badge in the current player's color with the
+   action's icon, sitting on the status line's slot. When a question comes it lifts out of the bar
+   and becomes the tab on its top-left corner (the icon and the question, in Lilita), then drops
+   back in once answered. Beside the bar, not in it, so the bar's clipping never cuts it off;
+   status-chip.ts sets its place and size every frame while it or the bar moves. */
+.ab-chip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  overflow: hidden;
+  white-space: nowrap;
+  border-radius: 999px;
+  background: var(--pc, #6b7590);
+  color: #fff;
+  font: 17px/1 var(--head);
+  letter-spacing: 0.02em;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none !important;
+  transition:
+    opacity 0.2s,
+    visibility 0s 0.2s,
+    background 0.35s,
+    border-radius 0.35s,
+    box-shadow 0.35s;
+}
+.ab-chip.show {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.2s,
+    background 0.35s,
+    border-radius 0.35s,
+    box-shadow 0.35s;
+}
+.ab-chip.ask {
+  justify-content: flex-start;
+  padding: 0 16px 0 11px;
+  border-radius: 14px 14px 14px 4px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 4px 0 rgba(0, 0, 0, 0.15),
+    0 8px 16px rgba(0, 0, 0, 0.3);
+}
+.ab-chip .abc-ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+}
+.ab-chip .abc-ico svg {
+  width: 100%;
+  height: 100%;
+}
+.ab-chip .abc-text {
+  flex: none;
+}
+/* Each kind of action's icon moves in its own small way while it shows. */
+.ab-chip .abc-ico.k-move svg {
+  animation: abc-walk 0.9s ease-in-out infinite;
+}
+.ab-chip .abc-ico.k-money svg {
+  animation: abc-flip 2.4s ease-in-out infinite;
+}
+.ab-chip .abc-ico.k-property svg,
+.ab-chip .abc-ico.k-suit svg {
+  animation: abc-pop 2s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+}
+.ab-chip .abc-ico.k-card svg,
+.ab-chip .abc-ico.k-alert svg {
+  animation: abc-tilt 1.6s ease-in-out infinite;
+}
+.ab-chip .abc-ico.k-stock svg {
+  animation: abc-rise 1.6s ease-in-out infinite;
+}
+.ab-chip .abc-ico.k-arcade svg,
+.ab-chip .abc-ico.k-effect svg {
+  animation: abc-spin 2.4s ease-in-out infinite;
+}
+@keyframes abc-walk {
+  0%,
+  100% {
+    transform: translateX(-1px) rotate(-8deg);
+  }
+  50% {
+    transform: translate(1.5px, -1.5px) rotate(8deg);
+  }
+}
+@keyframes abc-flip {
+  0%,
+  60% {
+    transform: none;
+  }
+  80%,
+  100% {
+    transform: rotateY(360deg);
+  }
+}
+@keyframes abc-pop {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  72% {
+    transform: scale(1.25) translateY(-1px);
+  }
+  84% {
+    transform: scale(0.95);
+  }
+}
+@keyframes abc-tilt {
+  0%,
+  100% {
+    transform: rotate(-9deg);
+  }
+  50% {
+    transform: rotate(9deg);
+  }
+}
+@keyframes abc-rise {
+  0%,
+  100% {
+    transform: translateY(1.5px);
+  }
+  50% {
+    transform: translateY(-1.5px);
+  }
+}
+@keyframes abc-spin {
+  0%,
+  50% {
+    transform: none;
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ab-chip .abc-ico svg {
+    animation: none !important;
+  }
 }
 /* The wave (hud.ts waveIn / waveOut): new content rises in letter by letter and piece by piece,
    old content lifts out. Letters need to be blocks to move; words stay together on a line. Text
@@ -8473,6 +8624,32 @@ input[type='range'] {
 }
 .prompt-center .btn.ghost {
   border-radius: 12px;
+}
+/* The question is in the status chip's tab: the options sit side by side in the middle of the bar. */
+.prompt-center.tab-only .btn-row {
+  flex: 1 1 auto;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center;
+  gap: 8px;
+}
+/* The main button floats gently up and down while it waits (instead of a hop). */
+.prompt-center .btn.main.ab-float:not(:disabled) {
+  animation: ab-float 2.4s ease-in-out infinite;
+}
+@keyframes ab-float {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .prompt-center .btn.main.ab-float {
+    animation: none;
+  }
 }
 /* The headline amount (a question's "big" fact, usually the cost) is a gold ticket that sways. */
 .prompt-center .fact.big {

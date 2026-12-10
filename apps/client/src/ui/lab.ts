@@ -117,7 +117,13 @@ const rnd = (n: number) => Math.floor(Math.random() * n);
  * Controls for UI elements that were just added or changed: they shake once and glow so they
  * are easy to find. Update this list with each change.
  */
-const RECENT = new Set(['Buy prompt', 'Game menu', 'Game setup', 'Teams setup']);
+const RECENT = new Set([
+  'Turn prompt',
+  'Team turn prompt (first teammate)',
+  'Buy prompt',
+  'Status: last action',
+  'Status: waiting on',
+]);
 
 /**
  * Which board the lab plays on: Town with portal links (square, the default) or Twin Lakes (hex),
@@ -1009,6 +1015,7 @@ export async function openLab(app: HTMLElement, section?: string) {
               { label: 'Renovate', value: 'renovate' },
             ],
             cur().color,
+            'move',
           ),
         ),
       ),
@@ -1039,6 +1046,7 @@ export async function openLab(app: HTMLElement, section?: string) {
                 { label: 'Auction', value: 'auction' },
               ],
               cur().color,
+              'move',
             ),
           );
         }),
@@ -1057,6 +1065,7 @@ export async function openLab(app: HTMLElement, section?: string) {
               { label: 'Pass', value: false, secondary: true },
             ],
             cur().color,
+            'property',
           ),
         );
       }),

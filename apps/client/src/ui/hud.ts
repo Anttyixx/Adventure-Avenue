@@ -53,9 +53,10 @@ import { clear, fmt, h } from './dom';
 import { coinify } from '../coins';
 import { POP_OUT } from './motion';
 import { TIMING as T } from '../timing';
-import { kindIcon, liveTurnKey, logView, namesInColor, turnKeys, type IconKind } from './log';
+import { liveTurnKey, logView, namesInColor, turnKeys, type IconKind } from './log';
 import { InfoPopup, type InfoPage } from './info';
 import { miniDie } from './teamdice';
+import { StatusChip } from './status-chip';
 
 export interface PromptButton<T> {
   label: string;
@@ -410,6 +411,8 @@ export class Hud {
   private abLeftAt = 0;
   /** The current player's options, centered near the bottom of the board. */
   ask = h('div', { class: 'prompt-center glass' });
+  /** The status chip: the action's icon on the status line, the question's tab when asking. */
+  private chip!: StatusChip;
   cardsWrap = h('div', { class: 'cards-wrap' });
   cards = h('div', { class: 'cards' });
   /**
@@ -618,10 +621,12 @@ export class Hud {
       this.infoBtn,
     );
     this.logBtn.onclick = () => this.toggleLog();
+    this.chip = new StatusChip(this.ask, this.root);
     this.root.append(
       this.toolbar,
       h('div', { class: 'top-left' }, h('div', { class: 'top-row' }, this.infoChip)),
       this.ask,
+      this.chip.el,
       this.cardsWrap,
       this.logPanel,
       this.tooltip,
@@ -698,6 +703,7 @@ export class Hud {
     closeSoundPopover(this.musicBtn);
     this.messages.destroy();
     this.resize.disconnect();
+    this.chip.destroy();
     this.askChanges.disconnect();
     this.lockWatch.disconnect();
     this.lockPointerEvents.abort();
@@ -957,7 +963,11 @@ export class Hud {
     const portraitStack = this.root.classList.contains('upright');
     // Where the action bar sits once shown (layout box, so the slide animation does not count).
     const a = this.ask;
-    const ask = a.classList.contains('show') ? { top: a.offsetTop, height: a.offsetHeight } : null;
+    // While asking, the status chip is a tab standing on the bar's top edge: count it too.
+    const tab = this.chip?.raised ? 30 : 0;
+    const ask = a.classList.contains('show')
+      ? { top: a.offsetTop - tab, height: a.offsetHeight + tab }
+      : null;
     // The player cards shrink to fit between the toolbar and the bottom of the screen (short
     // phone screens with many players), never overlapping the toolbar.
     this.fitCards(H, portraitStack);
@@ -2092,20 +2102,30 @@ export class Hud {
     this.shownStatus = cur;
     clear(a);
     this.releaseAskSize();
-    a.classList.remove('stacked');
+    a.classList.remove('stacked', 'tab-only');
     a.classList.add('status');
     a.style.removeProperty('--pc');
+    a.style.removeProperty('min-width');
     a.classList.toggle('show', !!cur);
     if (cur) {
       a.append(
         h(
           'div',
           { class: 'prompt-text ask-status' },
-          kindIcon(cur.kind),
+          // An empty slot the status chip sits on (it shows this kind's icon).
+          h('span', { class: 'ab-slot' }),
           h('span', { class: 'tick-text' }, ...statusText(this.G, cur.text)),
         ),
       );
     }
+    this.chip.status(cur?.kind, this.turnColor());
+  }
+
+  /** The color of the player whose turn it is (the status chip's color), if a game is on. */
+  private turnColor(): string | null {
+    const G = this.G;
+    const p = G && !G.over ? G.players[G.order[G.turn]] : undefined;
+    return p ? PLAYER_COLORS[p.color] : null;
   }
 
   /** Reveal the complete laid-out message without moving text or delaying its buttons. */
@@ -2305,6 +2325,7 @@ export class Hud {
   /** Measure once, then resize the shell without repeatedly rewrapping its text. */
   private morphAsk(from: { w: number; h: number } | null) {
     const a = this.ask;
+    this.chip.kick(ASK_MORPH_MS + 400);
     this.updateInsets();
     this.chooseAskLayout();
     // If a centered bar can't fit its options, it moves bottom left (for this window size, not
@@ -3657,7 +3678,12 @@ export class Hud {
    * screen, as wide as its content, sliding in and out. It keeps one height, growing up to 75%
    * taller when the content needs it. `text` may be rich content (a title and a strip of facts).
    */
-  prompt<T>(text: string | Node, buttons: PromptButton<T>[], color?: number): Promise<T> {
+  /**
+   * Ask the current player to choose: the question goes in the status chip's tab when it is short
+   * (a plain line, or a `question()`'s title; `kind` picks the tab's icon, else it keeps the last
+   * one), with the options (and any facts) in the bar.
+   */
+  prompt<T>(text: string | Node, buttons: PromptButton<T>[], color?: number, kind?: IconKind): Promise<T> {
     this.cancelPrompt();
     this.messages.decision();
     // The bar morphs from whatever it showed (the status line or other options) to these.
@@ -3672,16 +3698,28 @@ export class Hud {
       'stacked',
       buttons.some((b) => b.icon),
     );
-    const head = h('div', { class: 'prompt-text' });
     this.ask.style.removeProperty('--pc');
-    if (color != null) {
-      head.append(h('span', { class: 'dot', style: `background:${PLAYER_COLORS[color]}` }));
-      this.ask.style.setProperty('--pc', PLAYER_COLORS[color]);
-    }
-    head.append(text);
+    this.ask.style.removeProperty('min-width');
+    if (color != null) this.ask.style.setProperty('--pc', PLAYER_COLORS[color]);
+    // The question's title rides in the chip's tab when it fits; the rest stays in the bar.
+    const titleEl =
+      typeof text !== 'string' && text instanceof Element ? text.querySelector(':scope > .rich-title') : null;
+    // Only when the bar keeps something of its own (options, or the question's facts): a lone
+    // instruction ("Tap a glowing square...") stays in the bar, never leaving it empty.
+    const keepsSome = buttons.length > 0 || (!!titleEl && titleEl.parentElement!.childElementCount > 1);
+    const title = !keepsSome ? null : typeof text === 'string' ? text : titleEl?.textContent?.trim() || null;
+    const inTab = this.chip.ask(kind, title, color != null ? PLAYER_COLORS[color] : this.turnColor());
+    if (inTab) titleEl?.remove();
+    const head = h('div', { class: 'prompt-text' });
+    if (!(inTab && typeof text === 'string')) head.append(text);
     if (typeof text !== 'string') head.classList.add('rich');
     const row = h('div', { class: 'btn-row' });
-    this.ask.append(head, row);
+    if (head.childNodes.length) this.ask.append(head);
+    this.ask.append(row);
+    // With its question in the tab, the bar is at least as wide as the tab, and its options sit
+    // side by side (never a narrow stack under a wide tab).
+    this.ask.classList.toggle('tab-only', inTab && !head.childNodes.length);
+    if (inTab) this.ask.style.minWidth = `${this.chip.tabWidth + 40}px`;
     this.mainButton = null;
     return new Promise<T>((resolve) => {
       this.promptResolve = resolve;
@@ -3689,7 +3727,7 @@ export class Hud {
         const el = h(
           'button',
           {
-            class: `btn ${b.main ? 'main nudge' : ''} ${b.secondary ? 'ghost' : ''} ${b.icon ? 'pic' : ''} ${b.danger ? 'no' : ''}`,
+            class: `btn ${b.main ? 'main ab-float' : ''} ${b.secondary ? 'ghost' : ''} ${b.icon ? 'pic' : ''} ${b.danger ? 'no' : ''}`,
             disabled: !!b.disabled,
             title: b.title ?? null,
           },
@@ -3757,10 +3795,13 @@ export class Hud {
     const leaving = this.leaveAsk();
     clear(a);
     this.shownStatus = null;
-    a.classList.remove('stacked');
+    a.classList.remove('stacked', 'tab-only');
     a.classList.add('status');
     a.style.removeProperty('--pc');
+    a.style.removeProperty('min-width');
     Object.assign(a.style, { width: `${w}px`, height: `${ht}px` });
+    // The question is answered: the tab drops back into the bar while it waits for a new line.
+    this.chip.status(undefined, this.turnColor());
     this.playLeave(leaving);
     this.askChanges.takeRecords();
     this.askHeld = true;

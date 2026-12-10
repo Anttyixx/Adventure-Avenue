@@ -35,6 +35,19 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-10-status-chip',
+    date: 'Dec 10, 2026',
+    title: 'A livelier action bar',
+    features: [
+      {
+        tag: 'new',
+        title: 'Status chip',
+        text: 'The status line starts with a round chip in the player’s color showing what’s happening. When you have a choice to make, the chip pops up into a tab above the bar that holds the question, and drops back in when you answer.',
+      },
+    ],
+    extras: ['The main button floats gently while it waits'],
+  },
+  {
     id: '2026-12-09-partner-bots',
     date: 'Dec 9, 2026',
     title: 'Smarter Partners bots',

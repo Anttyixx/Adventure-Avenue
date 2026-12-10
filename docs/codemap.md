@@ -291,6 +291,9 @@ online), `guest`, `guest-in-game` (rejoin info), `boards` (custom boards), `stoc
 `apps/client/src/ui/status-messages.ts`: action-phase transitions, bounded in-phase event queue, short reading slots,
 debounced fallback and immediate decision interruption; tested with fake timers.
 
+`apps/client/src/ui/status-chip.ts` (`StatusChip`): the action bar's status chip: the round icon chip on the status
+line that lifts into a question tab on the bar's top-left corner (`status`, `ask`, `tabWidth`), following the bar each frame.
+
 Arcade games on screen: `apps/client/src/ui/arcade.ts` (`ArcadeStage`: the board in the middle plus action-bar prompts for all five games). Engine scoring and games live in `packages/engine/src/arcade.ts`.
 
 `packages/engine/src/boards/portal-maps.ts` defines Crossgate Gardens (square courtyards) , Prism Junction (four hex petals) and Return Ridge (square dead-end branches). `fromMap` accepts explicit reciprocal portal coordinate pairs, marked as portal tiles and turned into portal links by `convertPortalTiles`; `portal-maps.test.ts` checks district relief spacing, real movement reachability, portal links surviving export, and complete matches.

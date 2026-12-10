@@ -1,0 +1,209 @@
+/**
+ * The status chip (`.ab-chip`): a round badge in the current player's color with an icon for
+ * what is going on. On the status line it sits at the start of the line (over the line's own
+ * icon slot); when a question comes it lifts up out of the bar, grows, and becomes the tab on the
+ * bar's top-left corner holding the question; when the question is answered it drops back down
+ * into the status line. It is one element the whole time and only moves.
+ *
+ * It lives beside the action bar, not inside it, so the bar can clip its content while it
+ * resizes without cutting off the tab above it. It follows the bar frame by frame while
+ * anything moves (the bar's resize, the slide in and out, its own move) and rests otherwise.
+ */
+import { h } from './dom';
+import { kindIcon, type IconKind } from './log';
+
+type Rect = { l: number; t: number; w: number; h: number };
+
+/** How long the chip takes to lift up into the tab, and to drop back into the status line. */
+const UP_MS = 560;
+const DOWN_MS = 520;
+/** How far the chip rises past the tab's spot on its way up, before settling. */
+const LIFT = 8;
+/** The tab's height, and how much of it the bar's top edge overlaps. */
+const TAB_H = 34;
+const TAB_OVERLAP = 6;
+
+export class StatusChip {
+  el = h('div', { class: 'ab-chip', 'aria-hidden': 'true' });
+  private mode: 'status' | 'ask' = 'status';
+  private kind: IconKind = 'wait';
+  /** The tab's width for the current question (measured once per question). */
+  private tabW = 0;
+  /** Where the chip is drawn now, relative to the HUD. */
+  private at: Rect | null = null;
+  private anim: { from: Rect; t0: number; up: boolean } | null = null;
+  private until = 0;
+  private frame = 0;
+  private watch: MutationObserver;
+
+  constructor(
+    private bar: HTMLElement,
+    private root: HTMLElement,
+  ) {
+    // The bar shows, hides and changes layout through its classes: follow it whenever they change.
+    this.watch = new MutationObserver(() => this.kick());
+    this.watch.observe(bar, { attributes: true, attributeFilter: ['class'] });
+  }
+
+  destroy() {
+    this.watch.disconnect();
+    cancelAnimationFrame(this.frame);
+  }
+
+  /** True while the chip is the tab above the bar (pop-ups then leave room for it too). */
+  get raised() {
+    return this.mode === 'ask' && this.bar.classList.contains('show');
+  }
+
+  /** The tab's width for the current question. */
+  get tabWidth() {
+    return this.tabW;
+  }
+
+  /** The status line: the chip shows `kind`'s icon in the player's color at the line's start. */
+  status(kind: IconKind | undefined, color: string | null) {
+    const down = this.mode === 'ask';
+    this.mode = 'status';
+    this.el.classList.remove('ask');
+    this.paint(kind ?? this.kind, null, color);
+    if (down) this.move(false);
+    this.kick();
+  }
+
+  /**
+   * A question: the chip becomes the tab, with the icon and `title` (when given and short enough
+   * to fit; otherwise just the icon). Returns whether the title went in the tab, so the caller
+   * can leave it out of the bar.
+   */
+  ask(kind: IconKind | undefined, title: string | null, color: string | null): boolean {
+    const up = this.mode === 'status';
+    this.mode = 'ask';
+    this.el.classList.add('ask');
+    // Measure the tab with the title; too wide, and the title stays in the bar instead.
+    this.paint(kind ?? this.kind, title, color);
+    this.tabW = this.natural();
+    const max = Math.min(360, (document.documentElement.clientWidth || window.innerWidth) * 0.45);
+    let moved = !!title;
+    if (title && this.tabW > max) {
+      moved = false;
+      this.paint(this.kind, null, color);
+      this.tabW = this.natural();
+    }
+    if (up) this.move(true);
+    this.kick();
+    return moved;
+  }
+
+  /** Follow the bar for a while (it is resizing, sliding or changing layout). */
+  kick(ms = 900) {
+    this.until = Math.max(this.until, performance.now() + ms);
+    if (!this.frame) this.frame = requestAnimationFrame(this.tick);
+  }
+
+  /** Fill the chip: the icon, and the question beside it when there is one. */
+  private paint(kind: IconKind, title: string | null, color: string | null) {
+    const changed = kind !== this.kind || !this.el.firstChild;
+    this.kind = kind;
+    if (color) this.el.style.setProperty('--pc', color);
+    const icon = kindIcon(kind);
+    icon.removeAttribute('style');
+    icon.removeAttribute('title');
+    icon.className = `abc-ico k-${kind}`;
+    const text = title ? h('span', { class: 'abc-text' }, title) : null;
+    const old = this.el.querySelector('.abc-text')?.textContent ?? null;
+    this.el.replaceChildren(icon, ...(text ? [text] : []));
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const pop = [
+      { transform: 'scale(.4)', opacity: 0 },
+      { transform: 'scale(1.15)', opacity: 1, offset: 0.65 },
+      { transform: 'none', opacity: 1 },
+    ];
+    if (changed) icon.animate(pop, { duration: 340, easing: 'ease-out' });
+    if (text && title !== old)
+      text.animate(
+        [
+          { transform: 'translateY(6px)', opacity: 0 },
+          { transform: 'none', opacity: 1 },
+        ],
+        { duration: 280, delay: 140, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)', fill: 'backwards' },
+      );
+  }
+
+  /** The chip's natural width with its current content (for the tab). */
+  private natural() {
+    const s = this.el.style;
+    const keep = s.width;
+    s.width = 'max-content';
+    const w = this.el.offsetWidth;
+    s.width = keep;
+    return Math.ceil(w);
+  }
+
+  /** Start a move from wherever the chip is drawn now. */
+  private move(up: boolean) {
+    if (!this.at || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      this.anim = null;
+      return;
+    }
+    this.anim = { from: { ...this.at }, t0: performance.now(), up };
+  }
+
+  /** Where the chip belongs now, relative to the HUD, or null when the bar is hidden. */
+  private target(): Rect | null {
+    const bar = this.bar;
+    if (!bar.classList.contains('show')) return null;
+    const base = this.root.getBoundingClientRect();
+    const b = bar.getBoundingClientRect();
+    if (this.mode === 'ask') {
+      const phone = b.width < 560;
+      return {
+        l: b.left - base.left + (phone ? 16 : 22),
+        t: b.top - base.top - (TAB_H - TAB_OVERLAP),
+        w: this.tabW,
+        h: TAB_H,
+      };
+    }
+    // The status line keeps an empty slot where its icon goes: sit on it (it is laid out at its
+    // final place while the bar resizes, so the chip goes straight there).
+    const slot = [...bar.querySelectorAll<HTMLElement>('.ab-slot')].find(
+      (s) => !s.closest('.ask-leaving') && s.offsetWidth,
+    );
+    if (slot) {
+      const r = slot.getBoundingClientRect();
+      return { l: r.left - base.left, t: r.top - base.top, w: r.width, h: r.height };
+    }
+    // No line yet (the bar is waiting for its next message): the start of the bar.
+    return { l: b.left - base.left + 12, t: b.top - base.top + (b.height - 28) / 2, w: 28, h: 28 };
+  }
+
+  private tick = (now: number) => {
+    this.frame = 0;
+    const goal = this.target();
+    const el = this.el;
+    el.classList.toggle('show', !!goal);
+    if (goal) {
+      let r = goal;
+      const a = this.anim;
+      if (a) {
+        const k = Math.min(1, (now - a.t0) / (a.up ? UP_MS : DOWN_MS));
+        // Up: eases out and rises a little past the tab before settling. Down: the same easing
+        // as the bar's resize, so the chip moves with the bar in one smooth line.
+        const e = a.up ? 1 - Math.pow(1 - k, 3) : 1 - Math.pow(1 - k, 4);
+        const lift = a.up ? -LIFT * Math.sin(Math.PI * Math.min(1, k * 1.15)) : 0;
+        r = {
+          l: a.from.l + (goal.l - a.from.l) * e,
+          t: a.from.t + (goal.t - a.from.t) * e + lift,
+          w: a.from.w + (goal.w - a.from.w) * e,
+          h: a.from.h + (goal.h - a.from.h) * e,
+        };
+        if (k >= 1) this.anim = null;
+      }
+      this.at = r;
+      Object.assign(el.style, { left: `${r.l}px`, top: `${r.t}px`, width: `${r.w}px`, height: `${r.h}px` });
+    } else {
+      this.at = null;
+      this.anim = null;
+    }
+    if (this.anim || now < this.until) this.frame = requestAnimationFrame(this.tick);
+  };
+}

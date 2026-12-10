@@ -265,16 +265,16 @@ the glow means "this is the one". A red main answer (`.btn.no`) glows red, a gre
 glows green, and disabled main buttons don't glow. Every main button (`.btn.main`, the action
 bar's, Ready `.sb-go.main`, Resume `.gm-resume`) uses it.
 
-| Class             | Look                                | Use                                          |
-| ----------------- | ----------------------------------- | -------------------------------------------- |
-| `.btn`            | Navy `#2c3a6b` (hover `#3a4b86`)    | Ordinary options                             |
-| `.btn.main`       | Gold gradient, dark text, gold glow | **The** main action (max one per group)      |
-| `.btn.main.nudge` | + a small hop every ~2.6s           | What the player is expected to do now (Roll) |
-| `.btn.ghost`      | Transparent, 1px `--glass-line`     | Cancel, Skip, Close, secondary               |
-| `.btn.no`         | Red gradient, white text            | Destructive answer (Delete, Discard)         |
-| `.btn.danger`     | Dark red                            | Destructive item in a menu (Quit game)       |
-| `.btn.small`      | `6px 10px`, 13px                    | Toolbars, panel heads, rows                  |
-| `.btn.pic`        | Picture over a short name and price | Choosing pictured things in the action bar   |
+| Class             | Look                                | Use                                        |
+| ----------------- | ----------------------------------- | ------------------------------------------ |
+| `.btn`            | Navy `#2c3a6b` (hover `#3a4b86`)    | Ordinary options                           |
+| `.btn.main`       | Gold gradient, dark text, gold glow | **The** main action (max one per group)    |
+| `.btn.main.nudge` | + a small hop every ~2.6s           | Main action outside the action bar         |
+| `.btn.ghost`      | Transparent, 1px `--glass-line`     | Cancel, Skip, Close, secondary             |
+| `.btn.no`         | Red gradient, white text            | Destructive answer (Delete, Discard)       |
+| `.btn.danger`     | Dark red                            | Destructive item in a menu (Quit game)     |
+| `.btn.small`      | `6px 10px`, 13px                    | Toolbars, panel heads, rows                |
+| `.btn.pic`        | Picture over a short name and price | Choosing pictured things in the action bar |
 
 Order: main action **last in a row** (right) or **first in a stack**; Cancel/ghost before it.
 Labels are short verbs: "Buy", "Link", "Use auto", "Delete". **Every pop-up and side panel closes
@@ -473,8 +473,21 @@ Each element: **purpose**, **placement**, **anatomy**, **spec**, **behavior**, t
 - **Two modes:**
   - **Status line** (`.status`): one line, an icon for the kind of event, names in their colors,
     ellipsis when long. "Rosa is buying stocks...", "Board settings · 2 problems to fix".
-  - **Options**: question on the left (player-color dot first, or a `question()` fact strip),
-    buttons on the right with the main one gold.
+  - **Options**: question on the left (or a `question()` fact strip), buttons on the right with
+    the main one gold.
+- **Status chip** (`.ab-chip`, `ui/status-chip.ts`): a separate element beside the bar (the bar
+  clips while it morphs) that follows it each frame. On the status line it is a 30px circle in
+  `--pc` (the current player's color) over the line's `.ab-slot`, holding the event's white icon
+  (`kindIcon` kinds) with a small looping animation per kind (`abc-walk`, `abc-flip`, `abc-pop`,
+  `abc-tilt`, `abc-rise`, `abc-spin`); names stay in the sentence. For a question
+  (`hud.prompt(..., kind)`) it becomes a 34px tab on the bar's top-left corner (22px in, 16px on
+  narrow bars, overlapping the border 6px, corners 14 14 14 4) holding the icon and the question
+  in white Lilita 17px: up over 560ms (ease-out with an 8px lift past its spot), down over 520ms
+  (ease-out, tracking the bar's live size so it never drifts). The question moves into the tab
+  only when the bar keeps buttons or facts and it fits (max min(360px, 45vw)); then the bar gets
+  `.tab-only` (buttons side by side, centered) and a min-width of the tab + 40px. Otherwise the
+  tab shows the icon only. `updateInsets` adds 30px of headroom for the tab. Reduced motion: no
+  icon loops or pops.
 - **Spec:** one container for both modes. Glass with a soft top light (a navy gradient and a 1px
   inner highlight); corners always 26px; it grows to fit its content (no fixed height): the
   one-line status line is 52px tall with its border, so it is a pill, and a question is a taller
@@ -503,7 +516,8 @@ Each element: **purpose**, **placement**, **anatomy**, **spec**, **behavior**, t
   (`turnStatus`) until the next real message replaces it. The fit check (`askOverflows`) measures pieces by layout, ignoring transforms, so a
   bounce or hop never counts as not fitting (which would blur the board and stack the buttons).
 - **Pieces:** the main button is flat gold with the main button glow (see 4.1; 12px corners, a
-  light sweeping across every 3.2s); the question's `big` fact (usually the
+  light sweeping across every 3.2s) and floats 4px up and down every 2.4s (`.ab-float`, in place
+  of the hop; off with reduced motion); the question's `big` fact (usually the
   cost) is a gold ticket with a small uppercase label that sways gently; two plain choices stack
   with the main one on top. Layout order (`chooseAskLayout` in `hud.ts`): buttons beside the
   question first, on every screen size; under it (`.ab-col`, side by side, centered) only if they

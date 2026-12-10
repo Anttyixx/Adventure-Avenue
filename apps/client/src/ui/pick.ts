@@ -279,6 +279,7 @@ export async function debtOnBoard(
         { label: 'Pick another', value: false },
       ],
       p.color,
+      'money',
     );
     board.clearChoices();
     if (ok) return pick.i;
@@ -303,6 +304,7 @@ export function buyoutPrompt(ctx: PickCtx, p: Player, sqId: number, price: numbe
       { label: 'No thanks', value: false, main: true, danger: true },
     ],
     p.color,
+    'property',
   );
 }
 
@@ -330,6 +332,7 @@ export function motelPrompt(
         { label: 'Keep moving', value: false, main: true },
       ],
       p.color,
+      'property',
     )
     .finally(() => board.clearChoices());
 }

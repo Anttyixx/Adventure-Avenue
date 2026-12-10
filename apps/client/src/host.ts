@@ -1057,7 +1057,7 @@ export class HotSeat implements GameIO {
           if (req.canTrade) buttons.push({ label: 'Trade', value: 'trade' });
           if (req.canAuction) buttons.push({ label: 'Auction', value: 'auction' });
           if (req.canRenovate) buttons.push({ label: 'Renovate', value: 'renovate' });
-          const a = await hud.prompt(ask.text, buttons, color);
+          const a = await hud.prompt(ask.text, buttons, color, 'move');
           if (a === 'roll') return { act: 'roll' };
           const step = PRE_ROLL_STEPS[a as keyof typeof PRE_ROLL_STEPS];
           hud.status(`${p.name} is ${step.what}...`, step.kind);
@@ -1119,6 +1119,7 @@ export class HotSeat implements GameIO {
             { label: 'Pass', value: false, secondary: true },
           ],
           color,
+          'property',
         );
 
       case 'build':
@@ -1151,6 +1152,7 @@ export class HotSeat implements GameIO {
             { label: 'Not now', value: false, secondary: true },
           ],
           color,
+          'property',
         );
 
       case 'buyStock':
@@ -1234,6 +1236,7 @@ export class HotSeat implements GameIO {
           `${text} ${plain ? 'Tap a square.' : 'Tap a glowing square.'}`,
           buttons,
           color,
+          'move',
         );
         this.board.clearChoices();
         return id;

@@ -1800,8 +1800,18 @@ even that doesn't fit beside the player cards does the bar spread over them, blu
 behind (the last resort). The bar has a border in the deciding player's
 color that glows softly while it waits; the main button is a flat gold button with a soft gold glow and a light
 sweeping across it, and the headline amount (usually the cost) sits on a small swaying gold ticket.
-The status line is a pill with a round icon that pops in, and "is moving..." ends in three
-bouncing dots. When the bar's content changes, the old words lift away letter by letter and the
+The status line is a pill that starts with the **status chip**: a round chip in the current
+player's color holding an animated icon for what is happening (a walking die for moving, a
+flipping coin for money, a popping house for property, and so on); the player's name stays in the
+sentence, in their color. "is moving..." ends in three bouncing dots. When a question comes, the
+chip lifts up out of the bar (rising a little past its spot, then settling), grows, and becomes a
+tab on the bar's top-left corner holding the icon and the question ("Rosa, it's your turn.",
+"Buy this Bay Market shop?"); the facts and buttons stay in the bar, side by side, and the bar is
+at least as wide as the tab. When the question is answered the tab shrinks back into the status
+line along the same path as the bar's resize. A question with nothing else in the bar (such as
+"Tap a glowing square to move there") stays in the bar, and the tab shows only the icon; a
+question too long for the tab does the same. The main button floats gently up and down while it
+waits. When the bar's content changes, the old words lift away letter by letter and the
 new ones bounce in like a little wave, once the bar has made room for them. Questions stay short ("Buy this Bay
 Market shop?", "Buy out Milo's Bay Market shop at 5x?") and the numbers that go with them (price,
 cash after, your cash, value, high bid...) show as chips under the question, most important first. It slides up when a question is asked and back down once it
