@@ -84,7 +84,14 @@ export class VentureView {
   }
 
   pick(): Promise<number> {
-    this.hud.status('Choose a venture tile to flip.', 'card');
+    // A tab like every "tap something" bar: what it is in the tab, what to do in the bar.
+    void this.hud.prompt(
+      'Tap a tile to flip it.',
+      [],
+      this.G.players[this.pid].color,
+      'card',
+      'Venture card',
+    );
     this.grid.classList.add('picking');
     return new Promise((r) => (this.resolvePick = r));
   }

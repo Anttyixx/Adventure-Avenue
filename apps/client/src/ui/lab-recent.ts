@@ -12,6 +12,31 @@
  */
 export const LAB_RECENT: { at: number; labels: string[] }[] = [
   {
+    at: 258,
+    labels: [
+      'Turn prompt',
+      'Buy prompt',
+      'Circus upgrade',
+      'Bid prompt',
+      'Motel stop',
+      'Build',
+      'Buyout (5x)',
+      'Debt',
+      'Buy stock',
+      'Sell stock',
+      'Gift shares (venture card)',
+      'Propose trade',
+      'Trade offer received',
+      'Auction a property',
+      'Live auction',
+      'Lucky Reels',
+      'Coin Derby',
+      'Lucky Wheel',
+      'Taxi / fly anywhere (no highlights)',
+      'Cannon target',
+    ],
+  },
+  {
     at: 257,
     labels: ['Info: player page', 'Team page (teams mode)', 'Toggle Boon', 'Toggle Boom', 'Card glance'],
   },

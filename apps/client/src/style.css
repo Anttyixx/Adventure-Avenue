@@ -8900,20 +8900,93 @@ input[type='range'] {
     transform: rotate(-0.5deg) translateY(-1px);
   }
 }
-/* Two plain choices stack, the main one on top, beside the question (a narrow column of buttons
-   leaves the question room). When the buttons go under the question instead (.ab-col), they sit
-   side by side. */
-.prompt-center:not(.stacked):not(.ab-col) .btn-row:has(> .btn:nth-child(2):last-child):not(:has(.pic)) {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 6px;
+/* Every option sits side by side in one row, the main (gold) one last at the right end
+   (hud.ts mainLast), so it is always in the same place. Nothing divides them: space groups them. */
+.prompt-center .btn-row {
+  gap: 8px;
+  align-items: center;
 }
-@media (min-height: 501px) and (min-width: 761px) {
-  .prompt-center:not(.stacked):not(.ab-col)
-    .btn-row:has(> .btn:nth-child(2):last-child):not(:has(.pic))
-    .btn {
-    padding: 7px 22px;
-  }
+/* A button with a price: its name, then a smaller line under it ("Price 391G"). A row with one of
+   these makes every button in it the same height. */
+.prompt-center .btn.two {
+  padding: 6px 20px;
+  min-height: 52px;
+}
+.prompt-center .btn-row:has(.btn.two) > .btn:not(.pic) {
+  min-height: 52px;
+}
+.bl {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  line-height: 1;
+}
+.bl > b {
+  font-weight: inherit;
+}
+.bl > small {
+  font: 700 12px var(--body);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  opacity: 0.85;
+  font-variant-numeric: tabular-nums;
+}
+.btn.main .bl > small {
+  color: #5a4300;
+  opacity: 1;
+}
+/* The turn's Roll (or Ready to roll): bigger, with a die before its name. */
+.prompt-center .btn.big {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 20px;
+  padding: 11px 24px;
+}
+.prompt-center .btn.big > svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+/* The one detail worth knowing ("Rivals will pay 85G here"), in small text right beside the
+   buttons it explains. */
+.q-hint {
+  display: block;
+  max-width: 230px;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--muted);
+  text-align: right;
+}
+.q-hint b {
+  color: var(--text);
+}
+.prompt-center .rich-body:has(> .q-hint) {
+  align-items: flex-end;
+}
+/* In debt: the red box, then the hint beside it. */
+.prompt-center .rich-body:has(> .q-debt) {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+}
+.q-debt {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  padding: 5px 12px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(255, 138, 138, 0.55);
+  background: rgba(229, 72, 77, 0.16);
+}
+.q-debt span {
+  font-size: 11px;
+  color: var(--bad);
+}
+.q-debt b {
+  font: 400 20px var(--head);
+  color: var(--bad);
 }
 /* Buttons under the question: only when they don't fit beside it (hud.ts chooseAskLayout). */
 .prompt-center.ab-col {
@@ -10870,6 +10943,41 @@ button.tx-s.on:hover img {
 .prompt-center .tb-btns .btn {
   padding: 5px 14px;
   font-size: 14px;
+}
+/* A trade's buttons in one row, the main one last (Cancel, Send / Decline, Counter, Accept). */
+.tb-btns.row {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.prompt-center .tb-btns.row .btn {
+  padding: 8px 16px;
+  font-size: 16px;
+}
+.prompt-center .tb-btns.row .btn.two {
+  padding: 5px 16px;
+}
+.prompt-center .tb-btns .btn.two {
+  min-height: 46px;
+}
+.tb-btns.row:has(.two) > .btn {
+  min-height: 46px;
+}
+@media (max-height: 500px), (max-width: 760px) {
+  .prompt-center .tb-btns.row {
+    gap: 5px;
+  }
+  .prompt-center .tb-btns.row .btn {
+    padding: 5px 9px;
+    font-size: 12px;
+  }
+  .prompt-center .tb-btns.row .btn.two,
+  .tb-btns.row:has(.two) > .btn {
+    min-height: 38px;
+  }
+  .prompt-center .tb-btns .bl > small {
+    font-size: 10px;
+  }
 }
 /* Accept on top, Counter and Decline side by side below it. */
 .tb-btns.three {

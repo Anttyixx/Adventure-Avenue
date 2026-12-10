@@ -26,7 +26,7 @@ import {
   type Player,
 } from '@aa/engine';
 import { BUILDING_INFO, squareName } from '../names';
-import { clear, fmt, h } from './dom';
+import { buttonLabel, clear, fmt, h } from './dom';
 import { digitPicker } from './digits';
 import type { Hud } from './hud';
 import { marketView } from './market';
@@ -219,11 +219,11 @@ export async function stockModal(
       : 0);
   let n = 0;
   const bar = h('div', { class: 'stock-bar' });
-  const go = h(
-    'button',
-    { class: 'btn main', onclick: () => n > 0 && hud.resolvePrompt({ d, n }) },
-    mode === 'buy' ? 'Buy' : 'Sell',
-  ) as HTMLButtonElement;
+  // The main button says how many, with the total under it ("Buy 10 shares" / "Total 100G").
+  const go = h('button', {
+    class: 'btn main two',
+    onclick: () => n > 0 && hud.resolvePrompt({ d, n }),
+  }) as HTMLButtonElement;
   /** The price per share for this many shares before any deal, and after it. */
   const market = (k = n) => shareTradePrice(G, d, Math.max(1, k), mode === 'buy');
   const unit = (k = n) => market(k) * (mode === 'buy' ? 1 - rate : 1 + rate);
@@ -262,13 +262,19 @@ export async function stockModal(
       // The market: its price and the player's shares, now and after this trade.
       mLine('Market price', fmt(now), fmt(after), after > now ? 'up' : after < now ? 'down' : ''),
       mLine('Shares you hold', String(p.shares[d]), String(p.shares[d] + (mode === 'buy' ? n : -n)), 'held'),
-      h('hr', { class: 'm-divider' }),
       // What the player pays or gets: the price per share (the listed price, a coin or so more on
       // very big buys; a deal crosses out the market's price and glows their own) and their cash.
       perShare(market(), unit(), !!rate),
       mLine('Your cash', fmt(p.cash), fmt(cashAfter), cashAfter < 0 ? 'down' : ''),
     );
     go.disabled = n <= 0;
+    clear(go);
+    go.append(
+      buttonLabel(
+        `${mode === 'buy' ? 'Buy' : 'Sell'} ${n} share${n === 1 ? '' : 's'}`,
+        `${mode === 'buy' ? 'Total' : 'You get'} ${fmt(total)}`,
+      ),
+    );
   };
   let peeking = false;
   const draw = () => {
@@ -280,7 +286,7 @@ export async function stockModal(
     const max = Math.max(0, maxN());
     n = Math.min(n || Math.min(10, max), max);
     // Arrows above and below each digit set the number of shares (no slider: easier on phones),
-    // with Max right beside them.
+    // with Max right beside them. Then the main button stacked over Skip, the same width.
     const picker = digitPicker({
       max,
       value: n,
@@ -428,7 +434,6 @@ export async function districtStockModal(
       ...(free
         ? [
             mLine('Shares you hold', String(p.shares[d]), String(p.shares[d] + GIFT_SHARES), 'up'),
-            h('hr', { class: 'm-divider' }),
             perShare(now, 'Free', false),
           ]
         : [mLine('Your shares are worth', fmt(p.shares[d] * now), fmt(p.shares[d] * after))]),
@@ -441,8 +446,10 @@ export async function districtStockModal(
         { class: 'tb-btns' },
         h(
           'button',
-          { class: 'btn main', onclick: () => hud.resolvePrompt(d) },
-          free ? `Take ${GIFT_SHARES} ${name} shares` : `Pick ${name}`,
+          { class: 'btn main two', onclick: () => hud.resolvePrompt(d) },
+          free
+            ? buttonLabel(`Take ${GIFT_SHARES} shares`, 'Free')
+            : buttonLabel(`Pick ${name}`, `Price ${purpose === 'up20' ? '+' : '−'}20%`),
         ),
       ),
     );
@@ -573,8 +580,8 @@ export function investAmountModal(hud: Hud, G: GameState, sqId: number, lim: num
       h(
         'div',
         { class: 'btn-row' },
-        go,
         h('button', { class: 'btn ghost', onclick: () => done(null) }, 'Pick another shop'),
+        go,
       ),
     );
   });
@@ -585,7 +592,7 @@ export function investAmountModal(hud: Hud, G: GameState, sqId: number, lim: num
 /**
  * Pick a building, in the action bar: the details of the chosen building on the left (what a
  * rival pays and what the owner gets, or why it can't be built), a row of same-size building
- * cards (picture, name, price) in the middle, and Build / Skip on the right. Tapping a card
+ * cards (picture, name, price) in the middle, and Skip / Build (with the cost under it) on the right. Tapping a card
  * selects it (hovering or focusing one previews it); tapping the selected card again, or Build,
  * builds it. On phones the details and buttons sit above the cards. `extra` is added to every
  * cost (renovating). Cash is on the player's card, so it is not repeated here.
@@ -626,7 +633,13 @@ export function buildPrompt(
     ),
   );
   const tip = h('div', { class: 'bp-tip glass', role: 'status', 'aria-live': 'polite' });
-  const go = h('button', { class: 'btn main', disabled: true }, verb) as HTMLButtonElement;
+  // The cost of the building picked sits under Build; before a pick it says to pick one, so the
+  // button keeps its size.
+  const go = h(
+    'button',
+    { class: 'btn main two', disabled: true },
+    buttonLabel(verb, 'Pick one'),
+  ) as HTMLButtonElement;
   const skip = h('button', { class: 'btn ghost', onclick: () => hud.resolvePrompt(null) }, 'Skip');
   /** Show a building's details above its card, or hide the tip. */
   const describe = (b: BuildingKey | null) => {
@@ -688,6 +701,8 @@ export function buildPrompt(
       picked = def.b;
       for (const c of cards) c.setAttribute('aria-pressed', String(c === card));
       go.disabled = !!blocked(def.b);
+      clear(go);
+      go.append(buttonLabel(verb, `Cost ${fmt(cost(def.b))}`));
       go.setAttribute('aria-label', blocked(def.b) ? verb : `${verb} ${def.name}`);
       describe(def.b);
     };
@@ -701,7 +716,7 @@ export function buildPrompt(
       info,
       tip,
       h('div', { class: 'bp-cards', role: 'group', 'aria-label': 'Buildings' }, ...cards),
-      h('div', { class: 'bp-actions' }, go, skip),
+      h('div', { class: 'bp-actions' }, skip, go),
     ),
     [],
     p.color,

@@ -30,3 +30,9 @@ export const fmt = (n: number) => `${Math.round(n).toLocaleString('en-US')}G`;
 export function clear(el: Element) {
   while (el.firstChild) el.removeChild(el.firstChild);
 }
+
+/** A button's label (prompt buttons and custom bars alike), with its `sub` line under it when it has one. */
+export function buttonLabel(label: string, sub?: string): Node | string {
+  if (!sub) return label;
+  return h('span', { class: 'bl' }, h('b', null, label), h('small', null, sub));
+}

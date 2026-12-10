@@ -276,7 +276,11 @@ bar's, Ready `.sb-go.main`, Resume `.gm-resume`) uses it.
 | `.btn.small`      | `6px 10px`, 13px                    | Toolbars, panel heads, rows                |
 | `.btn.pic`        | Picture over a short name and price | Choosing pictured things in the action bar |
 
-Order: main action **last in a row** (right) or **first in a stack**; Cancel/ghost before it.
+Order: main action **last in a row** (right) or **first in a stack**; Cancel/ghost before it. In
+the action bar `Hud.prompt` puts the main button last by itself (`mainLast`). A button with a price
+shows it as a **second, smaller line under its label** (`PromptButton.sub`, `buttonLabel` in
+`ui/dom.ts`, `.btn.two` / `.bl`): "Buy" over "Price 391G", never the price in a box inside the
+button. The turn's Roll / Ready to roll is the **big** main button (`big`: larger, a die before it).
 Labels are short verbs: "Buy", "Link", "Use auto", "Delete". **Every pop-up and side panel closes
 with a "Close" ghost button in its top-right corner**, never a bare ✕.
 
@@ -547,9 +551,13 @@ Each element: **purpose**, **placement**, **anatomy**, **spec**, **behavior**, t
   bounce or hop never counts as not fitting (which would blur the board and stack the buttons).
 - **Pieces:** the main button is flat gold with the main button glow (see 4.1; 12px corners, a
   light sweeping across every 3.2s) and floats 4px up and down every 2.4s (`.ab-float`, in place
-  of the hop; off with reduced motion); the question's `big` fact (usually the
-  cost) is a gold ticket with a small uppercase label that sways gently; two plain choices stack
-  with the main one on top. Layout order (`chooseAskLayout` in `hud.ts`): buttons beside the
+  of the hop; off with reduced motion). Every option sits in one row, side by side, with the main
+  one last at the right end, and nothing divides them (space groups them). The price sits on the
+  button as a second line (`sub`: "Price", "Cost", "Your bid", "Fee", "Starts at", "You gain");
+  the one detail worth knowing goes in a small muted hint right beside the buttons (`ask(title,
+hint)` in `ui/pick.ts`, `.q-hint`; bold parts with `bold()`, never HTML strings), never fact
+  chips on the far side. Debt adds one red box before the hint (`.q-debt`). Two equal choices
+  (debt's Sell property / Sell stock, Coin Derby) are plain buttons, neither gold. Layout order (`chooseAskLayout` in `hud.ts`): buttons beside the
   question first, on every screen size; under it (`.ab-col`, side by side, centered) only if they
   would wrap, the title would be cut or the question squeezed; spread over the cards with the blur
   (`.ab-over`) only if even that doesn't fit. See Spec for the spacing rule. The status line's icon is round and pops in
@@ -560,19 +568,18 @@ Each element: **purpose**, **placement**, **anatomy**, **spec**, **behavior**, t
 - **Picker variant** (`.bp`, building on a vacant plot / renovating, `buildPrompt` in
   `ui/modals.ts`): when the choice is one of several pictured things and each needs explaining,
   use a grid: the question and a muted hint top left (they never change while choosing, so the bar
-  keeps one size), the buttons side by side top right (gold "Build" disabled until a pick, ghost Skip;
-  labels stay fixed too). The hovered or selected card's details float in a glass tip above that
+  keeps one size), the buttons side by side top right (ghost Skip, then gold "Build" disabled until a
+  pick, with "Pick one" under it, then the picked building's cost). The hovered or selected card's details float in a glass tip above that
   card (`.bp-tip`: 250px, 5px top edge in the player color, Lilita name + gold price, then muted
   "Rivals:"/"You:" lines, kept inside the picker's width), and a row of same-size cards below (inset surface,
   radius 10, picture 40px, Lilita name 11px, gold price; selected = gold tint + 2px inset gold
   ring + lifted; unavailable = greyscale picture and muted text, still selectable to read why).
   Refreshed look: cards are 14px inset tiles with an even 1px hairline (selected: gold tint, 2px
-  inset gold ring, a soft gold glow, lifted 3px); Build / Skip stack like any two-choice question
-  (side by side on phones); the tip has the player's color as a 2px ring all round (no top edge);
+  inset gold ring, a soft gold glow, lifted 3px); Skip / Build side by side; the tip has the player's color as a 2px ring all round (no top edge);
   how many more of a building the board allows is a row of `K.buildingLimit` dots in the card's
   own flow, centered above the picture so they never touch its edge (filled gold = still free, red
   outlines when none are left); every card is the same size. Cards join the bar's wave.
-  Layout: the question and hint top left, Build / Skip side by side in the top right, the cards
+  Layout: the question and hint top left, Skip / Build side by side in the top right, the cards
   across the full width below (cards padded 10px 8px 8px, 7px 5px 6px on phones, so nothing inside
   nears their edge). If a centered bar squeezes the cards so their names are cut short, the bar
   moves to the bottom-left corner for this window size (`abLeftAt` in `chooseAskLayout`), like any
@@ -916,7 +923,7 @@ Partners teams: under the owner chip (the buyer's face and name), `.tt-control` 
   the roof, hot-air balloon in the player's color, swap trails in both players' colors, venture
   gold stars). New rides follow the same pattern: a token pose plus short-lived world effects.
 
-Trade bar (`ui/pick.ts`, `.trade-bar`): two side cards (`.tx-side`: inset 5% white, radius 10, 4px left edge in `--pc`) with a 20px muted two-arrow line icon between them (`.tx-swap`), then `.tx-end`: a section heading (12px bold uppercase muted: "Trade", "Team trade", "Counter-offer", "Kai's offer") over `.tb-btns`. A side: head (30px face on a 40% `--pc` rounded square like the player glance, the label in Lilita 16px, the side's worth in Lilita 15px gold), a line with the shared stepper for cash (`ui/stepper.ts`, 50G steps; never a typed amount) (team trades put the suit row, `.tx-suits`, between the head and the cash line), then properties as chips (`.tx-chip`: 28px pill, 4px `--dc` left edge, property picture, bold 13px short name, gold Lilita value; editable ones hover `--bad` on the red tint), or a dashed hint (1px dashed, radius 10, 13px muted; only while building a trade: an offer with no properties on a side leaves the row out). Offers show cash as a gold-tinted chip; team offers show the same suit row, read-only. Steppers update only the worth and the main button (never redraw the bar, so holding keeps stepping). Bigger screens stack Accept / Counter / Decline in one column; phones keep Accept over Counter + Decline and shrink everything (22px chips and stepper buttons, 11px text, 22px faces). The Give/Get labels over squares on the board are bordered in the color of the square's current owner (`setChoices` `labelColors`).
+Trade bar (`ui/pick.ts`, `.trade-bar`): two side cards (`.tx-side`: inset 5% white, radius 10, 4px left edge in `--pc`) with a 20px muted two-arrow line icon between them (`.tx-swap`), then `.tx-end`: a section heading (12px bold uppercase muted: "Trade", "Team trade", "Counter-offer", "Kai's offer") over `.tb-btns`. A side: head (30px face on a 40% `--pc` rounded square like the player glance, the label in Lilita 16px, the side's worth in Lilita 15px gold), a line with the shared stepper for cash (`ui/stepper.ts`, 50G steps; never a typed amount) (team trades put the suit row, `.tx-suits`, between the head and the cash line), then properties as chips (`.tx-chip`: 28px pill, 4px `--dc` left edge, property picture, bold 13px short name, gold Lilita value; editable ones hover `--bad` on the red tint), or a dashed hint (1px dashed, radius 10, 13px muted; only while building a trade: an offer with no properties on a side leaves the row out). Offers show cash as a gold-tinted chip; team offers show the same suit row, read-only. Steppers update only the worth and the main button (never redraw the bar, so holding keeps stepping). The buttons sit in one row, the main one last (`.tb-btns.row`): Cancel, Send; or Decline (red), Counter, Accept with "You gain +200G" (or "You lose") under it. Phones shrink everything (22px chips and stepper buttons, 11px text, 22px faces, 12px buttons). The Give/Get labels over squares on the board are bordered in the color of the square's current owner (`setChoices` `labelColors`).
 
 Checkpoint and suit arrivals skip the generic landing announcement and pause, so the effect takes priority immediately. Checkpoint payment and toll-rise effects run without pauses between them, matching a pass-through; subsequent decisions restore normal pacing.
 
@@ -1660,24 +1667,28 @@ the table's 3px column gaps, so it covers nothing.
 Tall narrow screens (760px wide or less,
 600px tall or more) bring back the title, map and shop cards above the table. The live auction
 uses the same frame, and the decision is in the action bar (`.stock-bar`):
-the summary card (`.m-card`, compact), the digit picker, then `.tb-btns` with the gold Buy/Sell
-(or the district button) over a ghost Skip/Cancel. Changing district in the pop-up redraws the bar
-in place (no new prompt, so the bar doesn't morph). The summary card has two groups split by an `hr.m-divider` (market price + shares held; price per share + cash). The toolbar's **View board** chip (`.view-chip`, `hud.offerViewBoard(el)`; while on offer it
-pulses (scale 1.06) with a gold glow every 1.6s; it morphs into
-"Back": width eases over 260ms while the word cross-fades, colors transition) hides the pop-up with
-the pop-up closing motion (sink 14px, shrink to 0.97, fade, 180ms; showing again plays the 220ms
-opening motion) and the action bar morphs to its new content (`hud.morphChange`)
-(`hud.setPeek`, `board.overviewHold` for an auto whole-board view); the stock bar then swaps to a
-short note with a gold "Back to stocks". The deal chip is `.m-corner` (absolute, top right of the card); the price per share
-is an `.m-line.m-pay` row in gold (a deal strikes the market price through and glows the
-player's price green). The digit picker runs with `minButton: false` and no suffix, Max
-beside it with even padding. The bar's padding is the same on all four
-sides (12px, phones 8px; no min height). The card's heading names only the action and district
-("Buy Brick Row shares"). A discount or premium is a `.m-deal-row`: the green deal tag, the market
-price per share struck through, and the player's price in green Lilita with a pulsing glow
-(`.m-deal-price`, still under reduced motion). Shaken districts get `.m-shake.on` (a red
-falling-chart icon) after their name in the table; every name has the empty 14px slot. Phones: the pop-up keeps only the district
-table (6 rows at a time, shifting by one to follow the selection), the digit faces shrink to 32x34 and the "shares you hold" line (`.m-line.held`) is hidden.
+the summary card (`.m-card`, compact), the digit picker with Max beside it, then `.tb-btns` with
+the gold "Buy 10 shares" (the total under it: "Total 100G"; selling: "You get 120G") stacked over a
+ghost Skip/Cancel of the same width (the card bars: "Take 20 shares" / "Free", "Pick Gold Street" /
+"Price +20%"). Changing district in the pop-up redraws the bar in place (no new prompt, so the bar
+doesn't morph). The summary card has no dividers: market price + shares held, then price per share
+
+- cash. The toolbar's **View board** chip (`.view-chip`, `hud.offerViewBoard(el)`; while on offer it
+  pulses (scale 1.06) with a gold glow every 1.6s; it morphs into
+  "Back": width eases over 260ms while the word cross-fades, colors transition) hides the pop-up with
+  the pop-up closing motion (sink 14px, shrink to 0.97, fade, 180ms; showing again plays the 220ms
+  opening motion) and the action bar morphs to its new content (`hud.morphChange`)
+  (`hud.setPeek`, `board.overviewHold` for an auto whole-board view); the stock bar then swaps to a
+  short note with a gold "Back to stocks". The deal chip is `.m-corner` (absolute, top right of the card); the price per share
+  is an `.m-line.m-pay` row in gold (a deal strikes the market price through and glows the
+  player's price green). The digit picker runs with `minButton: false` and no suffix, Max
+  beside it with even padding. The bar's padding is the same on all four
+  sides (12px, phones 8px; no min height). The card's heading names only the action and district
+  ("Buy Brick Row shares"). A discount or premium is a `.m-deal-row`: the green deal tag, the market
+  price per share struck through, and the player's price in green Lilita with a pulsing glow
+  (`.m-deal-price`, still under reduced motion). Shaken districts get `.m-shake.on` (a red
+  falling-chart icon) after their name in the table; every name has the empty 14px slot. Phones: the pop-up keeps only the district
+  table (6 rows at a time, shifting by one to follow the selection), the digit faces shrink to 32x34 and the "shares you hold" line (`.m-line.held`) is hidden.
 
 ### Auction (action bar + board, live)
 
@@ -1688,8 +1699,8 @@ Lilita 18px ("Kai leads with 340G", "You lead" for the one bidder on this device
 bid), the countdown (`.au-clock`: a 16px bar, min 220px, emptying to the end with "Sold in 3s" on
 it, gold, red for the last 2 seconds; every bid refills it) and the bidder chips (`.au-bidder`:
 pills with a 20px portrait, name and In / Leading in gold / Passed / Too pricey faded; phones drop
-the name). Right: a row per bidder on this device (`.au-me`): gold **Bid 374G** and ghost
-**Pass**, or a "You lead" / "Passed" tag (`.au-tag`); several people on one device get their name
+the name). Right: a row per bidder on this device (`.au-me`): ghost **Pass**, then gold
+**Bid** with "Your bid 374G" under it, or a "You lead" / "Passed" tag (`.au-tag`); several people on one device get their name
 first in their color. Watchers get the same bar with no buttons. The lot glows on the board
 (`setChoices`) in the leader's color (gold before any bid), labeled with the bid to beat. The
 result is a prompt ("Sold!" / "No sale" in the tab) with Continue (auto after a moment). Picking

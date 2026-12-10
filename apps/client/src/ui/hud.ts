@@ -45,7 +45,7 @@ import { suitIconURL, wildIconURL } from '../icons';
 import { bodyURL, portraitURL } from '../sprites';
 import { nameText } from './marquee';
 import { goalText } from './overview';
-import { clear, fmt, h } from './dom';
+import { buttonLabel, clear, fmt, h } from './dom';
 import { coinify } from '../coins';
 import { POP_OUT } from './motion';
 import { TIMING as T } from '../timing';
@@ -70,6 +70,22 @@ export interface PromptButton<T> {
   danger?: boolean;
   /** A small line under a picture button's label (e.g. its price). */
   note?: string;
+  /**
+   * A second, smaller line under a plain button's label: what the choice costs or brings
+   * ("Price 391G", "You gain +200G"). The price sits on the button, never in a box inside it.
+   */
+  sub?: string;
+  /** The turn's big main button (Roll, Ready to roll): larger, with a die before its label. */
+  big?: boolean;
+}
+
+/** The die drawn on the big Roll button, in the button's dark text color. */
+const ROLL_DIE =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.5" fill="currentColor"/></svg>';
+
+/** The main button always goes last, at the right end of the bar; the others keep their order. */
+export function mainLast<T>(buttons: PromptButton<T>[]): PromptButton<T>[] {
+  return [...buttons.filter((b) => !b.main), ...buttons.filter((b) => b.main)];
 }
 
 export interface HudCallbacks {
@@ -3697,18 +3713,19 @@ export class Hud {
     this.mainButton = null;
     return new Promise<T>((resolve) => {
       this.promptResolve = resolve;
-      for (const b of buttons) {
+      for (const b of mainLast(buttons)) {
         const el = h(
           'button',
           {
-            class: `btn ${b.main ? 'main ab-float' : ''} ${b.secondary ? 'ghost' : ''} ${b.icon ? 'pic' : ''} ${b.danger ? 'no' : ''}`,
+            class: `btn ${b.main ? 'main ab-float' : ''} ${b.secondary ? 'ghost' : ''} ${b.icon ? 'pic' : ''} ${b.danger ? 'no' : ''} ${b.sub ? 'two' : ''} ${b.big ? 'big' : ''}`,
             disabled: !!b.disabled,
             title: b.title ?? null,
           },
           b.icon ? h('img', { src: b.icon, alt: '' }) : null,
-          b.icon ? h('span', null, b.label) : b.label,
+          b.icon ? h('span', null, b.label) : buttonLabel(b.label, b.sub),
           b.icon && b.note ? h('small', { class: 'pic-note' }, b.note) : null,
         );
+        if (b.big) el.insertAdjacentHTML('afterbegin', ROLL_DIE);
         el.onclick = () => {
           this.finishPrompt();
           resolve(b.value);

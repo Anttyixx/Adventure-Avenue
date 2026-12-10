@@ -703,7 +703,9 @@ discount or premium, in gold; it stays the same while they change the count) and
 and after. At a discount (10% off) or premium (20% above) a green chip in the card's top right
 corner names the deal, and the price per share row shows the market's price crossed out with the
 player's own price in green with a soft pulsing glow. The share counter has no 0 button and no "shares" label; Max sits right
-beside it. Gift shares' heading just says "Get Brick Row shares"; it shows the market price and the shares
+beside it. Then the gold button says how many, with the total under it ("Buy 10 shares" / "Total
+100G"; selling: "Sell 10 shares" / "You get 120G"), stacked over Skip (or Cancel) of the same width.
+The card bars read "Take 20 shares" / "Free" and "Pick Gold Street" / "Price +20%". Gift shares' heading just says "Get Brick Row shares"; it shows the market price and the shares
 held, then "Price per share: Free". Picking a
 district in the table or on the mini map plays the click sound.
 
@@ -882,7 +884,9 @@ never starts with the game that ended the last one (`G.arcadePlayed`). Lucky Ree
 Blocks are solo games; Coin Derby, Lucky Wheel and Treasure Split include every non-bankrupt
 player. Party choices are made by **everyone at the same time**: each player picks privately and
 locks it in (Coin Derby: tapping Sprint or Grab locks that choice in, with no separate Lock in
-button; Lucky Wheel and Treasure Split: pick on the board, then Lock in). Portraits over the game show who is still choosing and who has
+button; each shows its spaces under its name, and neither is gold; Lucky Wheel and Treasure Split:
+pick on the board, then the main button: the wheel's reads "Bet on Red" with "Bet 20G" under it,
+after Skip). In Lucky Reels, Take coins (the prize under it) comes before Reroll. Portraits over the game show who is still choosing and who has
 locked in (a green check); the round starts once everyone has locked in, and the choices are
 revealed together. A player who locks in sees "Rosa locked in! Waiting for Milo, Kai…". Players
 sharing one device take turns (passing the device between them); players on other devices and
@@ -952,8 +956,9 @@ them; each side is a card edged in its player's color with their face, "You give
 and what the side is worth (cash plus property values), a cash stepper (−/+ in 50G steps, hold to
 repeat), then the chosen properties as chips (picture, short name, value; tap one to take it out)
 or a dashed "Tap your shops on the board" hint. At the right end a small heading ("Trade", "Team
-trade", "Counter-offer", "Kai's offer") sits over the buttons; on bigger screens Accept, Counter
-and Decline stack in one column. Offers show cash and properties as chips (a side with no properties shows no property row); team offers show the suit row (read-only).
+trade", "Counter-offer", "Kai's offer") sits over the buttons, all in one row with the main one
+last: Cancel then Send, or Decline (red), Counter, then Accept with what the deal is worth to you
+under it ("You gain +200G", or "You lose 50G"). Offers show cash and properties as chips (a side with no properties shows no property row); team offers show the suit row (read-only).
 
 **Team trade (Partners only).** In Teams with Team Style: Partners (`G.ownWallets`), a player may
 also trade with their own teammate, during the team's get-ready step before the roll. It is its own
@@ -1008,7 +1013,7 @@ card (`K.cpu.gift*`).
   opening bid; it pops and a coin chimes on each new bid), a countdown bar with the seconds left
   ("Sold in 3s", or "No sale in 3s unless someone bids"; gold, turning red for the last 2 seconds;
   every bid fills it again) and a small chip per bidder (In, Leading, Passed, Too pricey). Each
-  player on this device gets **Bid 374G** and **Pass** on the right (a row each, with their name,
+  player on this device gets **Pass** and then **Bid** (with "Your bid 374G" under it) on the right (a row each, with their name,
   when several share the device; "You lead" while they lead). The lot glows on the board in the
   leader's color with the bid to beat over it. The result ("Sold!" or "No sale" in the tab) shows
   with Continue.
@@ -1804,13 +1809,22 @@ upgrading a circus, selling a property in debt, bidding) appear in the action ba
 container centered at the bottom of the screen edge to edge, as wide and as tall as its content
 (up to a width that leaves a gap to the player cards on either side), with the same 26px corners
 in both modes and clear space around everything inside it.
-The question sits on the left and the buttons on the right, on every screen size (two plain
-choices stack, the main one on top). Only when the buttons don't fit beside the question (they
+The question sits on the left and the buttons on the right, on every screen size, all side by
+side in one row with **the main (gold) button always last, at the right end** (Pass then Buy; the
+turn's other options then a bigger **Roll** with a die). Nothing divides the parts of the bar. A
+button with a price shows it as a smaller second line under its name: Buy / "Price 391G", Buy out /
+"Price", Upgrade and Build / "Cost", Bid / "Your bid", Check in / "Fee", Auction it / "Starts at",
+Sell it / "You get". The one detail worth knowing sits in small text right beside the buttons
+("Rivals will pay 85G here", "5x its value. Milo gets 240G", "Ends your turn. +3 spaces on your
+next roll"). In debt, a red "In debt" box comes first and the two ways out are equal plain buttons
+(neither gold): **Sell property** ("Pick on the board": the bar then asks to tap a property, with
+Back) and **Sell stock** (what all your stock is worth under it); tapping a lit property works at
+once too. Only when the buttons don't fit beside the question (they
 would wrap, or the question would be cut short or squeezed) do they move underneath it; and only if
 even that doesn't fit beside the player cards does the bar spread over them, blurring the board
 behind (the last resort). The bar has a border in the deciding player's
 color that glows softly while it waits; the main button is a flat gold button with a soft gold glow and a light
-sweeping across it, and the headline amount (usually the cost) sits on a small swaying gold ticket.
+sweeping across it.
 The status line is a pill that starts with the **status chip**: a round chip in the current
 player's color holding a glossy white animated icon for what is happening (a walking die for moving, a
 flipping coin for money, a popping house for property, and so on); the player's name stays in the

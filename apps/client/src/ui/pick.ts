@@ -23,7 +23,7 @@ import {
 } from '@aa/engine';
 import type { BoardView } from '../board';
 import { shortName, squareName } from '../names';
-import { clear, fmt, h } from './dom';
+import { buttonLabel, clear, fmt, h } from './dom';
 import type { IconKind } from './log';
 import type { Hud, PromptButton } from './hud';
 import { suitIconURL, wildIconURL } from '../icons';
@@ -94,14 +94,16 @@ export async function buyOnBoard(
       const sq = G.nodes[sel];
       const owner = sq.owner >= 0 ? G.players[sq.owner] : null;
       const cost = price(sel);
-      body = question(`Buy ${owner ? `${owner.name}'s ` : ''}${squareName(G, sq)} for ${fmt(cost)}?`, [
-        ['Price', fmt(cost)],
-        ...(takeover ? ([['Its value', fmt(sq.value)]] as [string, string][]) : []),
-        ['Your cash after', fmt(p.cash - cost)],
-      ]);
+      body = ask(
+        `Buy ${owner ? `${owner.name}'s ` : ''}${squareName(G, sq)}?`,
+        takeover
+          ? [`${K.buyoutX}x its value. You keep `, bold(fmt(p.cash - cost))]
+          : ['You keep ', bold(fmt(p.cash - cost))],
+      );
     }
     const buttons: PromptButton<number | null>[] = [];
-    if (sel != null) buttons.push({ label: 'Buy', value: BUY_PICKED, main: true });
+    if (sel != null)
+      buttons.push({ label: 'Buy', sub: `Price ${fmt(price(sel))}`, value: BUY_PICKED, main: true });
     if (optional) buttons.push({ label: 'Skip', value: null, secondary: true });
     const v: number | null = await hud.prompt<number | null>(
       body,
@@ -147,6 +149,19 @@ export function question(text: string, chips: [string, string | Node, string?][]
 }
 
 /**
+ * A question for the action bar with one small hint line instead of fact chips: the question goes
+ * in the tab, and the hint (the one detail worth knowing, e.g. "Rivals will pay 85G here") sits in
+ * small text right beside the buttons. The price itself goes on the main button (`sub`).
+ * `lead` adds something before the hint (e.g. the red "In debt" box).
+ */
+export function ask(text: string, hint: (string | Node)[], ...lead: Node[]): HTMLElement {
+  return titled(text, ...lead, h('span', { class: 'q-hint' }, ...hint));
+}
+
+/** A bold part of a hint line (the number that matters). */
+export const bold = (t: string) => h('b', null, t);
+
+/**
  * The fee rivals would pay on a square if `pid` owned it (and, for a circus, at level `lv`):
  * the square is changed for the sum and put back straight after.
  */
@@ -183,14 +198,11 @@ export async function auctionOnBoard(ctx: PickCtx, p: Player): Promise<number | 
     board.highlight = sel == null ? [] : [sel];
     const sq: Square | null = sel != null ? G.nodes[sel] : null;
     const body: string | HTMLElement = sq
-      ? question(`Auction your ${squareName(G, sq)}?`, [
-          ['Value', fmt(sq.value)],
-          ['Opening bid', fmt(sq.value)],
-          ['Winning bid goes to', 'You'],
-        ])
+      ? ask(`Auction your ${squareName(G, sq)}?`, ['Everyone can bid. The highest bid goes to you'])
       : 'Tap one of your properties on the board.';
     const buttons: PromptButton<number | null>[] = [];
-    if (sq) buttons.push({ label: 'Auction it', value: BUY_PICKED, main: true });
+    if (sq)
+      buttons.push({ label: 'Auction it', sub: `Starts at ${fmt(sq.value)}`, value: BUY_PICKED, main: true });
     buttons.push({ label: 'Cancel', value: null, secondary: true });
     const v: number | null = await hud.prompt<number | null>(
       body,
@@ -245,7 +257,11 @@ export async function renovateOnBoard(
   }
 }
 
-/** In debt: sell stock (buttons) or tap a property to sell it to the bank. */
+/**
+ * In debt: two equal ways out, so neither button is gold: Sell property (then tap one on the
+ * board; tapping a lit property works straight away too) and Sell stock (with what all your
+ * stock is worth under it).
+ */
 export async function debtOnBoard(
   ctx: PickCtx,
   p: Player,
@@ -255,19 +271,44 @@ export async function debtOnBoard(
   const squares = assets.map((a, i) => ({ a, i })).filter(({ a }) => a.kind === 'square');
   const stocks = assets.map((a, i) => ({ a, i })).filter(({ a }) => a.kind === 'stock');
   const labels = new Map(squares.map(({ a }) => [a.id, `+${fmt(a.amount)}`]));
+  const ids = squares.map(({ a }) => a.id);
+  // The debt is the one red box in the bar.
+  const owed = () => h('div', { class: 'q-debt' }, h('span', null, 'In debt'), h('b', null, fmt(-p.cash)));
   for (;;) {
     const stockValue = stocks.reduce((sum, { a }) => sum + a.amount, 0);
-    const v = await pickOnBoard<'stock'>(
-      ctx,
-      squares.map(({ a }) => a.id),
-      p.color,
-      question(`${stocks.length ? 'Sell stock or tap' : 'Tap'} a property to pay off your debt`, [
-        ['In debt', fmt(-p.cash), 'bad'],
-        ['Properties sell for', `${K.debtSale * 100}% of value`],
-      ]),
-      stocks.length ? [{ label: `Sell stock (worth ${fmt(stockValue)})`, value: 'stock', main: true }] : [],
-      { labels, cancel: '' },
-    );
+    let v: number | 'stock' | 'prop' | null;
+    if (stocks.length && ids.length)
+      v = await pickOnBoard<'stock' | 'prop'>(
+        ctx,
+        ids,
+        p.color,
+        ask(
+          'Pay off your debt',
+          ['Properties sell for ', bold(`${K.debtSale * 100}%`), ' of their value'],
+          owed(),
+        ),
+        [
+          { label: 'Sell property', sub: 'Pick on the board', value: 'prop' },
+          { label: 'Sell stock', sub: `Worth ${fmt(stockValue)}`, value: 'stock' },
+        ],
+        { labels, cancel: '' },
+      );
+    else v = stocks.length ? 'stock' : 'prop';
+    if (v === 'prop') {
+      // Pick a property: Back returns to the two choices (when there is stock to sell instead).
+      v = (await pickOnBoard(
+        ctx,
+        ids,
+        p.color,
+        ask(
+          'Sell a property',
+          ['Tap one on the board. It sells for ', bold(`${K.debtSale * 100}%`), ' of its value'],
+          owed(),
+        ),
+        [],
+        { labels, cancel: stocks.length ? 'Back' : '' },
+      )) as number | null;
+    }
     if (v === 'stock') {
       // Any number of shares from any district, one sale at a time until cash is back to 0+.
       const r = await stockModal(hud, G, p, 'sell');
@@ -277,16 +318,15 @@ export async function debtOnBoard(
     if (v == null) continue;
     const pick = squares.find(({ a }) => a.id === v)!;
     spotlight(board, pick.a.id, p.color);
+    const left = -(p.cash + pick.a.amount);
     const ok = await hud.prompt(
-      question(`Sell your ${shortName(G, G.nodes[pick.a.id])}?`, [
-        ['The bank pays', `+${fmt(pick.a.amount)}`, 'good'],
-        p.cash + pick.a.amount < 0
-          ? ['Debt left', fmt(-(p.cash + pick.a.amount)), 'bad']
-          : ['Debt', 'Paid off', 'good'],
-      ]),
+      ask(
+        `Sell your ${shortName(G, G.nodes[pick.a.id])}?`,
+        left > 0 ? ['Debt left after: ', bold(fmt(left))] : ['That pays off your debt'],
+      ),
       [
-        { label: 'Sell it', value: true, main: true },
-        { label: 'Pick another', value: false },
+        { label: 'Pick another', value: false, secondary: true },
+        { label: 'Sell it', sub: `You get +${fmt(pick.a.amount)}`, value: true, main: true },
       ],
       p.color,
       'money',
@@ -303,15 +343,13 @@ export function buyoutPrompt(ctx: PickCtx, p: Player, sqId: number, price: numbe
   const sq = G.nodes[sqId];
   const owner = G.players[sq.owner];
   return hud.prompt(
-    question(`Buy out ${owner.name}'s ${shortName(G, sq)} at ${K.buyoutX}x?`, [
-      [`Price (${K.buyoutX}x)`, fmt(price), 'big'],
-      ['Fee when rivals land here', fmt(feeIfOwned(G, sqId, p.id))],
-      ['Value', fmt(sq.value)],
-      [`${owner.name} gets (${K.buyoutOwnerX}x)`, fmt(sq.value * K.buyoutOwnerX)],
+    ask(`Buy out ${owner.name}'s ${shortName(G, sq)}?`, [
+      `${K.buyoutX}x its value. ${owner.name} gets `,
+      bold(fmt(sq.value * K.buyoutOwnerX)),
     ]),
     [
-      { label: 'Buy out', value: true },
-      { label: 'No thanks', value: false, main: true, danger: true },
+      { label: 'No thanks', value: false, secondary: true },
+      { label: 'Buy out', sub: `Price ${fmt(price)}`, value: true, main: true },
     ],
     p.color,
     'property',
@@ -332,13 +370,13 @@ export function motelPrompt(
   spotlight(board, sqId, p.color);
   return hud
     .prompt(
-      question(mine ? 'Check in at your motel?' : `Check in at ${G.players[sq.owner].name}'s motel?`, [
-        ['Check-in fee', fmt(fee), 'big'],
-        ['Added to your next roll', `+${left} spaces`],
-        ['Check in', 'End this turn. No investment or buyout.'],
+      ask(mine ? 'Check in at your motel?' : `Check in at ${G.players[sq.owner].name}'s motel?`, [
+        'Ends your turn. ',
+        bold(`+${left} spaces`),
+        ' on your next roll',
       ]),
       [
-        { label: 'Check in', value: true },
+        { label: 'Check in', sub: fee > 0 ? `Fee ${fmt(fee)}` : 'Free', value: true },
         { label: 'Keep moving', value: false, main: true },
       ],
       p.color,
@@ -358,12 +396,14 @@ export async function cannonOnBoard(
   const words =
     kind === 'swap'
       ? {
-          title: 'Swap! Tap the player you want to trade places with.',
+          tab: 'Swap!',
+          title: 'Tap the player you want to trade places with.',
           which: 'Swap with which player?',
           go: 'Swap with',
         }
       : {
-          title: 'The cannon! Tap the player you want to fly to.',
+          tab: 'The cannon!',
+          title: 'Tap the player you want to fly to.',
           which: 'Fly to which player?',
           go: 'Fly to',
         };
@@ -381,6 +421,8 @@ export async function cannonOnBoard(
     const node = (await pickOnBoard(ctx, nodes, p.color, words.title, [], {
       labels,
       cancel: '',
+      tab: words.tab,
+      kind: 'move',
     })) as number;
     const here = options.filter((id) => G.players[id].node === node);
     spotlight(board, node, p.color);
@@ -578,7 +620,11 @@ function swapMark(): HTMLElement {
   return el;
 }
 
-/** The trade bar's right end: a section heading over the buttons. */
+/** What a trade is worth to the one answering, for the line under Accept. */
+function gainText(n: number): string {
+  return n >= 0 ? `You gain +${fmt(n)}` : `You lose ${fmt(-n)}`;
+}
+
 /** The trade bar's buttons (its title is in the tab above the bar). */
 function tradeEnd(btns: HTMLElement): HTMLElement {
   return h('div', { class: 'tx-end' }, btns);
@@ -741,9 +787,9 @@ export async function tradeOnBoard(
       tradeEnd(
         h(
           'div',
-          { class: 'tb-btns' },
-          send,
+          { class: 'tb-btns row' },
           h('button', { class: 'btn ghost', onclick: () => hud.resolvePrompt(null) }, 'Cancel'),
+          send,
         ),
       ),
     );
@@ -850,12 +896,17 @@ export async function answerTradeOnBoard(
     tradeEnd(
       h(
         'div',
-        { class: `tb-btns ${canCounter ? 'three' : ''}` },
-        h('button', { class: 'btn main', onclick: () => hud.resolvePrompt('yes') }, 'Accept'),
+        { class: 'tb-btns row' },
+        h('button', { class: 'btn no', onclick: () => hud.resolvePrompt('no') }, 'Decline'),
         canCounter
           ? h('button', { class: 'btn', onclick: () => hud.resolvePrompt('counter') }, 'Counter')
           : null,
-        h('button', { class: 'btn ghost', onclick: () => hud.resolvePrompt('no') }, 'Decline'),
+        // Accept shows what the deal is worth to you (what you get, less what you give).
+        h(
+          'button',
+          { class: 'btn main two', onclick: () => hud.resolvePrompt('yes') },
+          buttonLabel('Accept', gainText(sideWorth(G, o.give, o.cashGive) - sideWorth(G, o.get, o.cashGet))),
+        ),
       ),
     ),
   );

@@ -29,7 +29,7 @@ import { propertyIconURL } from '../art';
 import { FRAME_H, FRAME_W, Facing, drawCharacter, portraitURL } from '../sprites';
 import { TIMING as T } from '../timing';
 import { sound } from '../audio';
-import { clear, fmt, h } from './dom';
+import { buttonLabel, clear, fmt, h } from './dom';
 import type { Hud } from './hud';
 import { blurOverCards, fitInLayer } from './modals';
 
@@ -251,10 +251,21 @@ export class ArcadeStage {
     }
   }
 
-  private btn(label: string, cls: string, onclick: () => void, disabled = false) {
-    const b = h('button', { class: `btn ${cls}`, onclick }, label) as HTMLButtonElement;
+  /** A button; with `sub`, a smaller second line under the label (a price or what it does). */
+  private btn(label: string, cls: string, onclick: () => void, disabled = false, sub?: string) {
+    const b = h(
+      'button',
+      { class: `btn ${cls} ${sub ? 'two' : ''}`, onclick },
+      buttonLabel(label, sub),
+    ) as HTMLButtonElement;
     b.disabled = disabled;
     return b;
+  }
+
+  /** Change a button's label (and its second line). */
+  private relabel(b: HTMLButtonElement, label: string, sub?: string) {
+    clear(b);
+    b.append(buttonLabel(label, sub));
   }
 
   // -------------------------------------------------------------- who has chosen (party games)
@@ -427,8 +438,12 @@ export class ArcadeStage {
     this.markRank(prize.rank);
     if (!play) return { locked, collect: false };
     const reroll = this.btn('Reroll', 'main', () => this.hud.resolvePrompt({ locked, collect: false }));
-    const take = this.btn(prize.amount ? `Take ${fmt(prize.amount)}` : 'Stop', 'ghost', () =>
-      this.hud.resolvePrompt({ locked, collect: true }),
+    const take = this.btn(
+      prize.amount ? 'Take coins' : 'Stop',
+      'ghost',
+      () => this.hud.resolvePrompt({ locked, collect: true }),
+      false,
+      prize.amount ? `Prize ${fmt(prize.amount)}` : undefined,
     );
     const paint = () => {
       this.slots.forEach((b, i) => {
@@ -436,7 +451,7 @@ export class ArcadeStage {
         b.setAttribute('aria-pressed', String(locked[i]));
       });
       reroll.disabled = locked.every(Boolean);
-      reroll.textContent = locked.some(Boolean) ? `Reroll ${locked.filter((x) => !x).length}` : 'Reroll all';
+      this.relabel(reroll, locked.some(Boolean) ? `Reroll ${locked.filter((x) => !x).length}` : 'Reroll all');
     };
     this.slots.forEach((b, i) => {
       b.disabled = false;
@@ -450,7 +465,8 @@ export class ArcadeStage {
       p.id,
       prize.amount ? `${prize.name} · ${fmt(prize.amount)}` : 'No set yet',
       `${req.left} reroll${req.left === 1 ? '' : 's'} left. Tap the slots you want to keep, then reroll.`,
-      [reroll, take],
+      // The main button last: Take (or Stop) first, then Reroll.
+      [take, reroll],
     );
     this.slots.forEach((b) => {
       b.disabled = true;
@@ -736,9 +752,20 @@ export class ArcadeStage {
     const D = K.derby;
     // Tapping an option locks it in (everyone chooses at the same time; the leg starts once all have).
     const choose = (choice: number) => this.hud.resolvePrompt({ choice });
-    const sprint = this.btn(`Sprint · ${D.sprint[0]}-${D.sprint[1]} spaces`, 'aa-pick', () => choose(0));
-    const grab = this.btn(`Grab ${fmt(D.grabCoins)} · ${D.grab[0]}-${D.grab[1]} spaces`, 'aa-pick', () =>
-      choose(1),
+    // Two equally good answers: plain choice buttons, neither gold, each with its spaces under it.
+    const sprint = this.btn(
+      'Sprint',
+      'aa-pick',
+      () => choose(0),
+      false,
+      `${D.sprint[0]}-${D.sprint[1]} spaces`,
+    );
+    const grab = this.btn(
+      `Grab ${fmt(D.grabCoins)}`,
+      'aa-pick',
+      () => choose(1),
+      false,
+      `${D.grab[0]}-${D.grab[1]} spaces`,
     );
     return this.bar<{ choice: number }>(
       p.id,
@@ -853,14 +880,21 @@ export class ArcadeStage {
     const plus = this.btn('+', 'small', () => change(step));
     minus.setAttribute('aria-label', 'Bet less');
     plus.setAttribute('aria-label', 'Bet more');
-    const go = this.btn('Bet', 'main', () => this.hud.resolvePrompt({ choice: pick, stake }), true);
+    const go = this.btn(
+      'Place bet',
+      'main',
+      () => this.hud.resolvePrompt({ choice: pick, stake }),
+      true,
+      ' ',
+    );
     const skip = this.btn('Skip', 'ghost', () => this.hud.resolvePrompt({ choice: 0, stake: 0 }));
     const paint = () => {
       value.textContent = fmt(stake);
       minus.disabled = stake <= step;
       plus.disabled = stake + step > max;
       go.disabled = pick < 0 || stake <= 0;
-      go.textContent = pick < 0 ? 'Pick a bet' : `Lock in ${fmt(stake)} on ${WHEEL_BETS[pick]}`;
+      // The bet under the button, as on every button with a price.
+      this.relabel(go, pick < 0 ? 'Pick a bet' : `Bet on ${WHEEL_BETS[pick]}`, `Bet ${fmt(stake)}`);
       this.zones.forEach((z, i) => z.setAttribute('aria-pressed', String(i === pick)));
     };
     const change = (d: number) => {
@@ -880,7 +914,7 @@ export class ArcadeStage {
       p.id,
       max > 0 ? `${p.name}: place a bet?` : `${p.name} has no cash to bet`,
       max > 0 ? `Tap a color or a group on the board. Up to ${fmt(max)}.` : 'You can watch this spin.',
-      max > 0 ? [stepper, go, skip] : [skip],
+      max > 0 ? [stepper, skip, go] : [skip],
     );
     this.zones.forEach((z) => {
       z.disabled = true;

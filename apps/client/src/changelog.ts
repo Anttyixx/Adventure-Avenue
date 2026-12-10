@@ -41,6 +41,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     features: [
       {
         tag: 'better',
+        title: 'The main button is always on the right',
+        text: 'Every action bar now puts its options side by side with the gold button last, at the right end, so it is always in the same place (Roll included, now bigger with a die). Prices sit right on the buttons as a small line under the name, like “Buy” with “Price 391G” under it, and debt gives you two plain choices: sell property or sell stock.',
+      },
+      {
+        tag: 'better',
         title: 'Auctions on the board',
         text: 'Pick the property to auction right on the board, and the whole auction runs in the action bar: the high bid, the countdown and every bidder, with the lot glowing on the board. Arcade games also run smoother on slower devices.',
       },

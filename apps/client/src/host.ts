@@ -62,7 +62,8 @@ import {
   motelPrompt,
   debtOnBoard,
   feeIfOwned,
-  question,
+  ask,
+  bold,
   renovateOnBoard,
   tradeOnBoard,
   type PickCtx,
@@ -1050,7 +1051,8 @@ export class HotSeat implements GameIO {
           this.waitOn(req);
           // Teams: "Ready to roll" for both teammates (see preRollPrompt).
           const ask = preRollPrompt(G, req);
-          const buttons: PromptButton<string>[] = [{ label: ask.main, value: 'roll', main: true }];
+          // Roll is the main button: last, at the right end, bigger and with a die.
+          const buttons: PromptButton<string>[] = [{ label: ask.main, value: 'roll', main: true, big: true }];
           if (req.canStock) buttons.push({ label: 'Sell stock', value: 'sell' });
           // Partners: trading with your teammate is its own button, so it is easy to spot.
           if (req.canTeamTrade) buttons.push({ label: 'Team trade', value: 'teamTrade' });
@@ -1113,13 +1115,15 @@ export class HotSeat implements GameIO {
 
       case 'buyShop':
         return hud.prompt(
-          question(`Buy this ${shortName(G, G.nodes[req.sq])}?`, [
-            ['Fee when rivals land here', fmt(feeIfOwned(G, req.sq, p.id))],
+          ask(`Buy this ${shortName(G, G.nodes[req.sq])}?`, [
+            'Rivals will pay ',
+            bold(fmt(feeIfOwned(G, req.sq, p.id))),
+            ' here',
           ]),
           [
-            // The price is on the button: the question itself no longer repeats it.
-            { label: `Buy for ${fmt(req.price)}`, value: true, main: true },
             { label: 'Pass', value: false, secondary: true },
+            // The price is on the button, as a second line under its name.
+            { label: 'Buy', sub: `Price ${fmt(req.price)}`, value: true, main: true },
           ],
           color,
           'property',
@@ -1140,19 +1144,16 @@ export class HotSeat implements GameIO {
 
       case 'circusUpgrade':
         return hud.prompt(
-          question('Upgrade your circus?', [
-            ['Cost', fmt(req.cost), 'big'],
-            [
-              'Fee when rivals land here',
-              `${fmt(feeIfOwned(G, req.sq, p.id))} → ${fmt(feeIfOwned(G, req.sq, p.id, req.tier))}`,
-            ],
-            ...(req.cost > p.cash
-              ? ([['More than your cash', 'sell at the end of your turn']] as [string, string][])
-              : []),
+          ask('Upgrade your circus?', [
+            'Rivals pay ',
+            bold(fmt(feeIfOwned(G, req.sq, p.id))),
+            ' → ',
+            bold(fmt(feeIfOwned(G, req.sq, p.id, req.tier))),
+            ...(req.cost > p.cash ? ['. More than your cash: sell at the end of your turn'] : []),
           ]),
           [
-            { label: 'Upgrade', value: true, main: true },
             { label: 'Not now', value: false, secondary: true },
+            { label: 'Upgrade', sub: `Cost ${fmt(req.cost)}`, value: true, main: true },
           ],
           color,
           'property',
@@ -1205,7 +1206,7 @@ export class HotSeat implements GameIO {
           zoom: 'Zoom to any square.',
           agency: 'Pick an unowned shop to buy at its value.',
           forcedBuyout: "Pick a rival's shop to buy for 5x its value.",
-          taxi: 'Taxi! Ride to any special square and use it.',
+          taxi: 'Taxi!',
         }[req.purpose];
         const price = (id: number) =>
           req.purpose === 'forcedBuyout' ? G.nodes[id].value * K.buyoutX : G.nodes[id].value;
@@ -1237,7 +1238,11 @@ export class HotSeat implements GameIO {
         if (req.optional) buttons.push({ label: 'Skip', value: null, secondary: true });
         // What the pick is for in the tab; what to do in the bar, beside the buttons.
         const id = await hud.prompt(
-          plain ? 'Tap a square.' : 'Tap a glowing square.',
+          req.purpose === 'taxi'
+            ? 'Ride to any special square and use it.'
+            : plain
+              ? 'Tap a square.'
+              : 'Tap a glowing square.',
           buttons,
           color,
           'move',

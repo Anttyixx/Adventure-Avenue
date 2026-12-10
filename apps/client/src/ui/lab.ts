@@ -83,6 +83,8 @@ import {
   buyOnBoard,
   feeIfOwned,
   question,
+  ask,
+  bold,
   cannonOnBoard,
   debtOnBoard,
   motelPrompt,
@@ -1165,7 +1167,7 @@ export async function openLab(app: HTMLElement, section?: string) {
           await hud.prompt(
             "It's your turn.",
             [
-              { label: 'Roll', value: 'roll', main: true },
+              { label: 'Roll', value: 'roll', main: true, big: true },
               { label: 'Sell stock', value: 'sell' },
               { label: 'Trade', value: 'trade' },
               { label: 'Auction', value: 'auction' },
@@ -1195,7 +1197,7 @@ export async function openLab(app: HTMLElement, section?: string) {
             await hud.prompt(
               ask.text,
               [
-                { label: ask.main, value: 'roll', main: true },
+                { label: ask.main, value: 'roll', main: true, big: true },
                 { label: 'Sell stock', value: 'sell' },
                 // Partners: trading with the teammate is its own option.
                 { label: 'Team trade', value: 'teamTrade' },
@@ -1213,12 +1215,13 @@ export async function openLab(app: HTMLElement, section?: string) {
         result(
           'Buy prompt',
           await hud.prompt(
-            question(`Buy this ${shortName(G, sq)}?`, [
-              ['Price', fmt(sq.value), 'big'],
-              ['Fee when rivals land here', fmt(feeIfOwned(G, sq.id, cur().id))],
+            ask(`Buy this ${shortName(G, sq)}?`, [
+              'Rivals will pay ',
+              bold(fmt(feeIfOwned(G, sq.id, cur().id))),
+              ' here',
             ]),
             [
-              { label: 'Buy', value: true, main: true },
+              { label: 'Buy', sub: `Price ${fmt(sq.value)}`, value: true, main: true },
               { label: 'Pass', value: false, secondary: true },
             ],
             cur().color,
@@ -1233,15 +1236,14 @@ export async function openLab(app: HTMLElement, section?: string) {
         result(
           'Circus upgrade',
           await hud.prompt(
-            question('Upgrade your circus?', [
-              ['Cost', fmt(500), 'big'],
-              [
-                'Fee when rivals land here',
-                `${fmt(feeIfOwned(G, sq.id, cur().id))} → ${fmt(feeIfOwned(G, sq.id, cur().id, tier))}`,
-              ],
+            ask('Upgrade your circus?', [
+              'Rivals pay ',
+              bold(fmt(feeIfOwned(G, sq.id, cur().id))),
+              ' → ',
+              bold(fmt(feeIfOwned(G, sq.id, cur().id, tier))),
             ]),
             [
-              { label: 'Upgrade', value: true, main: true },
+              { label: 'Upgrade', sub: `Cost ${fmt(500)}`, value: true, main: true },
               { label: 'Not now', value: false, secondary: true },
             ],
             cur().color,
@@ -1252,13 +1254,9 @@ export async function openLab(app: HTMLElement, section?: string) {
         result(
           'Bid prompt',
           await hud.prompt(
-            question('Bid on the Plaza shop?', [
-              ['Value', fmt(340)],
-              ['High bid (Milo)', fmt(374)],
-              ['Your bid', fmt(408), 'big'],
-            ]),
+            ask('Bid on the Plaza shop?', ['Worth ', bold(fmt(340)), '. Milo bid ', bold(fmt(374))]),
             [
-              { label: 'Bid 408G', value: true, main: true },
+              { label: 'Bid', sub: `Your bid ${fmt(408)}`, value: true, main: true },
               { label: 'Pass', value: false, secondary: true },
             ],
             cur().color,
@@ -2160,9 +2158,11 @@ export async function openLab(app: HTMLElement, section?: string) {
           plain: true,
         });
         const id = await hud.prompt<number | null>(
-          'Taxi! Ride to any special square and use it. Tap a square.',
+          'Ride to any special square and use it.',
           [{ label: 'Skip', value: null, secondary: true }],
           cur().color,
+          'move',
+          'Taxi!',
         );
         board.clearChoices();
         result('Taxi', id ?? undefined);
@@ -3707,17 +3707,20 @@ export async function openLab(app: HTMLElement, section?: string) {
       }),
       btn('Player page over a choice', async () => {
         const sq = G.nodes.find((q) => q.t === 'shop')!;
-        const ask = hud.prompt(
-          question(`Buy this ${shortName(G, sq)}?`, [['Price', fmt(sq.value), 'big']]),
+        const choice = hud.prompt(
+          ask(`Buy this ${shortName(G, sq)}?`, [
+            'Rivals will pay ',
+            bold(fmt(feeIfOwned(G, sq.id, cur().id))),
+          ]),
           [
-            { label: 'Buy', value: true, main: true },
+            { label: 'Buy', sub: `Price ${fmt(sq.value)}`, value: true, main: true },
             { label: 'Pass', value: false, secondary: true },
           ],
           cur().color,
           'property',
         );
         window.setTimeout(() => hud.toggleInfo(cur().id), 700);
-        result('Player page over a choice', await ask);
+        result('Player page over a choice', await choice);
       }),
     );
     row(s, same('Info: game page'), same('Info: stocks page'), same('Info: properties page'), same('Guide'));

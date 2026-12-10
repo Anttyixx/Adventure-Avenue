@@ -23,7 +23,7 @@ import { moneySfx, sound } from '../audio';
 import { portraitURL } from '../sprites';
 import { TIMING as T } from '../timing';
 import type { AuctionLive } from '../net/protocol';
-import { clear, fmt, h } from './dom';
+import { buttonLabel, clear, fmt, h } from './dom';
 import type { Hud } from './hud';
 
 export type AuctionReq = Extract<DecisionRequest, { kind: 'auction' }>;
@@ -212,8 +212,9 @@ export class AuctionView {
       const lead = live.highBidder === pid;
       const bid = h(
         'button',
-        { class: `btn ${many ? 'small' : ''} main au-bid`, onclick: () => this.onAct?.(pid, 'bid') },
-        `Bid ${fmt(this.next())}`,
+        { class: `btn ${many ? 'small' : ''} main two au-bid`, onclick: () => this.onAct?.(pid, 'bid') },
+        // The bid sits under Bid, as on every button with a price.
+        buttonLabel('Bid', `Your bid ${fmt(this.next())}`),
       ) as HTMLButtonElement;
       bid.disabled = !this.canBid(pid);
       const pass = h(
@@ -226,8 +227,12 @@ export class AuctionView {
       if (passed) row.push(h('span', { class: 'au-tag' }, 'Passed'));
       else if (lead) row.push(h('span', { class: 'au-tag lead' }, many ? 'Leading' : 'You lead'));
       else {
-        if (spendable(this.G, p) < this.next()) bid.textContent = 'Too pricey';
-        row.push(bid, pass);
+        if (spendable(this.G, p) < this.next()) {
+          clear(bid);
+          bid.append(buttonLabel('Too pricey', `Next bid ${fmt(this.next())}`));
+        }
+        // Pass first, then Bid: the main button is always last.
+        row.push(pass, bid);
       }
       this.barControls.append(
         h(
