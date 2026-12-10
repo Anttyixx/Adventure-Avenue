@@ -72,6 +72,9 @@ export interface PromptButton<T> {
   danger?: boolean;
   /** A small line under a picture button's label (e.g. its price). */
   note?: string;
+  /** The floating die (the start-of-turn Roll): a die picture with the label under it, at the
+   *  right end of the bar whatever its place in the list. */
+  die?: boolean;
 }
 
 export interface HudCallbacks {
@@ -126,12 +129,14 @@ const ASK_WAVE_WAIT = 200;
 /** Buttons wait until the bar has nearly finished resizing, then pop in. */
 const ASK_BUTTONS_WAIT = 480;
 /** Pieces the wave moves whole, never split into letters. */
-const WAVE_UNIT = '.dot, .log-icon, .ab-dots, .gc, .fact, .btn, img, svg, .bp-card';
+const WAVE_UNIT = '.dot, .log-icon, .ab-dots, .gc, .fact, .btn, .roll-die, img, svg, .bp-card';
+/** The pieces that pop in and shrink away as buttons. */
+const WAVE_BTN = '.btn, .roll-die';
 /** Text that waves in letter by letter. */
 const WAVE_TEXT = '.tick-text, .rich-title, .prompt-text:not(.rich), .bp-title';
 /** Wrappers the wave looks inside; anything else in the bar moves as one piece. */
 const WAVE_OPEN =
-  '.ask-content, .prompt-text, .ask-status, .rich-body, .facts, .btn-row, .bp, .bp-info, .bp-cards, .bp-actions';
+  '.ask-content, .ab-main, .prompt-text, .ask-status, .rich-body, .facts, .btn-row, .bp, .bp-info, .bp-cards, .bp-actions';
 /** Never animated by the wave (the building picker's tip shows and hides on its own). */
 const WAVE_SKIP = '.ask-leaving, .bp-tip';
 
@@ -196,8 +201,8 @@ function waveUnits(root: HTMLElement): Element[] {
 function waveIn(root: HTMLElement, delay = 0, buttonsAt = 0) {
   const units = waveUnits(root);
   if (!units.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const buttons = units.filter((u) => u.matches('.btn'));
-  const rest = units.filter((u) => !u.matches('.btn'));
+  const buttons = units.filter((u) => u.matches(WAVE_BTN));
+  const rest = units.filter((u) => !u.matches(WAVE_BTN));
   const step = Math.min(12, 340 / Math.max(1, rest.length));
   // Each piece ends at its own opacity, so a disabled button or a sold-out card is dim from the
   // moment it appears (never bright for a moment, then dimmed).
@@ -240,7 +245,7 @@ function waveOut(layer: HTMLElement): number {
   parts.forEach((u, i) =>
     u.animate(
       // Buttons shrink away; letters and other pieces lift and fade.
-      u.matches('.btn')
+      u.matches(WAVE_BTN)
         ? [
             { opacity: 1, transform: 'none' },
             { opacity: 1, transform: 'scale(1.06)', offset: 0.3 },
@@ -250,7 +255,7 @@ function waveOut(layer: HTMLElement): number {
             { opacity: 1, transform: 'none' },
             { opacity: 0, transform: 'translateY(-6px) scale(0.9)' },
           ],
-      { duration: u.matches('.btn') ? 170 : 140, delay: i * step, easing: 'ease-in', fill: 'forwards' },
+      { duration: u.matches(WAVE_BTN) ? 170 : 140, delay: i * step, easing: 'ease-in', fill: 'forwards' },
     ),
   );
   return 170 + parts.length * step + 40;
@@ -2092,7 +2097,7 @@ export class Hud {
     this.shownStatus = cur;
     clear(a);
     this.releaseAskSize();
-    a.classList.remove('stacked');
+    a.classList.remove('stacked', 'has-die');
     a.classList.add('status');
     a.style.removeProperty('--pc');
     a.classList.toggle('show', !!cur);
@@ -3672,6 +3677,10 @@ export class Hud {
       'stacked',
       buttons.some((b) => b.icon),
     );
+    this.ask.classList.toggle(
+      'has-die',
+      buttons.some((b) => b.die),
+    );
     const head = h('div', { class: 'prompt-text' });
     this.ask.style.removeProperty('--pc');
     if (color != null) {
@@ -3681,22 +3690,36 @@ export class Hud {
     head.append(text);
     if (typeof text !== 'string') head.classList.add('rich');
     const row = h('div', { class: 'btn-row' });
-    this.ask.append(head, row);
+    // With the floating die, the question and the other options share a column on the left and
+    // the die has the right end to itself (the options wrap under the question when needed).
+    const hasDie = buttons.some((b) => b.die);
+    if (hasDie) this.ask.append(h('div', { class: 'ab-main' }, head, row));
+    else this.ask.append(head, row);
     this.mainButton = null;
     return new Promise<T>((resolve) => {
       this.promptResolve = resolve;
-      for (const b of buttons) {
-        const el = h(
-          'button',
-          {
-            class: `btn ${b.main ? 'main nudge' : ''} ${b.secondary ? 'ghost' : ''} ${b.icon ? 'pic' : ''} ${b.danger ? 'no' : ''}`,
-            disabled: !!b.disabled,
-            title: b.title ?? null,
-          },
-          b.icon ? h('img', { src: b.icon, alt: '' }) : null,
-          b.icon ? h('span', null, b.label) : b.label,
-          b.icon && b.note ? h('small', { class: 'pic-note' }, b.note) : null,
-        );
+      // The floating die always sits at the right end, after the other options.
+      const ordered = [...buttons.filter((b) => !b.die), ...buttons.filter((b) => b.die)];
+      for (const b of ordered) {
+        const el = b.die
+          ? h(
+              'button',
+              { class: 'roll-die', disabled: !!b.disabled, title: b.title ?? null },
+              h('span', { class: 'rd-float' }, miniDie(5, 'rd-die')),
+              h('span', { class: 'rd-shadow' }),
+              h('span', { class: 'rd-label' }, b.label),
+            )
+          : h(
+              'button',
+              {
+                class: `btn ${b.main ? 'main nudge' : ''} ${b.secondary ? 'ghost' : ''} ${b.icon ? 'pic' : ''} ${b.danger ? 'no' : ''}`,
+                disabled: !!b.disabled,
+                title: b.title ?? null,
+              },
+              b.icon ? h('img', { src: b.icon, alt: '' }) : null,
+              b.icon ? h('span', null, b.label) : b.label,
+              b.icon && b.note ? h('small', { class: 'pic-note' }, b.note) : null,
+            );
         el.onclick = () => {
           this.finishPrompt();
           resolve(b.value);
@@ -3707,8 +3730,8 @@ export class Hud {
           el.onfocus = () => b.hover!(true);
           el.onblur = () => b.hover!(false);
         }
-        if (b.main) this.mainButton = el;
-        row.append(el);
+        if (b.main) this.mainButton = el as HTMLButtonElement;
+        (b.die ? this.ask : row).append(el);
       }
       // Coins and letters in place before the bar measures its new size: both change the text's
       // width a little, and the bar must resize to the final layout, not one that rewraps later.

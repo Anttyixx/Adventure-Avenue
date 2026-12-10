@@ -35,6 +35,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-10-roll-die',
+    date: 'Dec 10, 2026',
+    title: 'Roll with a real die',
+    features: [
+      {
+        tag: 'new',
+        title: 'A floating die to roll',
+        text: 'At the start of your turn, Roll is now a die floating at the right end of the action bar, with “Roll” under it. Tap it to roll; your other options sit beside the question.',
+      },
+    ],
+  },
+  {
     id: '2026-12-09-partner-bots',
     date: 'Dec 9, 2026',
     title: 'Smarter Partners bots',

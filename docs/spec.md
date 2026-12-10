@@ -1061,6 +1061,11 @@ start a rematch." beside their Back to start. A builder test play rematches on t
 ring of the player's color, with their character standing inside it at the left and hopping up into place. A new
 round has no banner of its own (it still plays its sound).
 
+**Start-of-turn options.** The action bar says "Rosa, it's your turn." with the turn's other
+options (Sell stock, Team trade, Trade, Auction, Renovate, when possible) as buttons beside or under
+it, and **Roll** at the right end as a floating die: the game's die bobbing over its shadow with
+"Roll" under it (Teams: "Ready to roll"). Tapping the die, or pressing Enter or Space, rolls.
+
 **Your-turn alert (online).** When a player's turn starts their phone gives a short double buzz
 (where the browser allows it), and while the game's tab is in the background its title blinks
 "Your turn! · Adventure Avenue" (or "Your move!" for a choice out of turn: a trade offered to

@@ -511,6 +511,14 @@ Each element: **purpose**, **placement**, **anatomy**, **spec**, **behavior**, t
   (`.ab-over`) only if even that doesn't fit. See Spec for the spacing rule. The status line's icon is round and pops in
   when the line changes, and a trailing "..." becomes three bouncing dots (`statusText` in
   `hud.ts`).
+- **Floating die variant** (`PromptButton.die`, test branch `roll-dice`; the start-of-turn
+  Roll and Teams' "Ready to roll"): the most-used button can become a picture instead of a gold
+  button. The die (the board's painted die, `miniDie`, 54px; 44px on phones) bobs over a shadow
+  that shrinks as it rises (2.2s) and tilts slowly, with a gold glow; its label sits under it in
+  Lilita gold (20px; 17px on phones). It always takes the right end of the bar, whatever its place
+  in the list; the question and the other options share a column on its left (`.ab-main`: options
+  beside the question when they fit, under it when not, never stacked). Hover grows the die 10%,
+  pressing squashes it; Enter/Space still press it. It joins the wave as a button.
 - **Do:** say what to do when the choice is on the board ("Tap a glowing square to move there").
 - **Don't:** put forms, lists or scrolling areas here (→ side panel / pop-up).
 - **Picker variant** (`.bp`, building on a vacant plot / renovating, `buildPrompt` in

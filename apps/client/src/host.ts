@@ -1050,7 +1050,7 @@ export class HotSeat implements GameIO {
           this.waitOn(req);
           // Teams: "Ready to roll" for both teammates (see preRollPrompt).
           const ask = preRollPrompt(G, req);
-          const buttons: PromptButton<string>[] = [{ label: ask.main, value: 'roll', main: true }];
+          const buttons: PromptButton<string>[] = [{ label: ask.main, value: 'roll', main: true, die: true }];
           if (req.canStock) buttons.push({ label: 'Sell stock', value: 'sell' });
           // Partners: trading with your teammate is its own button, so it is easy to spot.
           if (req.canTeamTrade) buttons.push({ label: 'Team trade', value: 'teamTrade' });

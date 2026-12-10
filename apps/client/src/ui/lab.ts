@@ -117,7 +117,12 @@ const rnd = (n: number) => Math.floor(Math.random() * n);
  * Controls for UI elements that were just added or changed: they shake once and glow so they
  * are easy to find. Update this list with each change.
  */
-const RECENT = new Set(['Buy prompt', 'Game menu', 'Game setup', 'Teams setup']);
+const RECENT = new Set([
+  'Turn prompt',
+  'Turn prompt (only Roll)',
+  'Team turn prompt (first teammate)',
+  'Team turn prompt (second teammate)',
+]);
 
 /**
  * Which board the lab plays on: Town with portal links (square, the default) or Twin Lakes (hex),
@@ -1002,12 +1007,23 @@ export async function openLab(app: HTMLElement, section?: string) {
           await hud.prompt(
             `${cur().name}, it's your turn.`,
             [
-              { label: 'Roll', value: 'roll', main: true },
+              { label: 'Roll', value: 'roll', main: true, die: true },
               { label: 'Sell stock', value: 'sell' },
               { label: 'Trade', value: 'trade' },
               { label: 'Auction', value: 'auction' },
               { label: 'Renovate', value: 'renovate' },
             ],
+            cur().color,
+          ),
+        ),
+      ),
+      // Early in a game nothing else is possible: the floating die alone beside the question.
+      btn('Turn prompt (only Roll)', async () =>
+        result(
+          'Turn prompt',
+          await hud.prompt(
+            `${cur().name}, it's your turn.`,
+            [{ label: 'Roll', value: 'roll', main: true, die: true }],
             cur().color,
           ),
         ),
@@ -1031,7 +1047,7 @@ export async function openLab(app: HTMLElement, section?: string) {
             await hud.prompt(
               ask.text,
               [
-                { label: ask.main, value: 'roll', main: true },
+                { label: ask.main, value: 'roll', main: true, die: true },
                 { label: 'Sell stock', value: 'sell' },
                 // Partners: trading with the teammate is its own option.
                 { label: 'Team trade', value: 'teamTrade' },
