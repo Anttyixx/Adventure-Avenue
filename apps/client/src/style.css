@@ -8486,13 +8486,19 @@ input[type='range'] {
 .ab-chip .abc-ico.k-effect > img {
   animation: abc-tilt 1.6s ease-in-out infinite;
 }
+/* The die rocks around its own middle with a little hop as it passes upright (it never slides,
+   which made it look like it swung from a corner). */
 @keyframes abc-walk {
   0%,
   100% {
-    transform: translateX(-1px) rotate(-8deg);
+    transform: rotate(-9deg);
+  }
+  25%,
+  75% {
+    transform: translateY(-1.5px) rotate(0deg);
   }
   50% {
-    transform: translate(1.5px, -1.5px) rotate(8deg);
+    transform: rotate(9deg);
   }
 }
 @keyframes abc-flip {

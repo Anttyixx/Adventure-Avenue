@@ -1801,7 +1801,7 @@ behind (the last resort). The bar has a border in the deciding player's
 color that glows softly while it waits; the main button is a flat gold button with a soft gold glow and a light
 sweeping across it, and the headline amount (usually the cost) sits on a small swaying gold ticket.
 The status line is a pill that starts with the **status chip**: a round chip in the current
-player's color holding a glossy white animated icon for what is happening (the game log uses the same icons) (a walking die for moving, a
+player's color holding a glossy white animated icon for what is happening (a walking die for moving, a
 flipping coin for money, a popping house for property, and so on); the player's name stays in the
 sentence, in their color. "is moving..." ends in three bouncing dots. When a question comes, the
 chip lifts up out of the bar (rising a little past its spot, then settling), grows, and becomes a

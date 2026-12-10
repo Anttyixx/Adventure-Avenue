@@ -111,16 +111,27 @@ export class StatusChip {
 
   /** Fill the chip: the icon, and the question beside it when there is one. */
   private paint(kind: IconKind, title: string | null, color: string | null) {
-    const changed = kind !== this.kind || !this.el.firstChild;
+    let icon = this.el.querySelector<HTMLElement>(':scope > .abc-ico');
+    const changed = kind !== this.kind || !icon;
     this.kind = kind;
     if (color) this.el.style.setProperty('--pc', color);
-    const icon = kindIcon(kind);
-    icon.removeAttribute('style');
-    icon.removeAttribute('title');
-    icon.className = `abc-ico k-${kind}`;
-    const text = title ? h('span', { class: 'abc-text' }, title) : null;
-    const old = this.el.querySelector('.abc-text')?.textContent ?? null;
-    this.el.replaceChildren(icon, ...(text ? [text] : []));
+    // The same kind keeps its icon element, so its looping animation carries on smoothly instead
+    // of restarting with every new status message.
+    if (changed || !icon) {
+      icon = kindIcon(kind);
+      icon.removeAttribute('style');
+      icon.removeAttribute('title');
+      icon.className = `abc-ico k-${kind}`;
+      this.el.querySelector(':scope > .abc-ico')?.remove();
+      this.el.prepend(icon);
+    }
+    const oldText = this.el.querySelector(':scope > .abc-text');
+    const old = oldText?.textContent ?? null;
+    const text = title && title !== old ? h('span', { class: 'abc-text' }, title) : null;
+    if (title !== old) {
+      oldText?.remove();
+      if (text) this.el.append(text);
+    }
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const pop = [
       { transform: 'scale(.4)', opacity: 0 },

@@ -67,6 +67,7 @@ import type { LocalSeat } from '../net/hostroom';
 import { buildPrompt, districtStockModal, stockModal } from './modals';
 import { guideModal } from './guide';
 import { showResults } from './results';
+import type { IconKind } from './log';
 import { investOnBoard } from './invest';
 import { chooseTeamDie, watchTeamDice } from './teamdice';
 import { editSeat } from './seatedit';
@@ -118,11 +119,10 @@ const rnd = (n: number) => Math.floor(Math.random() * n);
  * are easy to find. Update this list with each change.
  */
 const RECENT = new Set([
-  'Turn prompt',
-  'Team turn prompt (first teammate)',
-  'Buy prompt',
-  'Status: last action',
-  'Status: waiting on',
+  'Icons view: active player',
+  'Status icons: play all',
+  'Status icon: move',
+  'Question tab: move',
 ]);
 
 /**
@@ -1183,6 +1183,67 @@ export async function openLab(app: HTMLElement, section?: string) {
         result('Pass the device', 'ok');
       }),
     );
+    // Status icons: every kind's icon and its animation, on the status line and in the question
+    // tab, seen by the player whose turn it is or by someone watching that turn.
+    {
+      const KINDS: [IconKind, string, string][] = [
+        ['wait', 'is deciding what to do...', 'Ready to roll?'],
+        ['move', 'is moving...', "it's your turn."],
+        ['money', 'paid 120G in fees.', 'Sell this shop for 300G?'],
+        ['property', 'bought a shop for 240G.', 'Buy this shop?'],
+        ['card', 'drew a venture card.', 'Use this card?'],
+        ['suit', 'picked up a heart.', 'Trade a suit?'],
+        ['stock', 'is buying stocks...', 'Buy stocks?'],
+        ['arcade', 'is playing at the arcade...', 'Play the arcade game?'],
+        ['effect', 'is getting a boon...', 'Use the boon?'],
+        ['alert', "can't pay and must sell a shop!", 'Sell a shop to pay?'],
+      ];
+      let watching = false;
+      /** Whose turn it is: the picked player, or (watching) the next player after them. */
+      const turnOf = () => {
+        const p = watching ? G.players[(target + 1) % G.players.length] : cur();
+        G.turn = Math.max(0, G.order.indexOf(p.id));
+        setActive(p.id);
+        return p;
+      };
+      const view = btn('Icons view: active player', () => {
+        watching = !watching;
+        view.textContent = watching ? 'Icons view: watching' : 'Icons view: active player';
+      });
+      const showStatus = (kind: IconKind, line: string) => hud.status(`${turnOf().name} ${line}`, kind);
+      const showAsk = async (kind: IconKind, line: string, title: string) => {
+        const p = turnOf();
+        // Someone watching never gets the question: they see the deciding player's status line.
+        if (watching) return hud.status(`${p.name} is deciding... (${line})`, kind);
+        const q = kind === 'move' ? `${p.name}, ${title}` : title;
+        const buttons =
+          kind === 'move'
+            ? [
+                { label: 'Roll', value: 'roll', main: true },
+                { label: 'Trade', value: 'trade' },
+              ]
+            : [
+                { label: 'Yes', value: 'yes', main: true },
+                { label: 'No', value: 'no', secondary: true },
+              ];
+        result(`Question tab (${kind})`, await hud.prompt(q, buttons, p.color, kind));
+      };
+      row(
+        s,
+        view,
+        btn('Status icons: play all', async () => {
+          for (const [kind, line] of KINDS) {
+            showStatus(kind, line);
+            await wait(2200);
+          }
+        }),
+      );
+      row(s, ...KINDS.map(([kind, line]) => btn(`Status icon: ${kind}`, () => showStatus(kind, line))));
+      row(
+        s,
+        ...KINDS.map(([kind, line, title]) => btn(`Question tab: ${kind}`, () => showAsk(kind, line, title))),
+      );
+    }
     row(
       s,
       btn('Turn banner', () =>

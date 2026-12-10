@@ -248,7 +248,7 @@ Requests refer to parts of the game by these names:
   standalone coin remain preserved. Closed shops use the drawn gate by default; `CLOSED_SET = 'sprite'` restores the preserved painted PNG. Portal frames stay fixed; vortex
   phase must stay continuous and freeze with reduced motion. Keep legacy assets and canvas fallbacks for rollback.
 
-- **Status icons:** `status-icons-v24/` holds the glossy white painted icons for each `IconKind` (256px source PNGs, with the 72px copies in `small/` that the game loads), drawn by `ui/log.ts` `kindIcon` for the status chip and the game log. Base-only (no tint). `ICON_SET = 'previous'` restores the vector line icons; keep both.
+- **Status icons:** `status-icons-v24/` holds the glossy white painted icons for each `IconKind` (256px source PNGs, with the 72px copies in `small/` that the game loads), drawn by `ui/log.ts` `kindIcon` for the status chip (the game log's turn cards hide them and show a dot in the kind's color). Base-only (no tint). `ICON_SET = 'previous'` restores the vector line icons; keep both.
 - **Shared symbol art:** `symbols-v22/` overrides suits (blue/red/yellow/green), Random Suit (freestanding shuffle), Suit Yourself (purple/gold star card), Warp (flat equal-sized four-point base/tint), and cleaned Boom (three coins). HUD icons share board mappings via `ART_SOURCES`; Boon reuses v16. `SYMBOL_ART_SET = previous` restores earlier mappings/vectors; preserve old assets.
 
 ## Commands

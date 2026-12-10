@@ -481,7 +481,11 @@ Each element: **purpose**, **placement**, **anatomy**, **spec**, **behavior**, t
   (`kindIcon` kinds: glossy white painted sprites from `status-icons-v24/small/`, 72px copies of the
   256px source art; `ICON_SET = 'previous'` in `ui/log.ts` restores the line icons) with a small
   looping animation per kind (`abc-walk`, `abc-flip`, `abc-pop`, `abc-tilt`, `abc-rise`,
-  `abc-spin`; painted arcade/effect icons rock with `abc-tilt` so their lighting stays put); names stay in the sentence. For a question
+  `abc-spin`; painted arcade/effect icons rock with `abc-tilt` so their lighting stays put). Icon loops
+  turn around the icon's middle and never slide it sideways (a slide plus a tilt reads as swinging from
+  a corner); the same kind keeps its icon element so the loop never restarts. The UI Lab's Action bar
+  tab has every kind on the status line and in the question tab, as the active player or watching.
+  Names stay in the sentence. For a question
   (`hud.prompt(..., kind)`) it becomes a 34px tab on the bar's top-left corner (22px in, 16px on
   narrow bars, overlapping the border 6px, corners 14 14 14 4) holding the icon and the question
   in white Lilita 17px: up over 560ms (ease-out with an 8px lift past its spot), down over 520ms
