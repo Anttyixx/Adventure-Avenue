@@ -14578,12 +14578,13 @@ div.sl-inline label {
   background: rgba(255, 209, 102, 0.12);
   box-shadow: inset 0 0 0 2px rgba(255, 209, 102, 0.5);
 }
-/* The leg counter: centered at the top of the board, "Leg 2 of 3" over a pip per leg (gold for
-   legs run, a pulsing gold ring for the one being run). */
-.as-coin-derby .as-head {
+/* The counter centered at the top of an arcade board (`.as-count`): Coin Derby's "Leg 2 of 3",
+   Lucky Wheel's "2 of 4 bets in", over a pip per leg or player (gold when done, pulsing for the
+   leg being run). */
+.as-head {
   position: relative;
 }
-.derby-leg {
+.as-count {
   position: absolute;
   left: 50%;
   top: 50%;
@@ -14595,34 +14596,34 @@ div.sl-inline label {
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.07);
 }
-.derby-leg b {
+.as-count b {
   font: 400 20px var(--head);
   line-height: 1;
   color: var(--text);
   white-space: nowrap;
 }
-.derby-leg small {
+.as-count small {
   font-size: 14px;
   color: var(--muted);
 }
-.derby-pips {
+.as-pips {
   display: flex;
   gap: 5px;
 }
-.derby-pips i {
+.as-pips i {
   width: 18px;
   height: 6px;
   border-radius: 3px;
   background: rgba(255, 255, 255, 0.16);
 }
-.derby-pips i.done {
+.as-pips i.done {
   background: var(--accent);
 }
-.derby-pips i.now {
+.as-pips i.now {
   background: var(--accent);
-  animation: derby-pip 1.2s ease-in-out infinite alternate;
+  animation: as-pip 1.2s ease-in-out infinite alternate;
 }
-@keyframes derby-pip {
+@keyframes as-pip {
   from {
     opacity: 0.45;
   }
@@ -14758,19 +14759,32 @@ div.sl-inline label {
 .wheel-zone.z0,
 .wheel-zone.z1 {
   grid-column: span 3;
+  padding: 10px 6px;
+  color: #fff;
 }
+/* Red and Blue are big tiles in their own color. */
 .wheel-zone.z0 {
-  background: rgba(229, 72, 77, 0.28);
+  background: linear-gradient(180deg, #e5484d, #a8262c);
 }
 .wheel-zone.z1 {
-  background: rgba(62, 123, 250, 0.3);
+  background: linear-gradient(180deg, #4a86ff, #2552c4);
+}
+.wz-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
 }
 .wheel-zone b {
-  font: 400 16px var(--head);
+  font: 400 19px var(--head);
 }
-.wz-pays {
-  font-size: 11px;
-  color: var(--muted);
+/* The payout as a gold badge: ×1 for a color, ×2 for a group. */
+.wz-x {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #3b2a00;
+  font: 400 13px var(--head);
+  line-height: 1.2;
 }
 .wz-nums {
   display: flex;
@@ -14803,8 +14817,10 @@ div.sl-inline label {
   transform: translateY(-2px);
 }
 .wheel-zone[aria-pressed='true'] {
-  transform: translateY(-2px);
-  box-shadow: inset 0 0 0 2px var(--accent);
+  transform: translateY(-3px);
+  box-shadow:
+    inset 0 0 0 2px var(--accent),
+    0 0 16px rgba(255, 209, 102, 0.45);
   background-color: rgba(255, 209, 102, 0.16);
 }
 .wheel-zone.hit {
@@ -15146,13 +15162,13 @@ div.sl-inline label {
     height: 39px;
     margin-left: -13px;
   }
-  .derby-leg {
+  .as-count {
     padding: 2px 10px 4px;
   }
-  .derby-leg b {
+  .as-count b {
     font-size: 15px;
   }
-  .derby-leg small {
+  .as-count small {
     font-size: 11px;
   }
   .wheel {
@@ -15188,10 +15204,18 @@ div.sl-inline label {
     gap: 1px;
   }
   .wheel-zone b {
-    font-size: 13px;
+    font-size: 14px;
   }
-  .wz-pays {
-    font-size: 9px;
+  .wheel-zone.z0,
+  .wheel-zone.z1 {
+    padding: 6px 4px;
+  }
+  .wz-top {
+    gap: 4px;
+  }
+  .wz-x {
+    padding: 0 5px;
+    font-size: 11px;
   }
   .wz-nums i {
     width: 12px;
@@ -15226,7 +15250,7 @@ div.sl-inline label {
   .derby-runner {
     transition: none;
   }
-  .derby-pips i.now {
+  .as-pips i.now {
     animation: none;
   }
   .as-chip.now {

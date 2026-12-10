@@ -915,8 +915,10 @@ current set highlighted; at the end only the slots in the set light up. Memory B
 flip face up, then flip face down (nothing on a face shows through), and after the pick the chosen
 card flips first, then the rest. Coin Derby shows a lane per racer counted in spaces (start line to
 finish flag), runners hop space by space with a "+4" or "+25G" badge, and coins add up at the end of
-each lane. Lucky Wheel shows the wheel beside the bet board (tap a bet, set the amount in the action
-bar); after the spin the winning bets light up and each bet shows its player and what it won or
+each lane. Lucky Wheel shows the wheel beside the bet board (pick a bet, set the amount in the action
+bar, which says only "Up to 100G."): Red and Blue are big tiles in their own color, the three
+groups smaller tiles with their four numbers, each with its payout as a gold badge (×1, ×2), and a
+"2 of 4 bets in" counter is centered at the top of the board; after the spin the winning bets light up and each bet shows its player and what it won or
 lost. Treasure Split shows three chests (bigger chests hold more); after the reveal they open with
 the choosers' portraits and the share each gets. Results move on by themselves (sooner with Fast
 CPU when only CPUs played) or with Continue.

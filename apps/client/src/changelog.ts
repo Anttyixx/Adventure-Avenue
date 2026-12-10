@@ -63,7 +63,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     extras: [
       'Glossy status icons; the main button floats while it waits',
       'Headings for arcade, trades, investing and info pages sit in the tab',
-      'Coin Derby: new race lanes and leg counter; Grab pays 25G',
+      'New-look Coin Derby lanes and Lucky Wheel bet tiles; Grab pays 25G',
       'Setup buttons fit the bar’s corners',
       'Cleaner player pages: effect tiles, Boon/Boom sparkles, nothing overlaps',
     ],

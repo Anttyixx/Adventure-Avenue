@@ -46,7 +46,7 @@ const ABOUT: Record<ArcadeGame, string> = {
   'Lucky Reels': 'Make the best set of five',
   'Memory Blocks': 'Remember the prizes, then pick a card',
   'Coin Derby': 'Everyone races',
-  'Lucky Wheel': 'Everyone may bet',
+  'Lucky Wheel': 'Pick a color or a group',
   'Treasure Split': 'Everyone picks a chest',
 };
 
@@ -273,6 +273,15 @@ export class ArcadeStage {
   /** Everyone in the round, each choosing or locked in (everyone chooses at the same time). */
   private markChoosing() {
     clear(this.who);
+    // Lucky Wheel counts the bets in at the top of the board.
+    if (this.partyGame === 'Lucky Wheel') {
+      const n = this.order.filter((id) => this.locked.has(id)).length;
+      this.counter(
+        String(n),
+        ` of ${this.order.length} bets in`,
+        this.order.map((id) => (this.locked.has(id) ? 'done' : '')),
+      );
+    }
     for (const id of this.order) {
       const p = this.G.players[id];
       const done = this.locked.has(id);
@@ -313,6 +322,8 @@ export class ArcadeStage {
 
   /** Party games: everyone playing, in the order they choose (the player who landed first). */
   private order: number[] = [];
+  /** The party game being played (set when its first round of choices opens). */
+  private partyGame: ArcadeGame | null = null;
 
   // ================================================================== Lucky Reels
 
@@ -615,6 +626,7 @@ export class ArcadeStage {
   /** A round of choices has opened: show the board and who is still choosing. */
   choosing(req: DecisionRequest<'arcadeChoice'>) {
     this.order = req.order;
+    this.partyGame = req.game;
     // Coin Derby's leg has its own counter at the top of the board.
     if (req.game === 'Coin Derby') this.derbyLeg(req.round);
     this.sub.textContent =
@@ -688,25 +700,30 @@ export class ArcadeStage {
   >();
   private coinsShown = new Map<number, number>();
 
-  /** The leg counter, centered at the top of the board: "Leg 2 of 3" over a pip per leg. */
-  private legEl: HTMLElement | null = null;
+  /**
+   * The counter centered at the top of the board (`.as-count`): Coin Derby's "Leg 2 of 3", Lucky
+   * Wheel's "2 of 4 bets in", over a pip per leg or player (`done` gold, `now` pulsing).
+   */
+  private countEl: HTMLElement | null = null;
+
+  private counter(big: string, small: string, pips: ('done' | 'now' | '')[]) {
+    if (!this.countEl) {
+      this.countEl = h('div', { class: 'as-count', role: 'status' });
+      this.box.querySelector('.as-head')?.append(this.countEl);
+    }
+    clear(this.countEl);
+    this.countEl.append(
+      h('b', null, big, h('small', null, small)),
+      h('span', { class: 'as-pips', 'aria-hidden': 'true' }, ...pips.map((c) => h('i', { class: c }))),
+    );
+  }
 
   /** Show leg `n` (of `K.derby.legs`) in the counter at the top of the board. */
   private derbyLeg(n: number) {
-    if (!this.legEl) {
-      this.legEl = h('div', { class: 'derby-leg', role: 'status' });
-      this.box.querySelector('.as-head')?.append(this.legEl);
-    }
-    clear(this.legEl);
-    this.legEl.append(
-      h('b', null, `Leg ${n}`, h('small', null, ` of ${K.derby.legs}`)),
-      h(
-        'span',
-        { class: 'derby-pips', 'aria-hidden': 'true' },
-        ...Array.from({ length: K.derby.legs }, (_, i) =>
-          h('i', { class: i < n - 1 ? 'done' : i === n - 1 ? 'now' : '' }),
-        ),
-      ),
+    this.counter(
+      `Leg ${n}`,
+      ` of ${K.derby.legs}`,
+      Array.from({ length: K.derby.legs }, (_, i) => (i < n - 1 ? 'done' : i === n - 1 ? 'now' : '')),
     );
   }
 
@@ -861,8 +878,17 @@ export class ArcadeStage {
       const z = h(
         'button',
         { class: `wheel-zone z${i}`, disabled: true },
-        h('b', null, name),
-        h('span', { class: 'wz-pays' }, i < 2 ? 'wins 1× your bet' : 'wins 2× your bet'),
+        // The name with its payout as a gold badge: ×1 for a color, ×2 for a group.
+        h(
+          'span',
+          { class: 'wz-top' },
+          h('b', null, name),
+          h(
+            'span',
+            { class: 'wz-x', 'aria-label': i < 2 ? 'wins 1 times your bet' : 'wins 2 times your bet' },
+            i < 2 ? '×1' : '×2',
+          ),
+        ),
         h('span', { class: 'wz-nums' }, ...nums.map((n) => h('i', { class: n % 2 ? 'r' : 'b' }, String(n)))),
         h('span', { class: 'wz-chips' }),
       ) as HTMLButtonElement;
@@ -927,7 +953,7 @@ export class ArcadeStage {
     const answer = await this.bar<{ choice: number; stake: number }>(
       p.id,
       max > 0 ? `${p.name}: place a bet?` : `${p.name} has no cash to bet`,
-      max > 0 ? `Pick a color or a group on the board. Up to ${fmt(max)}.` : 'You can watch this spin.',
+      max > 0 ? `Up to ${fmt(max)}.` : 'You can watch this spin.',
       max > 0 ? [stepper, skip, go] : [skip],
     );
     this.zones.forEach((z) => {

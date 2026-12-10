@@ -1818,7 +1818,7 @@ steps.
 - **Sound:** the venture board and each arcade game have their own music (`HotSeat.setScene`, `GAME_MUSIC`); a card
   flipping plays `flip`.
 - **Motion:** slots not kept spin (symbols flick past blurred every 70ms, then stop left to right with a small bounce, `reelTick`/`reelStop` sounds); memory cards flip with 3D `rotateY`
-  and `backface-visibility: hidden`; derby runners are the players' walking sprites (no circle), stepping one space at a time along their lane (`.derby-lane`: name and coins on the left, a row of cells that fill in the player's color behind them, every fifth cell taller, the finish flag on the right); the leg counter (`.derby-leg`, "Leg 2 of 3" over three pips, the current one pulsing) sits centered in the pop-up's header; the wheel spins about
+  and `backface-visibility: hidden`; derby runners are the players' walking sprites (no circle), stepping one space at a time along their lane (`.derby-lane`: name and coins on the left, a row of cells that fill in the player's color behind them, every fifth cell taller, the finish flag on the right); the counter (`.as-count`, `ArcadeStage.counter`: Coin Derby's "Leg 2 of 3" or Lucky Wheel's "2 of 4 bets in", over a pip per leg or player, gold when done, the current leg pulsing) sits centered in the pop-up's header; Lucky Wheel's bets are tiles (`.wheel-zone`): Red and Blue span half the row each in a red or blue gradient with white text, the groups a third each with their numbers; each name has its payout beside it as a gold pill (`.wz-x`, "×1" / "×2"); the picked bet lifts with a gold ring and glow; the wheel spins about
   four turns and eases out; chest lids swing open. All respect reduced motion.
 
 ### Board PNG layers
