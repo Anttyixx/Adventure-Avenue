@@ -1557,13 +1557,25 @@ export class Game {
 
   async settleDebt(p: Player) {
     const G = this.G;
+    // Players already asked for a trade during this debt (each is asked once).
+    const asked = new Set<number>();
     while (p.cash < 0 && !G.over) {
       const assets = this.debtAssets(p);
       if (!assets.length) {
         await this.bankrupt(p);
         return;
       }
-      const ans = await this.ask({ kind: 'debt', pid: p.id, assets });
+      const trade = G.players.filter((q) => !asked.has(q.id) && canTradeWith(G, p, q)).map((q) => q.id);
+      const ans = await this.ask({ kind: 'debt', pid: p.id, assets, ...(trade.length ? { trade } : {}) });
+      // A trade for funds: the other side answers as usual, then the debt is checked again.
+      if (ans && typeof ans === 'object' && 'trade' in ans) {
+        const offer = ans.trade;
+        if (offer && offer.from === p.id && trade.includes(offer.to)) {
+          asked.add(offer.to);
+          await this.trade(offer);
+        }
+        continue;
+      }
       // Selling some shares of one district (as many as the player likes).
       if (ans && typeof ans === 'object') {
         const d = Math.floor(ans.d);

@@ -7,16 +7,32 @@
  *
  * With every push that changes the UI, add one entry at the top and leave older ones alone.
  * `at` is that push's commit count: `git rev-list --count HEAD` plus one, run before committing.
+ * The count needs the full history: in a shallow clone (`git rev-parse --is-shallow-repository`
+ * says true) run `git fetch --unshallow` first, or the number is far too low and nothing shows.
  * Labels are the controls' exact button text, or a toggle chip's label (`toggle` in `lab.ts`).
  * Entries more than `LAB_RECENT_WINDOW` commits old are ignored, so they can be trimmed freely.
  */
 export const LAB_RECENT: { at: number; labels: string[] }[] = [
   {
-    at: 262,
+    at: 541,
+    labels: [
+      'Turn prompt',
+      'Team dice tray',
+      'Team dice tray (teammate watching)',
+      'Build',
+      'Renovate',
+      'Coin Derby',
+      'Debt',
+      'Buyout (5x)',
+      'Pass the device',
+    ],
+  },
+  {
+    at: 540,
     labels: ['Venture grid (play)', 'Lucky Reels', 'Coin Derby', 'Renovate', 'Debt', 'Swap target'],
   },
   {
-    at: 261,
+    at: 539,
     labels: [
       'Buy prompt',
       'Buyout (5x)',
@@ -33,15 +49,15 @@ export const LAB_RECENT: { at: number; labels: string[] }[] = [
     ],
   },
   {
-    at: 260,
+    at: 538,
     labels: ['Buyout (5x)', 'Trade offer received'],
   },
   {
-    at: 259,
+    at: 537,
     labels: ['Build', 'Renovate', 'Team dice tray', 'Team dice tray (teammate watching)'],
   },
   {
-    at: 258,
+    at: 536,
     labels: [
       'Turn prompt',
       'Buy prompt',
@@ -66,12 +82,12 @@ export const LAB_RECENT: { at: number; labels: string[] }[] = [
     ],
   },
   {
-    at: 257,
+    at: 535,
     labels: ['Info: player page', 'Team page (teams mode)', 'Toggle Boon', 'Toggle Boom', 'Card glance'],
   },
-  { at: 256, labels: ['Info: player page', 'Team page (teams mode)'] },
+  { at: 534, labels: ['Info: player page', 'Team page (teams mode)'] },
   {
-    at: 255,
+    at: 533,
     labels: [
       'Info: show a shop on the board',
       'Player page over a choice',
@@ -80,7 +96,7 @@ export const LAB_RECENT: { at: number; labels: string[] }[] = [
     ],
   },
   {
-    at: 254,
+    at: 532,
     labels: [
       'Auction a property',
       'Live auction',
@@ -94,11 +110,11 @@ export const LAB_RECENT: { at: number; labels: string[] }[] = [
       'Lucky Wheel',
     ],
   },
-  { at: 253, labels: ['Venture grid (play)'] },
-  { at: 252, labels: ['Venture grid (play)'] },
-  { at: 251, labels: ['Venture grid (play)', 'Status icon: move', 'Status icons: play all'] },
+  { at: 531, labels: ['Venture grid (play)'] },
+  { at: 530, labels: ['Venture grid (play)'] },
+  { at: 529, labels: ['Venture grid (play)', 'Status icon: move', 'Status icons: play all'] },
   {
-    at: 248,
+    at: 526,
     labels: [
       'Path choice (roll 4)',
       'Pick any square',
@@ -109,7 +125,7 @@ export const LAB_RECENT: { at: number; labels: string[] }[] = [
     ],
   },
   {
-    at: 247,
+    at: 525,
     labels: [
       'Action bar resize test',
       'Pick any square',
@@ -118,22 +134,22 @@ export const LAB_RECENT: { at: number; labels: string[] }[] = [
       'Turn prompt',
     ],
   },
-  { at: 246, labels: ['Status icon: wait'] },
-  { at: 245, labels: ['Status icon: wait'] },
+  { at: 524, labels: ['Status icon: wait'] },
+  { at: 523, labels: ['Status icon: wait'] },
   {
-    at: 244,
+    at: 522,
     labels: ['Icons view', 'Card layout', 'Log style', 'Stock system', 'Lab board'],
   },
   {
-    at: 243,
+    at: 521,
     labels: ['Status icon: move', 'Status icon: property', 'Status icon: suit', 'Status icons: play all'],
   },
   {
-    at: 242,
+    at: 520,
     labels: ['Status icons: play all', 'Status icon: move', 'Question tab: move'],
   },
   {
-    at: 238,
+    at: 516,
     labels: [
       'Turn prompt',
       'Team turn prompt (first teammate)',

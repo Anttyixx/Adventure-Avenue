@@ -102,7 +102,8 @@ depends on rendering.
 Every turn runs the same loop: act, roll, move, land, settle, hand over.
 
 1. **Turn starts:** clear break, boon, boost; save game.
-2. **Before rolling:** sell stock, trade, auction, renovate, then roll.
+2. **Before rolling:** sell stock, trade, auction, renovate, then roll. The action bar lists them
+   from right to left as Roll (the gold button), Sell stock, Trade, Renovate, Auction.
 3. **Roll the die:** 1 to 7 (`K.dieSides`), rolled by the engine. The 7 face is a six with an extra
    pip in the middle. Dice share a softly beveled ivory face with live pips in rolls, movement counters and the Teams tray. With the **Weighted Die** setting (`G.weightedDie`, game setup) the rolls to
    move (including both teammates' dice in a teams turn) use `K.weightedDie` weights 1, 1, 1, 1,
@@ -111,7 +112,7 @@ Every turn runs the same loop: act, roll, move, land, settle, hand over.
 4. **Step one square:** at a fork pick a path; passing collects suits, visits the bank, pays
    checkpoint tolls. Repeat while steps are left.
 5. **Land on a square:** shop, plot, bank, venture, arcade, special square.
-6. **Settle debt:** sell stock or property; bankrupt if nothing is left.
+6. **Settle debt:** sell stock or property, or trade with another player; bankrupt if nothing is left.
 7. **End checks:** bankruptcy or round limit ends the match.
 8. **Next player:** skip bankrupt; new round after the last seat.
 
@@ -895,13 +896,13 @@ CPUs choose alongside. CPUs choose for their own seats and for disconnected gues
 asks every player at once and applies the answers in seat order (the player who landed first),
 so every copy of the game agrees.
 
-| Game           | How it plays                                                                                                                                                                                                                                | Prizes                                                                                                                                                           |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Lucky Reels    | Five slots, five equally likely symbols (7, coin, star, diamond, clover). One roll plus up to two rerolls. Tap slots to keep them between rolls (only the others spin); take the prize early at any time. Keeping all five takes the prize. | Best set only, times the player's level: pair 10G, two pairs 15G, three matching 30G, five different 50G, full house 50G, four matching 80G, five matching 200G. |
-| Memory Blocks  | Nine cards are dealt face up for 1.9 seconds, flip face down, and the player picks one. The prize takes effect after the game closes, so its coins or shop value changes play on the board.                                                 | Two "Shops +10%", two Gold (60G x level), one wild card, two "Shops -5%", two 20G.                                                                               |
-| Coin Derby     | Everyone races down a 15-space track over three legs. Each leg, every racer secretly picks Sprint (move 3-5 spaces) or Grab coins (move 1-3 spaces and take 25G). Racers stop at the finish flag.                                           | Everyone keeps the coins they grabbed. The racer furthest along after leg 3 wins 100G x their level (tied leaders each win it).                                  |
-| Lucky Wheel    | One optional bet per player, in 10G steps, up to 100G and their cash. Twelve equally likely numbers; odd are red, even are blue. Bet on a color or a group of four (1-4, 5-8, 9-12), or skip.                                               | A winning color bet wins 1x the bet; a winning group bet wins 2x. A losing bet loses the bet. No debt, no level multiplier.                                      |
-| Treasure Split | Two rounds. Each player secretly picks the 60G, 100G or 150G chest. Coins found are tallied each round and all handed out after the last round.                                                                                             | Each chest is shared equally by everyone who picked it (rounded down).                                                                                           |
+| Game           | How it plays                                                                                                                                                                                                                                                                                                                                      | Prizes                                                                                                                                                           |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lucky Reels    | Five slots, five equally likely symbols (7, coin, star, diamond, clover). One roll plus up to two rerolls. Tap slots to keep them between rolls (only the others spin); take the prize early at any time. Keeping all five takes the prize.                                                                                                       | Best set only, times the player's level: pair 10G, two pairs 15G, three matching 30G, five different 50G, full house 50G, four matching 80G, five matching 200G. |
+| Memory Blocks  | Nine cards are dealt face up for 1.9 seconds, flip face down, and the player picks one. The prize takes effect after the game closes, so its coins or shop value changes play on the board.                                                                                                                                                       | Two "Shops +10%", two Gold (60G x level), one wild card, two "Shops -5%", two 20G.                                                                               |
+| Coin Derby     | Everyone races down a 15-space track over three legs. Each leg, every racer secretly picks Grab coins (left button: move 1-3 spaces and take 25G) or Sprint (right: move 3-5 spaces). Racers stop at the finish flag. The pop-up shows the leg ("Leg 2 of 3" with three pips) centered at the top; the bar says "Furthest after leg 3 wins 100G." | Everyone keeps the coins they grabbed. The racer furthest along after leg 3 wins 100G x their level (tied leaders each win it).                                  |
+| Lucky Wheel    | One optional bet per player, in 10G steps, up to 100G and their cash. Twelve equally likely numbers; odd are red, even are blue. Bet on a color or a group of four (1-4, 5-8, 9-12), or skip.                                                                                                                                                     | A winning color bet wins 1x the bet; a winning group bet wins 2x. A losing bet loses the bet. No debt, no level multiplier.                                      |
+| Treasure Split | Two rounds. Each player secretly picks the 60G, 100G or 150G chest. Coins found are tallied each round and all handed out after the last round.                                                                                                                                                                                                   | Each chest is shared equally by everyone who picked it (rounded down).                                                                                           |
 
 **On screen:** like the venture board, each game sits on a board in the middle of the screen and
 the action bar carries its instructions, choices and results (each step's heading, like "Rosa:
@@ -1045,8 +1046,13 @@ track until no one is above the target.
 
 1. List sellable assets: shares (any number from any districts, at market price, through the
    stock screen) and each shop or built plot (bank pays 75% of value).
-2. Human picks one sale at a time; the CPU sells stock first (a whole district at a time), then the
-   cheapest property.
+2. Human picks one sale at a time, or proposes a trade (`debt` decision `{ trade }`) to a player
+   not yet asked during this debt (each player is asked once per debt; `DebtRequest.trade` lists
+   who is left). The other side answers as with any trade (accept, decline or counter); then the
+   debt is checked again. The CPU never trades in debt: it sells stock first (a whole district at a
+   time), then the cheapest property.
+   The prompt shows what you owe in a pulsing red box and the ways out as equal buttons (Trade,
+   Sell stock, Sell property); the 75% sale value is said on the Sell a property step.
 3. Sold shops go to a debt auction (winning bid to the bank). Sold plots become vacant again.
 4. Repeat until cash >= 0. With nothing left to sell, the player goes bankrupt.
 

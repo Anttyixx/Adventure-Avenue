@@ -139,7 +139,14 @@ export interface DecisionMap {
     { winner: number; price: number },
   ];
   /** Sell one asset (index into `assets`), or some shares of one district. */
-  debt: [{ assets: DebtAsset[] }, number | { d: number; n: number }];
+  /**
+   * In debt: sell an asset (its index), some shares, or (when `trade` lists players) propose a
+   * trade to one of them for the funds. Each player can be asked once per debt.
+   */
+  debt: [
+    { assets: DebtAsset[]; trade?: number[] },
+    number | { d: number; n: number } | { trade: TradeOffer },
+  ];
 }
 
 export type DecisionKind = keyof DecisionMap;

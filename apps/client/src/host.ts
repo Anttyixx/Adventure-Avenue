@@ -1055,12 +1055,13 @@ export class HotSeat implements GameIO {
           const ask = preRollPrompt(G, req);
           // Roll is the main button: last, at the right end, bigger and with a die.
           const buttons: PromptButton<string>[] = [{ label: ask.main, value: 'roll', main: true, big: true }];
-          if (req.canStock) buttons.push({ label: 'Sell stock', value: 'sell' });
+          // Left to right: Auction, Renovate, (Team trade), Trade, Sell stock, then Roll.
+          if (req.canAuction) buttons.push({ label: 'Auction', value: 'auction' });
+          if (req.canRenovate) buttons.push({ label: 'Renovate', value: 'renovate' });
           // Partners: trading with your teammate is its own button, so it is easy to spot.
           if (req.canTeamTrade) buttons.push({ label: 'Team trade', value: 'teamTrade' });
           if (req.canTrade) buttons.push({ label: 'Trade', value: 'trade' });
-          if (req.canAuction) buttons.push({ label: 'Auction', value: 'auction' });
-          if (req.canRenovate) buttons.push({ label: 'Renovate', value: 'renovate' });
+          if (req.canStock) buttons.push({ label: 'Sell stock', value: 'sell' });
           const a = await hud.prompt(ask.text, buttons, color, 'move');
           if (a === 'roll') return { act: 'roll' };
           const step = PRE_ROLL_STEPS[a as keyof typeof PRE_ROLL_STEPS];
@@ -1260,7 +1261,7 @@ export class HotSeat implements GameIO {
         return answerTradeOnBoard(this.pick, req.offer, req.canCounter);
 
       case 'debt':
-        return debtOnBoard(this.pick, p, req.assets);
+        return debtOnBoard(this.pick, p, req.assets, req.trade);
     }
   }
 

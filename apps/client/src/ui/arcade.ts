@@ -615,9 +615,11 @@ export class ArcadeStage {
   /** A round of choices has opened: show the board and who is still choosing. */
   choosing(req: DecisionRequest<'arcadeChoice'>) {
     this.order = req.order;
+    // Coin Derby's leg has its own counter at the top of the board.
+    if (req.game === 'Coin Derby') this.derbyLeg(req.round);
     this.sub.textContent =
       req.game === 'Coin Derby'
-        ? `Leg ${req.round} of ${K.derby.legs}`
+        ? 'Race to the flag'
         : req.game === 'Treasure Split'
           ? `Round ${req.round} of ${K.treasure.rounds}`
           : ABOUT[req.game];
@@ -678,36 +680,40 @@ export class ArcadeStage {
       coins: HTMLElement;
       badge: HTMLElement;
       lane: HTMLElement;
+      /** The lane's spaces (0 = the start line), filled in the racer's color as they pass. */
+      cells: HTMLElement[];
       /** Draw the racer standing, or one frame of walking. */
       draw: (walking: boolean, frame: number) => void;
     }
   >();
   private coinsShown = new Map<number, number>();
 
+  /** The leg counter, centered at the top of the board: "Leg 2 of 3" over a pip per leg. */
+  private legEl: HTMLElement | null = null;
+
+  /** Show leg `n` (of `K.derby.legs`) in the counter at the top of the board. */
+  private derbyLeg(n: number) {
+    if (!this.legEl) {
+      this.legEl = h('div', { class: 'derby-leg', role: 'status' });
+      this.box.querySelector('.as-head')?.append(this.legEl);
+    }
+    clear(this.legEl);
+    this.legEl.append(
+      h('b', null, `Leg ${n}`, h('small', null, ` of ${K.derby.legs}`)),
+      h(
+        'span',
+        { class: 'derby-pips', 'aria-hidden': 'true' },
+        ...Array.from({ length: K.derby.legs }, (_, i) =>
+          h('i', { class: i < n - 1 ? 'done' : i === n - 1 ? 'now' : '' }),
+        ),
+      ),
+    );
+  }
+
   private derbyBoard() {
     if (this.lanes.size) return;
     const track = K.derby.track;
-    const wrap = h('div', {
-      class: 'derby',
-      style: `--spaces:${track};--cells:repeat(${track + 1}, var(--cell))`,
-    });
-    // Space numbers along the top, the finish flag at the end.
-    const ruler = h('div', { class: 'derby-ruler', 'aria-hidden': 'true' }, h('span'));
-    for (let i = 0; i <= track; i++)
-      ruler.append(
-        h(
-          'span',
-          null,
-          i === track
-            ? arcadeURL('finish')
-              ? arcadeImage('finish', 'derby-finish')
-              : 'Finish'
-            : i && i % 5 === 0
-              ? String(i)
-              : '',
-        ),
-      );
-    wrap.append(ruler);
+    const wrap = h('div', { class: 'derby', style: `--spaces:${track}` });
     for (const id of this.order) {
       const p = this.G.players[id];
       // The racer's own sprite, facing the finish; it walks while it moves.
@@ -726,16 +732,21 @@ export class ArcadeStage {
       const runner = h('span', { class: 'derby-runner' }, cv);
       const badge = h('span', { class: 'derby-badge' });
       const coins = h('span', { class: 'derby-coins', title: 'Coins grabbed' }, fmt(0));
-      const cells = h('div', { class: 'derby-cells' });
-      for (let i = 0; i <= track; i++) cells.append(h('span', { class: i === track ? 'finish' : '' }));
+      // Space 0 is the start line; every fifth space is a little taller, as a marker.
+      const cells = Array.from({ length: track + 1 }, (_, i) =>
+        h('span', { class: i && i % 5 === 0 ? 'five' : '' }),
+      );
+      // One inset tile per racer: name and coins, the track (filling in their color), the flag.
       const lane = h(
         'div',
         { class: 'derby-lane', style: `--pc:${PLAYER_COLORS[p.color]}` },
-        h('span', { class: 'derby-name' }, p.name),
-        h('div', { class: 'derby-track' }, cells, runner, badge),
-        coins,
+        h('span', { class: 'derby-who' }, h('span', { class: 'derby-name' }, p.name), coins),
+        h('div', { class: 'derby-track' }, h('div', { class: 'derby-cells' }, ...cells), runner, badge),
+        arcadeURL('finish')
+          ? arcadeImage('finish', 'derby-finish')
+          : h('span', { class: 'derby-finish-text' }, 'Finish'),
       );
-      this.lanes.set(id, { runner, coins, badge, lane, draw });
+      this.lanes.set(id, { runner, coins, badge, lane, cells, draw });
       this.placeRunner(id, 0);
       wrap.append(lane);
     }
@@ -745,7 +756,9 @@ export class ArcadeStage {
   /** Put a runner on space `n` (0 = the start line). */
   private placeRunner(pid: number, n: number) {
     const l = this.lanes.get(pid);
-    if (l) l.runner.style.setProperty('--at', String(n));
+    if (!l) return;
+    l.runner.style.setProperty('--at', String(n));
+    l.cells.forEach((c, i) => c.classList.toggle('on', i > 0 && i <= n));
   }
 
   private async derbyChoose(req: DecisionRequest<'arcadeChoice'>, p: Player) {
@@ -767,11 +780,12 @@ export class ArcadeStage {
       false,
       `${D.grab[0]}-${D.grab[1]} spaces`,
     );
+    // Grab on the left, Sprint on the right. The leg is shown at the top of the board.
     return this.bar<{ choice: number }>(
       p.id,
       `${p.name}: sprint or grab coins?`,
-      `Leg ${req.round} of ${D.legs}. Whoever is furthest after leg ${D.legs} wins ${fmt(D.winner * p.level)}.`,
-      [sprint, grab],
+      `Furthest after leg ${D.legs} wins ${fmt(D.winner * p.level)}.`,
+      [grab, sprint],
     );
   }
 

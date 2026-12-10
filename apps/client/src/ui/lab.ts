@@ -29,6 +29,7 @@ import {
   investRoom,
   market,
   neighborCells,
+  canTradeWith,
   type BoardDef,
   type BuildingKey,
   type GameState,
@@ -1170,10 +1171,10 @@ export async function openLab(app: HTMLElement, section?: string) {
             "It's your turn.",
             [
               { label: 'Roll', value: 'roll', main: true, big: true },
-              { label: 'Sell stock', value: 'sell' },
-              { label: 'Trade', value: 'trade' },
               { label: 'Auction', value: 'auction' },
               { label: 'Renovate', value: 'renovate' },
+              { label: 'Trade', value: 'trade' },
+              { label: 'Sell stock', value: 'sell' },
             ],
             cur().color,
             'move',
@@ -1200,11 +1201,11 @@ export async function openLab(app: HTMLElement, section?: string) {
               ask.text,
               [
                 { label: ask.main, value: 'roll', main: true, big: true },
-                { label: 'Sell stock', value: 'sell' },
+                { label: 'Auction', value: 'auction' },
                 // Partners: trading with the teammate is its own option.
                 { label: 'Team trade', value: 'teamTrade' },
                 { label: 'Trade', value: 'trade' },
-                { label: 'Auction', value: 'auction' },
+                { label: 'Sell stock', value: 'sell' },
               ],
               cur().color,
               'move',
@@ -2080,7 +2081,8 @@ export async function openLab(app: HTMLElement, section?: string) {
         p.cash = -350;
         if (!p.shares.some((n) => n > 0)) p.shares[rnd(G.districts.length)] += 20;
         const assets = game.debtAssets(p);
-        const i = await debtOnBoard(pick, p, assets);
+        const others = G.players.filter((q) => canTradeWith(G, p, q)).map((q) => q.id);
+        const i = await debtOnBoard(pick, p, assets, others);
         p.cash = cash;
         result('Debt', typeof i === 'number' ? assets[i] : i);
       }),

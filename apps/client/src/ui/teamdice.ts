@@ -179,7 +179,6 @@ export async function chooseTeamDie(
   onSelect?: (i: number) => void,
 ): Promise<number> {
   const picker = G.players[req.pid];
-  const mate = G.players[req.mate];
   const first = Math.max(
     0,
     req.dice.findIndex((d) => d.pid === picker.id),
@@ -191,23 +190,18 @@ export async function chooseTeamDie(
       onSelect?.(i);
     }
   });
-  const text = h(
-    'div',
-    { class: 'team-pick' },
-    h('div', { class: 'team-pick-q' }, `${mate.name} gets the other one.`),
-    t.tray,
-  );
+  const text = h('div', { class: 'team-pick' }, t.tray);
   // The dice over the teammates' heads pop away; these copies pop into the bar (CSS).
   await board.popTeamDice();
   t.select(first);
   onSelect?.(first);
-  // The question in the tab; the bar is one row: who gets the other die, the dice, then Go.
+  // The question in the tab; the bar holds just the dice and Go.
   const ans = await hud.prompt<number | 'go'>(
     text,
     [{ label: 'Go', value: 'go', main: true }],
     picker.color,
     'move',
-    `${picker.name}, pick your die`,
+    'Pick the die you want to use',
   );
   board.clearChoices();
   board.frameIds = null;
@@ -229,12 +223,7 @@ export function watchTeamDice(hud: Hud, board: BoardView, G: GameState, req: Tea
     req.dice.findIndex((d) => d.pid === picker.id),
   );
   const t = diceTray(board, G, req, first);
-  const text = h(
-    'div',
-    { class: 'team-pick' },
-    h('div', { class: 'team-pick-q' }, `${mate.name}, point at one to see your moves.`),
-    t.tray,
-  );
+  const text = h('div', { class: 'team-pick' }, t.tray);
   let open = true;
   void board.popTeamDice().then(() => {
     if (!open) return;

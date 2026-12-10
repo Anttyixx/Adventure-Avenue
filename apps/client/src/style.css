@@ -8349,6 +8349,14 @@ input[type='range'] {
   font-size: 17px;
   padding: 10px 20px;
 }
+/* A button's text is centered both ways, however tall the row makes it (Pass beside a two-line
+   Buy, Skip under Buy in the stock bar). */
+.prompt-center .btn:not(.pic) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
 /* Questions with picture buttons: the question on one line, the pictures in a row below. */
 .prompt-center.stacked {
   flex-direction: column;
@@ -8917,6 +8925,43 @@ input[type='range'] {
     animation: none;
   }
 }
+/* A red button (a buyout, Decline) feels risky: instead of floating it rests, then gives a quick
+   nervous shake every few seconds, its red glow flaring as it does. */
+.prompt-center .btn.no:not(:disabled),
+.prompt-center .btn.no.ab-float:not(:disabled) {
+  animation: ab-risk 2.8s ease-in-out 0.6s infinite;
+}
+@keyframes ab-risk {
+  0%,
+  76%,
+  100% {
+    transform: none;
+  }
+  79% {
+    transform: translateX(-3px) rotate(-2.5deg);
+    box-shadow:
+      0 0 0 3px rgba(255, 107, 107, 0.4),
+      0 0 26px rgba(255, 107, 107, 0.7);
+  }
+  83% {
+    transform: translateX(3px) rotate(2.5deg);
+  }
+  87% {
+    transform: translateX(-2px) rotate(-1.5deg);
+  }
+  91% {
+    transform: translateX(2px) rotate(1.5deg);
+  }
+  95% {
+    transform: translateX(-1px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .prompt-center .btn.no:not(:disabled),
+  .prompt-center .btn.no.ab-float:not(:disabled) {
+    animation: none;
+  }
+}
 /* The headline amount (a question's "big" fact, usually the cost) is a gold ticket that sways. */
 .prompt-center .fact.big {
   padding: 3px 12px 4px;
@@ -9094,20 +9139,57 @@ input[type='range'] {
 }
 .q-debt {
   flex: none;
+  position: relative;
   display: flex;
   flex-direction: column;
-  padding: 5px 12px;
-  border-radius: 10px;
-  border: 1.5px solid rgba(255, 138, 138, 0.55);
-  background: rgba(229, 72, 77, 0.16);
+  align-items: center;
+  min-width: 112px;
+  padding: 6px 16px 7px;
+  border-radius: 14px;
+  border: 2px solid rgba(255, 138, 138, 0.75);
+  background: linear-gradient(180deg, rgba(229, 72, 77, 0.34), rgba(150, 30, 40, 0.3));
+  box-shadow: 0 0 0 0 rgba(229, 72, 77, 0.5);
+  animation: q-debt-pulse 1.8s ease-in-out infinite;
 }
 .q-debt span {
-  font-size: 11px;
-  color: var(--bad);
+  font: 400 12px var(--head);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #ffc2c2;
 }
 .q-debt b {
-  font: 400 20px var(--head);
-  color: var(--bad);
+  font: 400 28px/1.05 var(--head);
+  color: #fff;
+  text-shadow: 0 2px 0 rgba(120, 10, 20, 0.6);
+}
+/* A slow heartbeat: the box swells a touch and a red ring spreads out from it. */
+@keyframes q-debt-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(229, 72, 77, 0.55);
+  }
+  45% {
+    transform: scale(1.05);
+    box-shadow: 0 0 0 9px rgba(229, 72, 77, 0);
+  }
+}
+@media (max-height: 500px), (max-width: 760px) {
+  .q-debt {
+    min-width: 88px;
+    padding: 4px 11px 5px;
+  }
+  .q-debt span {
+    font-size: 10px;
+  }
+  .q-debt b {
+    font-size: 21px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .q-debt {
+    animation: none;
+  }
 }
 /* Buttons under the question: only when they don't fit beside it (hud.ts chooseAskLayout). */
 .prompt-center.ab-col {
@@ -13538,8 +13620,19 @@ div.sl-inline label {
   min-width: 0;
 }
 .bp-det {
+  flex: 1;
+  display: grid;
   font-size: 14px;
   line-height: 1.35;
+}
+/* Every building's details sit invisibly in the same cell, so the panel is as tall as the longest
+   from the start and the bar never grows when a building is picked. */
+.bp-ghost,
+.bp-live {
+  grid-area: 1 / 1;
+}
+.bp-ghost {
+  visibility: hidden;
 }
 .bp-det p {
   margin: 3px 0 0;
@@ -13549,10 +13642,17 @@ div.sl-inline label {
   font-weight: 700;
   color: var(--accent);
 }
-.bp-det.empty {
+/* Before a pick: the hint, bigger and centered in the room above the buttons. */
+.bp-live.empty {
   display: flex;
   align-items: center;
-  flex: 1;
+  justify-content: center;
+  text-align: center;
+}
+.bp-live.empty .bp-hint {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.3;
 }
 .bp-det-title {
   display: flex;
@@ -13593,7 +13693,7 @@ div.sl-inline label {
 .bp-note.bad {
   color: var(--bad);
 }
-.bp-det.fresh {
+.bp-live.fresh {
   animation: bp-fresh 0.25s ease-out;
 }
 @keyframes bp-fresh {
@@ -13668,6 +13768,9 @@ div.sl-inline label {
   .bp-det-title {
     font-size: 14px;
   }
+  .bp-live.empty .bp-hint {
+    font-size: 15px;
+  }
   .bp-cost {
     font-size: 12px;
   }
@@ -13693,7 +13796,7 @@ div.sl-inline label {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bp-det.fresh {
+  .bp-live.fresh {
     animation: none;
   }
 }
@@ -14354,76 +14457,83 @@ div.sl-inline label {
   opacity: 0.5;
 }
 
-/* Coin Derby: a lane per racer, counted in spaces from the start line to the finish flag. */
+/* Coin Derby: one inset tile per racer (name and coins, the track, the finish flag), counted in
+   spaces from the start line; the track fills in the racer's color as they pass. */
 .derby {
-  --cell: 30px;
+  --cell: 24px;
   display: grid;
   gap: 6px;
 }
-.derby-ruler,
 .derby-lane {
-  padding: 0 8px;
-  border-radius: 10px;
   display: grid;
-  grid-template-columns: 70px calc((var(--spaces) + 1) * var(--cell)) 62px;
-  align-items: center;
-  gap: 8px;
+  grid-template-columns: 78px calc((var(--spaces) + 1) * var(--cell)) 24px;
+  align-items: end;
+  gap: 10px;
+  padding: 6px 12px 8px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
 }
-.derby-ruler {
-  grid-template-columns: 70px var(--cells) 62px;
-  gap: 0;
-  font-size: 10px;
-  color: var(--muted);
-  text-align: center;
-}
-.derby-ruler span:first-child {
-  margin-right: 8px;
-  text-align: right;
-}
-.derby-name,
-.derby-coins {
-  align-self: end;
-  margin-bottom: 1px;
+.derby-who {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
 }
 .derby-name {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font: 400 14px var(--head);
+  font: 400 15px var(--head);
+  line-height: 1.1;
   color: var(--pc);
+}
+.derby-coins {
+  font: 400 15px var(--head);
+  color: var(--accent);
+  white-space: nowrap;
 }
 .derby-track {
   position: relative;
-  height: 62px;
+  height: 58px;
 }
-/* The lane's path: a row of paving stones the racer walks along. */
+/* The lane's path: a row of paving stones, filled in the racer's color behind them. */
 .derby-cells {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 2px;
+  bottom: 0;
   height: 14px;
   display: grid;
-  grid-template-columns: var(--cells);
+  grid-template-columns: repeat(calc(var(--spaces) + 1), var(--cell));
+  align-items: end;
 }
 .derby-cells span {
-  margin: 0 1px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.08);
+  height: 10px;
+  margin: 0 1.5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.1);
+  transition: background-color 0.2s;
 }
-.derby-cells span:nth-child(5n + 1) {
-  background: rgba(255, 255, 255, 0.14);
+.derby-cells span.five {
+  height: 14px;
 }
 .derby-cells span:first-child {
-  background: rgba(255, 255, 255, 0.04);
+  background: none;
 }
-.derby-cells .finish {
-  background: repeating-conic-gradient(#fff 0 25%, #26314f 0 50%) 0 0 / 8px 8px !important;
+.derby-cells span.on {
+  background: color-mix(in srgb, var(--pc) 75%, transparent);
+}
+.derby-finish {
+  width: 24px;
+  height: 24px;
+}
+.derby-finish-text {
+  font-size: 10px;
+  color: var(--muted);
 }
 .derby-runner {
   position: absolute;
   z-index: 2;
-  bottom: 6px;
+  bottom: 4px;
   left: calc(var(--at, 0) * var(--cell) + var(--cell) / 2);
   width: 40px;
   height: 60px;
@@ -14438,13 +14548,13 @@ div.sl-inline label {
 }
 .derby-badge {
   position: absolute;
-  top: 50%;
+  top: 40%;
   translate: 0 -50%;
   z-index: 1;
   left: calc(var(--at, 0) * var(--cell) + var(--cell) / 2 + 14px);
   padding: 0 6px;
   border-radius: 999px;
-  font: 400 11px var(--head);
+  font: 400 12px var(--head);
   white-space: nowrap;
   opacity: 0;
 }
@@ -14464,14 +14574,58 @@ div.sl-inline label {
   background: var(--accent);
   color: #3b2a00;
 }
-.derby-coins {
-  font: 400 15px var(--head);
-  color: var(--accent);
-  text-align: right;
-}
 .derby-lane.won {
   background: rgba(255, 209, 102, 0.12);
   box-shadow: inset 0 0 0 2px rgba(255, 209, 102, 0.5);
+}
+/* The leg counter: centered at the top of the board, "Leg 2 of 3" over a pip per leg (gold for
+   legs run, a pulsing gold ring for the one being run). */
+.as-coin-derby .as-head {
+  position: relative;
+}
+.derby-leg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 4px 14px 6px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.07);
+}
+.derby-leg b {
+  font: 400 20px var(--head);
+  line-height: 1;
+  color: var(--text);
+  white-space: nowrap;
+}
+.derby-leg small {
+  font-size: 14px;
+  color: var(--muted);
+}
+.derby-pips {
+  display: flex;
+  gap: 5px;
+}
+.derby-pips i {
+  width: 18px;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.16);
+}
+.derby-pips i.done {
+  background: var(--accent);
+}
+.derby-pips i.now {
+  background: var(--accent);
+  animation: derby-pip 1.2s ease-in-out infinite alternate;
+}
+@keyframes derby-pip {
+  from {
+    opacity: 0.45;
+  }
 }
 
 /* Lucky Wheel: the wheel on the left, the bets (tap one) on the right. */
@@ -14962,35 +15116,44 @@ div.sl-inline label {
   }
   .derby {
     --cell: 18px;
-    gap: 0;
+    gap: 4px;
   }
-  .derby-ruler,
   .derby-lane {
-    grid-template-columns: 50px calc((var(--spaces) + 1) * var(--cell)) 48px;
+    grid-template-columns: 52px calc((var(--spaces) + 1) * var(--cell)) 18px;
     gap: 6px;
+    padding: 3px 8px 5px;
   }
-  .derby-ruler {
-    grid-template-columns: 50px var(--cells) 48px;
-    gap: 0;
-    font-size: 9px;
-  }
-  .derby-name {
-    font-size: 11px;
+  .derby-name,
+  .derby-coins {
+    font-size: 12px;
   }
   .derby-track {
-    height: 42px;
+    height: 40px;
   }
-  .derby-cells {
+  .derby-cells span {
+    height: 7px;
+  }
+  .derby-cells span.five {
     height: 10px;
   }
+  .derby-finish {
+    width: 18px;
+    height: 18px;
+  }
   .derby-runner {
-    bottom: 4px;
+    bottom: 2px;
     width: 26px;
     height: 39px;
     margin-left: -13px;
   }
-  .derby-coins {
-    font-size: 12px;
+  .derby-leg {
+    padding: 2px 10px 4px;
+  }
+  .derby-leg b {
+    font-size: 15px;
+  }
+  .derby-leg small {
+    font-size: 11px;
   }
   .wheel {
     grid-template-columns: 160px minmax(0, 330px);
@@ -15062,6 +15225,9 @@ div.sl-inline label {
   .mem-inner,
   .derby-runner {
     transition: none;
+  }
+  .derby-pips i.now {
+    animation: none;
   }
   .as-chip.now {
     animation: none;
@@ -17054,11 +17220,6 @@ button.char-btn:hover img {
   border: 0;
   background: var(--arcade-pointer) center / contain no-repeat;
 }
-.derby-finish {
-  width: 22px;
-  height: 22px;
-  vertical-align: bottom;
-}
 .arcade-painted .chest-box,
 .arcade-painted .chest.open .chest-box {
   width: calc(86px * var(--s));
@@ -17354,25 +17515,32 @@ button.team-chip:active {
 }
 /* Go is big, matching the dice beside it. */
 .prompt-center:has(.team-pick) .btn-row > .btn.main {
-  font-size: 22px;
-  padding: 14px 34px;
-}
-@media (max-height: 500px), (max-width: 760px) {
-  .prompt-center:has(.team-pick) .btn-row > .btn.main {
-    font-size: 17px;
-    padding: 9px 22px;
-  }
-}
-.team-pick-q {
-  max-width: 190px;
-  font-size: 15px;
-  line-height: 1.3;
+  font-size: 26px;
+  padding: 18px 42px;
 }
 .team-tray {
   display: flex;
   justify-content: center;
-  gap: 18px;
-  padding: 2px 4px;
+  gap: 26px;
+  padding: 6px 10px;
+}
+.team-tray .rolled-die {
+  width: 66px;
+  height: 69px;
+}
+@media (max-height: 500px), (max-width: 760px) {
+  .prompt-center:has(.team-pick) .btn-row > .btn.main {
+    font-size: 20px;
+    padding: 11px 28px;
+  }
+  .team-tray {
+    gap: 18px;
+    padding: 2px 6px;
+  }
+  .team-tray .rolled-die {
+    width: 50px;
+    height: 52px;
+  }
 }
 .team-die {
   display: grid;

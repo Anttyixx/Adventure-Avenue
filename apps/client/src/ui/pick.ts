@@ -291,42 +291,51 @@ export async function renovateOnBoard(
 }
 
 /**
- * In debt: two equal ways out, so neither button is gold: Sell property (then tap one on the
- * board; tapping a lit property works straight away too) and Sell stock (with what all your
- * stock is worth under it).
+ * In debt: equal ways out, so no button is gold: Sell property (then pick one on the board;
+ * picking a lit property works straight away too), Sell stock (with what all your stock is worth
+ * under it) and Trade (propose a trade to a player not yet asked during this debt).
  */
 export async function debtOnBoard(
   ctx: PickCtx,
   p: Player,
   assets: DebtAsset[],
-): Promise<number | { d: number; n: number }> {
+  trade: number[] = [],
+): Promise<number | { d: number; n: number } | { trade: TradeOffer }> {
   const { G, hud, board } = ctx;
   const squares = assets.map((a, i) => ({ a, i })).filter(({ a }) => a.kind === 'square');
   const stocks = assets.map((a, i) => ({ a, i })).filter(({ a }) => a.kind === 'stock');
   const labels = new Map(squares.map(({ a }) => [a.id, `+${fmt(a.amount)}`]));
   const ids = squares.map(({ a }) => a.id);
-  // The debt is the one red box in the bar.
-  const owed = () => h('div', { class: 'q-debt' }, h('span', null, 'In debt'), h('b', null, fmt(-p.cash)));
+  // The debt is the one red box in the bar; it pulses to catch the eye.
+  const owed = () => h('div', { class: 'q-debt' }, h('span', null, 'You owe'), h('b', null, fmt(-p.cash)));
   for (;;) {
     const stockValue = stocks.reduce((sum, { a }) => sum + a.amount, 0);
-    let v: number | 'stock' | 'prop' | null;
-    if (stocks.length && ids.length)
-      v = await pickOnBoard<'stock' | 'prop'>(
+    let v: number | 'stock' | 'prop' | 'trade' | null;
+    const ways = (ids.length ? 1 : 0) + (stocks.length ? 1 : 0) + (trade.length ? 1 : 0);
+    if (ways > 1)
+      v = await pickOnBoard<'stock' | 'prop' | 'trade'>(
         ctx,
         ids,
         p.color,
-        ask(
-          'Pay off your debt',
-          ['Properties sell for ', bold(`${K.debtSale * 100}%`), ' of their value'],
-          owed(),
-        ),
+        ask('Pay off your debt', ['Get back to 0G'], owed()),
         [
-          { label: 'Sell property', sub: 'Pick on the board', value: 'prop' },
-          { label: 'Sell stock', sub: `Worth ${fmt(stockValue)}`, value: 'stock' },
+          ...(trade.length ? [{ label: 'Trade', sub: 'Ask a player', value: 'trade' as const }] : []),
+          ...(stocks.length
+            ? [{ label: 'Sell stock', sub: `Worth ${fmt(stockValue)}`, value: 'stock' as const }]
+            : []),
+          ...(ids.length
+            ? [{ label: 'Sell property', sub: 'Pick on the board', value: 'prop' as const }]
+            : []),
         ],
         { labels, cancel: '' },
       );
-    else v = stocks.length ? 'stock' : 'prop';
+    else v = stocks.length ? 'stock' : ids.length ? 'prop' : 'trade';
+    if (v === 'trade') {
+      board.clearChoices();
+      const offer = await tradeOnBoard(ctx, p, undefined, false, false, trade);
+      if (offer) return { trade: offer };
+      continue;
+    }
     if (v === 'prop') {
       // Pick a property: Back returns to the two choices (when there is stock to sell instead).
       v = (await pickOnBoard(
@@ -339,7 +348,7 @@ export async function debtOnBoard(
           owed(),
         ),
         [],
-        { labels, cancel: stocks.length ? 'Back' : '' },
+        { labels, cancel: ways > 1 ? 'Back' : '' },
       )) as number | null;
     }
     if (v === 'stock') {
@@ -678,10 +687,13 @@ export async function tradeOnBoard(
   start?: TradeOffer,
   fixed = false,
   team = false,
+  only?: number[],
 ): Promise<TradeOffer | null> {
   const { G, hud, board } = ctx;
-  // Rivals for Trade; the teammate for Team trade (Partners).
-  const partners = G.players.filter((q) => canTradeWith(G, p, q) && allies(G, p, q) === team);
+  // Rivals for Trade; the teammate for Team trade (Partners). In debt, `only` lists who is left.
+  const partners = G.players.filter((q) =>
+    only ? only.includes(q.id) : canTradeWith(G, p, q) && allies(G, p, q) === team,
+  );
   let partner = start ? G.players[start.to] : partners.length === 1 && team ? partners[0] : null;
   if (!partner) {
     const id = await hud.prompt<number | null>(

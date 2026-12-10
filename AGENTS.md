@@ -64,7 +64,9 @@ When the spec and the code disagree, ask the owner which is right; then fix the 
      spec in section 5, and go through its checklist. Add a control for any new UI element to the UI Lab (`apps/client/src/ui/lab.ts`),
      and list the controls touched by the change as a new entry at the top of `LAB_RECENT` in
      `apps/client/src/ui/lab-recent.ts` (`at` = `git rev-list --count HEAD` + 1, run before
-     committing; leave older entries alone). They shake and glow so the owner can find them, and
+     committing, in a clone with full history: run `git fetch --unshallow` first if
+     `git rev-parse --is-shallow-repository` says true, or the count is too low and the New tab
+     shows nothing; leave older entries alone). They shake and glow so the owner can find them, and
      the Lab's **New** tab shows them until the owner taps them or 5 pushes after they were first
      seen, so several pushes in a row hide nothing untested. A new Lab section goes in one of the
      tabs in `LAB_TABS`; group a tab's controls under sub-headers (`sub`), and show view switches

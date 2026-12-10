@@ -334,6 +334,31 @@ describe('debt and bankruptcy', () => {
     expect(p.cash).toBeGreaterThanOrEqual(0);
   });
 
+  it('can trade a property to another player for the funds, asking each player once', async () => {
+    const debts: number[][] = [];
+    const { G, game } = makeGame('standard', (r) => {
+      if (r.kind === 'debt') {
+        debts.push(r.trade ?? []);
+        // First ask player 1 (who accepts), then sell whatever is needed.
+        if (debts.length === 1)
+          return { trade: { from: 0, to: 1, give: [shop.id], get: [], cashGive: 0, cashGet: 300 } };
+        return 0;
+      }
+      if (r.kind === 'answerTrade') return true;
+      return undefined;
+    });
+    const p = G.players[0];
+    const shop = at(G, 6, 0);
+    shop.owner = p.id;
+    G.players[1].cash = 1000;
+    p.cash = -200;
+    await game.settleDebt(p);
+    expect(shop.owner).toBe(1);
+    expect(p.cash).toBe(100);
+    expect(debts.length).toBe(1);
+    expect(debts[0]).toEqual([1, 2, 3]);
+  });
+
   it('goes bankrupt with nothing left to sell and the richest other player wins', async () => {
     const { G, game } = makeGame();
     const p = G.players[0];

@@ -624,7 +624,10 @@ export function buildPrompt(
   // Build under it. The panel keeps its size, so the bar never resizes while choosing.
   const title = h('div', { class: 'bp-title' }, text);
   const empty = 'Pick a building to see what it does.';
-  const det = h('div', { class: 'bp-det', role: 'status', 'aria-live': 'polite' });
+  // The details panel: every building's details sit invisibly in the same spot (`.bp-ghost`), so
+  // the panel is as tall as the longest from the start and never grows when one is picked.
+  const live = h('div', { class: 'bp-live', role: 'status', 'aria-live': 'polite' });
+  const det = h('div', { class: 'bp-det' });
   // The cost of the building picked sits under Build; before a pick it says to pick one, so the
   // button keeps its size.
   const go = h(
@@ -633,25 +636,19 @@ export function buildPrompt(
     buttonLabel(verb, 'Pick one'),
   ) as HTMLButtonElement;
   const skip = h('button', { class: 'btn ghost', onclick: () => hud.resolvePrompt(null) }, 'Skip');
-  /** Show a building's details in the panel, or the hint when none is picked or pointed at. */
-  const describe = (b: BuildingKey | null) => {
-    clear(det);
-    det.classList.toggle('empty', !b);
-    if (!b) {
-      det.append(h('p', { class: 'bp-hint' }, empty));
-      return;
-    }
+  /** A building's details: name and cost, what it does for rivals and for you, and any note. */
+  const details = (b: BuildingKey): Node[] => {
     const def = BUILDINGS.find((x) => x.b === b)!;
     const why = blocked(b);
     const over = !why && cost(b) > p.cash;
-    det.append(
+    const out: Node[] = [
       h('div', { class: 'bp-det-title' }, def.name, h('span', { class: 'bp-cost' }, fmt(cost(b)))),
       h('p', null, h('em', null, 'Rivals: '), BUILDING_INFO[b].rival),
       h('p', null, h('em', null, 'You: '), BUILDING_INFO[b].owner),
-    );
+    ];
     // Renovating: how the cost adds up (the building's price plus the swap fee).
     if (extra)
-      det.append(
+      out.push(
         h(
           'div',
           { class: 'bp-break' },
@@ -660,13 +657,24 @@ export function buildPrompt(
           h('span', { class: 'bp-sum' }, '= ', h('b', null, fmt(cost(b)))),
         ),
       );
-    if (why) det.append(h('p', { class: 'bp-note bad' }, why));
+    if (why) out.push(h('p', { class: 'bp-note bad' }, why));
     else if (over)
-      det.append(h('p', { class: 'bp-note' }, 'More than your cash: sell at the end of your turn.'));
+      out.push(h('p', { class: 'bp-note' }, 'More than your cash: sell at the end of your turn.'));
+    return out;
+  };
+  for (const def of BUILDABLE)
+    det.append(h('div', { class: 'bp-ghost', 'aria-hidden': 'true' }, ...details(def.b)));
+  det.append(live);
+  /** Show a building's details in the panel, or the hint when none is picked or pointed at. */
+  const describe = (b: BuildingKey | null) => {
+    clear(live);
+    live.classList.toggle('empty', !b);
+    if (!b) live.append(h('p', { class: 'bp-hint' }, empty));
+    else live.append(...details(b));
     // A fresh line fades in each time.
-    det.classList.remove('fresh');
-    void det.offsetWidth;
-    det.classList.add('fresh');
+    live.classList.remove('fresh');
+    void live.offsetWidth;
+    live.classList.add('fresh');
   };
   describe(null);
   const cards: HTMLButtonElement[] = BUILDABLE.map((def) => {

@@ -560,8 +560,14 @@ hint)` in `ui/pick.ts`, `.q-hint`; bold parts with `bold()`, never HTML strings)
   per line (`askFacts(title, rows)`, `.q-facts`: a muted 14px label, the amount in bold 15px on the
   right; `keepRow` gives "You keep", red when it is below zero). The main button is bigger than
   the options beside it (19px, 58px tall with a price line; the others 15px, 46px tall); phones
-  15px / 12px. A red main button (`danger`, a buyout) has a white price line. Debt adds one red box before the hint (`.q-debt`). Two equal choices
-  (debt's Sell property / Sell stock, Coin Derby) are plain buttons, neither gold. Layout order (`chooseAskLayout` in `hud.ts`): buttons beside the
+  15px / 12px. A red main button (`danger`, a buyout) has a white price line. Debt adds one red box before the hint (`.q-debt`: "YOU OWE" in small caps over the amount in
+  white Lilita 28px, phones 21px; a red gradient with a 2px red border and a slow heartbeat,
+  `q-debt-pulse` 1.8s, swelling 5% with a red ring spreading out; off with reduced motion). Equal
+  choices (debt's Trade / Sell stock / Sell property, Coin Derby's Grab / Sprint) are plain
+  buttons, neither gold. Button text is centered (`inline-flex`, centered both ways). A red
+  button (`.btn.no`, e.g. Buy out) gives a short nervous shake every 2.8s (`ab-risk`: still most
+  of the time, then a quick side-to-side wobble with a red flare), so a risky choice feels risky;
+  off with reduced motion. Layout order (`chooseAskLayout` in `hud.ts`): buttons beside the
   question first, on every screen size; under it (`.ab-col`, side by side, centered) only if they
   would wrap, the title would be cut or the question squeezed; spread over the cards with the blur
   (`.ab-over`) only if even that doesn't fit. See Spec for the spacing rule. The status line's icon is round and pops in
@@ -581,7 +587,10 @@ hint)` in `ui/pick.ts`, `.q-hint`; bold parts with `bold()`, never HTML strings)
   the cost's breakdown as a slim inset strip, `.bp-break`: "Price 200G + Swap 150G = 350G", the sum
   in gold; then a muted note, red when it can't be built) and Skip (ghost, 15px) / Build (gold, 19px,
   60px tall, "Pick one" under it, then the cost) filling the panel's width at the bottom
-  (`grid-template-columns: 1fr 1.5fr`). Before a pick the panel shows a muted hint (`.bp-det.empty`). New
+  (`grid-template-columns: 1fr 1.5fr`). The details area keeps one size: an invisible copy of every buildable building's details
+  (`.bp-ghost`) sits in the same grid cell as the live details (`.bp-live`), so the bar is sized
+  for the longest one and never grows when a card is picked. Before a pick it shows a muted hint,
+  20px (phones 15px), centered in that area (`.bp-live.empty`). New
   details fade up in 0.2s (`.fresh`, off with reduced motion) and skip the bar's wave. Cards:
   14px inset tiles with an even 1px hairline (selected: gold tint, 2px inset gold ring, a soft
   gold glow, lifted 3px; unavailable = greyscale picture and muted text, still selectable to read
@@ -973,15 +982,15 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
 - **Team Style card** in the rules panel (`.su-set-money`, teams games only): the first setting
   card, "Team Style", with **United** / **Partners** (`seg`) and a line on what the picked style
   shares. Random teams are only the seat bar's **Random Teams** button, not a setting.
-- **Dice tray** (`ui/teamdice.ts`, inside the action bar as a rich prompt): the title ("Rosa, pick
-  your die" / "Rosa is picking a die") sits in the bar's tab; the body is one row (`.team-pick`,
-  gap 18): the short line (`.team-pick-q`, 15px, max 190px), then `.team-tray`, two bare `.team-die` buttons (no box, border or label; 18px apart), each
-  holding the board's die as a 46px vector image (`rolledDie`, `.rolled-die`: the same shape,
+- **Dice tray** (`ui/teamdice.ts`, inside the action bar as a rich prompt): the question ("Pick the die you want to use" / "Rosa is picking a die") sits in the bar's tab;
+  the body is one row with no text (`.team-pick`): `.team-tray`, two bare `.team-die` buttons (no
+  box, border or label; 26px apart), each holding the board's die as a 66px vector image (phones
+  50px) (`rolledDie`, `.rolled-die`: the same shape,
   outline, shadow and pips as `BoardView.paintDie`). Each die floats (`.team-die-float`: 5px up
   and down over 2.6s, the two half a cycle apart); the selected or hovered die grows to 1.2x
   (springy 0.25s, so it stands bigger than the other), a press 1.08. The selected die glows with a slow gold pulse (drop shadow 3px to 9px of `#ffd166`, 1.6s); reduced
-  motion stops the float and keeps a steady glow. The gold **Go** button sits beside the tray, bigger than other main buttons (22px, 14px 34px
-  padding; phones 17px) to match the dice.
+  motion stops the float and keeps a steady glow. The gold **Go** button sits beside the tray, bigger than other main buttons (26px, 18px 42px
+  padding; phones 20px, 11px 28px) to match the dice.
   The teammate watching (`.team-tray.watch`, `watchTeamDice`) gets the same dice with no Go: they
   can point at the dice, and the picker's selection glows.
 - **Board while choosing**: the picker's squares glow as usual (tint, pins and outline glow in
@@ -1809,7 +1818,7 @@ steps.
 - **Sound:** the venture board and each arcade game have their own music (`HotSeat.setScene`, `GAME_MUSIC`); a card
   flipping plays `flip`.
 - **Motion:** slots not kept spin (symbols flick past blurred every 70ms, then stop left to right with a small bounce, `reelTick`/`reelStop` sounds); memory cards flip with 3D `rotateY`
-  and `backface-visibility: hidden`; derby runners are the players' walking sprites (no circle), stepping one space at a time down a paved lane; the wheel spins about
+  and `backface-visibility: hidden`; derby runners are the players' walking sprites (no circle), stepping one space at a time along their lane (`.derby-lane`: name and coins on the left, a row of cells that fill in the player's color behind them, every fifth cell taller, the finish flag on the right); the leg counter (`.derby-leg`, "Leg 2 of 3" over three pips, the current one pulsing) sits centered in the pop-up's header; the wheel spins about
   four turns and eases out; chest lids swing open. All respect reduced motion.
 
 ### Board PNG layers
