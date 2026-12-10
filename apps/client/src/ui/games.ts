@@ -2,7 +2,7 @@
  * The venture board: collect a choice, then reveal the engine result. The arcade games are in
  * arcade.ts.
  */
-import { CARDS, PLAYER_COLORS, type GameState } from '@aa/engine';
+import { allies, CARDS, PLAYER_COLORS, type GameState } from '@aa/engine';
 import { TIMING as T } from '../timing';
 import { fmt, h } from './dom';
 import type { Hud } from './hud';
@@ -70,6 +70,8 @@ export class VentureView {
     owner.forEach((o, i) => {
       const b = this.panels[i];
       b.classList.toggle('flipped', o >= 0);
+      // This player's own tiles (and a teammate's) glow softly, so they see their color at a glance.
+      b.classList.toggle('mine', o >= 0 && allies(this.G, o, this.pid));
       b.style.background = o >= 0 ? PLAYER_COLORS[this.G.players[o].color] : '';
       b.disabled = o >= 0;
       const card = o >= 0 ? CARDS[this.G.vg.cards[i]] : undefined;

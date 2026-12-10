@@ -803,7 +803,7 @@ height between the toolbar and the action bar. The room kept for the action bar 
 once it grows to show the card drawn (at least 116px, 94px on short screens), so the board is
 placed and sized for that from the start and does not move or shrink when the card appears. It does not
 dim the background or block interaction with the action bar. As the tile flips, the action bar
-shows the card's title and description, for everyone, with nothing else shown in between. The picked tile flips with a card-flip sound. If it makes a
+shows the card's title and description, for everyone, with nothing else shown in between. Pointing at a face-down tile lifts it with a glow in the player's color around it and along its inner edge, and the player's own flipped tiles (a teammate's too) breathe a soft glow in their color so they can spot them at a glance. The picked tile flips with a card-flip sound. If it makes a
 bonus line, the line's tiles flip over again one after another, starting next to the picked tile
 and spreading along the line, each with the flip sound; then a gold "Line of 5! +50G" burst rises
 from the picked tile with a jingle (a full row of 8 says "Full row!" with a bigger fanfare). There
@@ -1816,7 +1816,8 @@ a round icon at its start. When it tells the player to do something after an eve
 pops up holding the event ("You rolled 4.") and the bar holds the instruction ("Tap a glowing
 square to move there."). Prompts call the player "you", not their name ("It's your turn."). On the
 status line the chip stays inside the bar and slides along as the line grows. The popping house
-lands exactly where it took off. The main button floats gently up and down while it
+lands exactly where it took off. The moving die gives a few small shakes, then one full spin, then
+rests a moment. The main button floats gently up and down while it
 waits. When the bar's content changes, the old words lift away letter by letter and the
 new ones bounce in like a little wave, once the bar has made room for them. Questions stay short ("Buy this Bay
 Market shop?", "Buy out Milo's Bay Market shop at 5x?") and the numbers that go with them (price,

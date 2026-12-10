@@ -219,13 +219,21 @@ export class StatusChip {
       (s) => !s.closest('.ask-leaving') && s.offsetWidth,
     );
     if (slot) {
-      // The slot is laid out where it will be once the bar has finished resizing, and the bar's
-      // content is hidden past its edge until then; the chip isn't, so it stays inside the bar's
-      // live edge and rides along with it as the bar grows.
+      // While the bar resizes, its content (the slot too) is pinned where it will sit once the
+      // resize is done. The chip instead keeps the slot's place from the bar's start edge on the
+      // bar as it is this frame, so it rides along with the edge as the bar grows or shrinks (a
+      // centered bar grows from its middle, so its start edge moves) instead of jumping to the end.
       const r = slot.getBoundingClientRect();
+      let { left: x, top: y } = r;
+      if (this.end && bar.classList.contains('morphing')) {
+        const endLeft = bar.closest('.ab-left') ? b.left : b.left + b.width / 2 - this.end.w / 2;
+        x = b.left + (r.left - endLeft);
+        y = b.top + (r.top - (b.bottom - this.end.h));
+      }
+      // And never outside the bar.
       const inset = 8;
-      const l = Math.min(Math.max(r.left, b.left + inset), b.right - inset - r.width);
-      const t = Math.min(Math.max(r.top, b.top + inset / 2), b.bottom - inset / 2 - r.height);
+      const l = Math.min(Math.max(x, b.left + inset), b.right - inset - r.width);
+      const t = Math.min(Math.max(y, b.top + inset / 2), b.bottom - inset / 2 - r.height);
       return { l: l - base.left, t: t - base.top, w: r.width, h: r.height };
     }
     // No line yet (the bar is waiting for its next message): the start of the bar.

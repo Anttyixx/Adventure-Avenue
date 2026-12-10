@@ -486,7 +486,7 @@ Each element: **purpose**, **placement**, **anatomy**, **spec**, **behavior**, t
   and star hop and squash at most 1.08x, `abc-pop`; the change pop reaches 1.08x; the painted three
   dots are cut into one slice per dot that bounce in turn with the text's dots (`abc-dot`: the same
   timing as `ab-dot`, but 1.5px above and below the chip's middle so they stay centered); the painted die,
-  drawn leaning 14°, rocks evenly around upright with `abc-roll`), turn around the icon's middle and never slide it sideways (a slide plus a tilt reads as swinging from
+  drawn leaning 14°, shakes ±5° around upright three times, spins once, then rests, `abc-roll`, 2.6s), turn around the icon's middle and never slide it sideways (a slide plus a tilt reads as swinging from
   a corner); the same kind keeps its icon element so the loop never restarts. The UI Lab's Action bar
   tab has every kind on the status line and in the question tab, as the active player or watching.
   Names stay in the sentence. For a question
@@ -504,7 +504,8 @@ Each element: **purpose**, **placement**, **anatomy**, **spec**, **behavior**, t
   `.prompt-text.with-slot` puts an `.ab-slot` at its start and the chip stays round there; an
   instruction after an event passes that event as `prompt`'s `tab` ("You rolled 4." over "Tap a
   glowing square to move there."), and prompts address the player as "you", never by name. On the
-  status line the chip stays inside the bar's live edge (8px in) while the bar resizes, and glides
+  status line the chip keeps the slot's distance from the bar's live start edge while the bar resizes
+  (the content is pinned at the end size; a centered bar's edge moves), stays 8px inside it, and glides
   when its slot jumps with no resize running. `abc-pop` squashes from the icon's feet
   (`transform-origin: 50% 100%`, ease-in-out) so it lands where it left, and every chip icon keeps
   `will-change: transform` so it doesn't shift a pixel when a loop pauses. While a
@@ -1741,7 +1742,7 @@ leave the camera to themselves.
 
 ### Arcade games (board + action bar)
 
-Available venture panels scale up on hover only while picking, with a 10px glow in the choosing player’s color (`--pc` on `.vgrid`, taken from `VentureView`’s player rather than the local viewer). Flipped panels keep their owner color and do not get the hover glow. UI Lab: Venture grid (play); choose a target player to preview their color.
+Available venture panels scale up on hover only while picking, with a 10px glow in the choosing player’s color outside and on the inner edge (inset 2px ring + 10px inner glow) (`--pc` on `.vgrid`, taken from `VentureView`’s player rather than the local viewer). Flipped panels keep their owner color and do not get the hover glow; the board player's own (and a teammate's) flipped panels get `.mine`: a soft glow in `--pc` breathing 6-12px (`vb-mine`, 2.4s; a bonus line's gold `.in-line` glow takes over; still with reduced motion). UI Lab: Venture grid (play); choose a target player to preview their color.
 
 The venture board's layer keeps `--venture-ask` free at the bottom: `max(116px, --ask-free)`
 (94px on screens 500px tall or less), the room the action bar takes once it shows the card

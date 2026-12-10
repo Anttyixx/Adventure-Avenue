@@ -49,6 +49,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       'New glossy icons in the status chip',
       'The main button floats gently while it waits',
       'Ready and Random teams buttons fit the setup bar’s corners',
+      'Your venture tiles glow in your color',
     ],
   },
   {
