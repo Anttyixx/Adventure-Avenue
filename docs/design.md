@@ -1742,7 +1742,7 @@ leave the camera to themselves.
 
 ### Arcade games (board + action bar)
 
-Available venture panels scale up on hover only while picking, with a 10px glow in the choosing player’s color outside and on the inner edge (inset 2px ring + 10px inner glow) (`--pc` on `.vgrid`, taken from `VentureView`’s player rather than the local viewer). Flipped panels keep their owner color and do not get the hover glow; the board player's own (and a teammate's) flipped panels get `.mine`: a soft glow in `--pc` breathing 6-12px (`vb-mine`, 2.4s; a bonus line's gold `.in-line` glow takes over; still with reduced motion). UI Lab: Venture grid (play); choose a target player to preview their color.
+Available venture panels scale up on hover only while picking, with a 10px glow in the choosing player’s color as a blur around it (14px) and fading in from its inner edge (12px inset blur, no solid ring) (`--pc` on `.vgrid`, taken from `VentureView`’s player rather than the local viewer). Flipped panels keep their owner color and do not get the hover glow; the board player's own (and a teammate's) flipped panels get `.mine`: a soft blurred glow in `--pc` around them breathing 6-14px, with a faint white inner blur (no solid ring) (`vb-mine`, 2.4s; a bonus line's gold `.in-line` glow takes over; still with reduced motion). UI Lab: Venture grid (play); choose a target player to preview their color.
 
 The venture board's layer keeps `--venture-ask` free at the bottom: `max(116px, --ask-free)`
 (94px on screens 500px tall or less), the room the action bar takes once it shows the card
