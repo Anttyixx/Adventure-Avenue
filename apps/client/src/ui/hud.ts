@@ -77,6 +77,8 @@ export interface PromptButton<T> {
   sub?: string;
   /** The turn's big main button (Roll, Ready to roll): larger, with a die before its label. */
   big?: boolean;
+  /** Called with the button once it is built (e.g. to enable it later without a new prompt). */
+  ref?: (el: HTMLButtonElement) => void;
 }
 
 /** The die drawn on the big Roll button, in the button's dark text color. */
@@ -3739,6 +3741,7 @@ export class Hud {
           el.onblur = () => b.hover!(false);
         }
         if (b.main) this.mainButton = el;
+        b.ref?.(el as HTMLButtonElement);
         row.append(el);
       }
       // Coins and letters in place before the bar measures its new size: both change the text's

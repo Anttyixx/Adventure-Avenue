@@ -84,14 +84,9 @@ export class VentureView {
   }
 
   pick(): Promise<number> {
+    this.drawer = true;
     // A tab like every "tap something" bar: what it is in the tab, what to do in the bar.
-    void this.hud.prompt(
-      'Tap a tile to flip it.',
-      [],
-      this.G.players[this.pid].color,
-      'card',
-      'Venture card',
-    );
+    void this.hud.prompt('Pick a tile to flip.', [], this.G.players[this.pid].color, 'card', 'Venture card');
     this.grid.classList.add('picking');
     return new Promise((r) => (this.resolvePick = r));
   }
@@ -108,6 +103,12 @@ export class VentureView {
   }
   private shown: { panel: number; title: string; text: string } | null = null;
   private watching = false;
+  /** This device's player is the one drawing (they picked the tile here). */
+  private drawer = false;
+  /** The drawer's OK: shown (disabled) with the card from the start, so the bar changes once. */
+  private ok: HTMLButtonElement | null = null;
+  private okReady = false;
+  private okDone: Promise<undefined> | null = null;
 
   /**
    * Flip the panel and light up any bonus lines through it. The card then shows in the action
@@ -120,7 +121,27 @@ export class VentureView {
     // between. The player who drew it gets an OK button from `read` once any bonus line has played.
     this.shown = { panel, title, text };
     this.watching = true;
-    void this.hud.prompt(this.cardBody(panel, title, text), [], this.G.players[this.pid].color);
+    // The drawer's OK is there from the start, greyed out until `read`, so the bar takes its final
+    // size once instead of changing again when the button appears.
+    const color = this.G.players[this.pid].color;
+    if (this.drawer)
+      this.okDone = this.hud.prompt<undefined>(
+        this.cardBody(panel, title, text),
+        [
+          {
+            label: 'OK',
+            value: undefined,
+            main: true,
+            disabled: true,
+            ref: (el) => {
+              this.ok = el;
+              el.disabled = !this.okReady;
+            },
+          },
+        ],
+        color,
+      );
+    else void this.hud.prompt(this.cardBody(panel, title, text), [], color);
     const b = this.panels[panel];
     b.classList.add('flip');
     sound.play('flip');
@@ -196,6 +217,18 @@ export class VentureView {
     const s = this.shown;
     if (!s) return;
     this.watching = false;
+    // The OK is already in the bar: just turn it on.
+    if (this.okDone) {
+      this.okReady = true;
+      if (this.ok) this.ok.disabled = false;
+      const timer = window.setTimeout(() => this.hud.resolvePrompt(undefined), T.ventureResult);
+      try {
+        await this.okDone;
+      } finally {
+        clearTimeout(timer);
+      }
+      return;
+    }
     const done = this.hud.prompt(
       this.cardBody(s.panel, s.title, s.text),
       [{ label: 'OK', value: undefined, main: true }],

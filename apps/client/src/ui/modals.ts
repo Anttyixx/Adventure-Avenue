@@ -623,7 +623,7 @@ export function buildPrompt(
   // shows the hovered or picked building (what it does for rivals and for you), with Skip and
   // Build under it. The panel keeps its size, so the bar never resizes while choosing.
   const title = h('div', { class: 'bp-title' }, text);
-  const empty = 'Tap a building to see what it does.';
+  const empty = 'Pick a building to see what it does.';
   const det = h('div', { class: 'bp-det', role: 'status', 'aria-live': 'polite' });
   // The cost of the building picked sits under Build; before a pick it says to pick one, so the
   // button keeps its size.

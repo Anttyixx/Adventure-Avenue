@@ -232,7 +232,7 @@ export async function auctionOnBoard(ctx: PickCtx, p: Player): Promise<number | 
     const sq: Square | null = sel != null ? G.nodes[sel] : null;
     const body: string | HTMLElement = sq
       ? ask(`Auction your ${squareName(G, sq)}?`, ['Everyone can bid. The highest bid goes to you'])
-      : 'Tap one of your properties on the board.';
+      : 'Pick one of your properties on the board.';
     const buttons: PromptButton<number | null>[] = [];
     if (sq)
       buttons.push({ label: 'Auction it', sub: `Starts at ${fmt(sq.value)}`, value: BUY_PICKED, main: true });
@@ -264,7 +264,7 @@ export async function renovateOnBoard(
       ctx,
       plots.map((s) => s.id),
       p.color,
-      'Tap a building you want to renovate.',
+      'Pick a building you want to renovate.',
       [],
       { tab: 'Renovate a building', kind: 'property' },
     );
@@ -335,7 +335,7 @@ export async function debtOnBoard(
         p.color,
         ask(
           'Sell a property',
-          ['Tap one on the board. It sells for ', bold(`${K.debtSale * 100}%`), ' of its value'],
+          ['Pick one on the board. It sells for ', bold(`${K.debtSale * 100}%`), ' of its value'],
           owed(),
         ),
         [],
@@ -431,13 +431,13 @@ export async function cannonOnBoard(
     kind === 'swap'
       ? {
           tab: 'Swap!',
-          title: 'Tap the player you want to trade places with.',
+          title: 'Pick the player you want to trade places with.',
           which: 'Swap with which player?',
           go: 'Swap with',
         }
       : {
           tab: 'The cannon!',
-          title: 'Tap the player you want to fly to.',
+          title: 'Pick the player you want to fly to.',
           which: 'Fly to which player?',
           go: 'Fly to',
         };
@@ -789,7 +789,7 @@ export async function tradeOnBoard(
       }).el,
       suits,
       props: [...set].map((id) => tradeChip(G, id, () => toggle(id))),
-      empty: has ? `Tap ${who === p ? 'your' : `${who.name}'s`} shops on the board` : 'No properties',
+      empty: has ? `Pick ${who === p ? 'your' : `${who.name}'s`} shops on the board` : 'No properties',
       worth: sideWorth(G, set, cash),
     });
   };

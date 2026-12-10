@@ -176,7 +176,7 @@ export const K = {
     track: 15,
     sprint: [3, 5],
     grab: [1, 3],
-    grabCoins: 30,
+    grabCoins: 25,
     winner: 100,
   },
   wheel: { maxBet: 100, step: 10, spaces: 12 },

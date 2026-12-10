@@ -464,7 +464,7 @@ export class ArcadeStage {
     const answer = await this.bar<{ locked: boolean[]; collect: boolean }>(
       p.id,
       prize.amount ? `${prize.name} · ${fmt(prize.amount)}` : 'No set yet',
-      `${req.left} reroll${req.left === 1 ? '' : 's'} left. Tap the slots you want to keep, then reroll.`,
+      `${req.left} reroll${req.left === 1 ? '' : 's'} left. Pick the slots you want to keep, then reroll.`,
       // The main button last: Take (or Stop) first, then Reroll.
       [take, reroll],
     );
@@ -913,7 +913,7 @@ export class ArcadeStage {
     const answer = await this.bar<{ choice: number; stake: number }>(
       p.id,
       max > 0 ? `${p.name}: place a bet?` : `${p.name} has no cash to bet`,
-      max > 0 ? `Tap a color or a group on the board. Up to ${fmt(max)}.` : 'You can watch this spin.',
+      max > 0 ? `Pick a color or a group on the board. Up to ${fmt(max)}.` : 'You can watch this spin.',
       max > 0 ? [stepper, skip, go] : [skip],
     );
     this.zones.forEach((z) => {

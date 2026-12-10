@@ -42,7 +42,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       {
         tag: 'better',
         title: 'The main button is always on the right',
-        text: 'Every action bar now puts its options side by side with the gold button last, at the right end, so it is always in the same place (Roll included, now bigger with a die). Prices sit right on the buttons as a small line under the name, like “Buy” with “Price 391G” under it, and debt gives you two plain choices: sell property or sell stock. The gold button is bigger than the others, buying lists what rivals pay and what you keep, buying out (Hostile takeover too) uses a red button as a warning, and trade offers stack Accept over Decline. The build bar shows the buildings in a grid with the picked one’s details beside them, and the team dice tray fits on one row with its title in the tab. Renovating shows the price breakdown when you pick the new building, and the status line names what was built.',
+        text: 'Every action bar now puts its options side by side with the gold button last, at the right end, so it is always in the same place (Roll included, now bigger with a die). Prices sit right on the buttons as a small line under the name, like “Buy” with “Price 391G” under it, and debt gives you two plain choices: sell property or sell stock. The gold button is bigger than the others, buying lists what rivals pay and what you keep, buying out (Hostile takeover too) uses a red button as a warning, and trade offers stack Accept over Decline. The build bar shows the buildings in a grid with the picked one’s details beside them, and the team dice tray fits on one row with its title in the tab. Renovating shows the price breakdown when you pick the new building, and the status line names what was built. Prompts say “pick” instead of “tap”, the venture card’s bar changes only once, your flipped venture tiles pulse more clearly, and arcade games stay still while the bar changes.',
       },
       {
         tag: 'better',
@@ -58,7 +58,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     extras: [
       'Glossy status icons; the main button floats while it waits',
       'Headings for arcade, trades, investing and info pages sit in the tab',
-      'Your venture tiles glow in your color',
+      'Coin Derby: Grab now pays 25G',
       'Setup buttons fit the bar’s corners',
       'Cleaner player pages: effect tiles, Boon/Boom sparkles, nothing overlaps',
     ],

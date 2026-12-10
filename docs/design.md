@@ -568,7 +568,8 @@ hint)` in `ui/pick.ts`, `.q-hint`; bold parts with `bold()`, never HTML strings)
   when the line changes, and a trailing "..." becomes three bouncing dots (`statusText` in
   `hud.ts`).
 - **Do:** say what to do when the choice is on the board, in words about the choice ("Pick where to
-  stop.", "Pick a rival's shop to buy out."), not "Tap a glowing square".
+  stop.", "Pick a rival's shop to buy out."), not "Tap a glowing square". Prompts say "pick", never
+  "tap" ("Pick a tile to flip.", "Pick a building you want to renovate.").
 - **Don't:** put forms, lists or scrolling areas here (→ side panel / pop-up).
 - **Picker variant** (`.bp`, building on a vacant plot / renovating, `buildPrompt` in
   `ui/modals.ts`): when the choice is one of several pictured things and each needs explaining,
@@ -1777,7 +1778,7 @@ leave the camera to themselves.
 
 ### Arcade games (board + action bar)
 
-Available venture panels scale up on hover only while picking, with a 10px glow in the choosing player’s color as a blur around it (14px) and fading in from its inner edge (12px inset blur, no solid ring) (`--pc` on `.vgrid`, taken from `VentureView`’s player rather than the local viewer). Flipped panels keep their owner color and do not get the hover glow; the board player's own (and a teammate's) flipped panels get `.mine`: they gently grow to 1.05x and back with a faint blurred `--pc` glow (4-7px, 30-40%) and a faint white inner blur (no solid ring) (`vb-mine`, 2.4s; a bonus line's gold `.in-line` glow takes over; still with reduced motion). UI Lab: Venture grid (play); choose a target player to preview their color.
+Available venture panels scale up on hover only while picking, with a 10px glow in the choosing player’s color as a blur around it (14px) and fading in from its inner edge (12px inset blur, no solid ring) (`--pc` on `.vgrid`, taken from `VentureView`’s player rather than the local viewer). Flipped panels keep their owner color and do not get the hover glow; the board player's own (and a teammate's) flipped panels get `.mine`: they pulse so they stand out: grow to 1.1x and back, brightening 15%, with a white 2px inner ring (55% to full white), a white inner blur and a blurred `--pc` glow (6px at 55% to 14px at 90%) (`vb-mine`, 1.8s; a bonus line's gold `.in-line` glow takes over; reduced motion: still, with the white ring and a 10px glow). The player who drew the card gets the card in the action bar with a greyed-out OK from the moment the tile flips (`PromptButton.ref`), turned on in place by `read`, so the bar changes size once. UI Lab: Venture grid (play); choose a target player to preview their color.
 
 The venture board's layer keeps `--venture-ask` free at the bottom: `max(116px, --ask-free)`
 (94px on screens 500px tall or less), the room the action bar takes once it shows the card
@@ -1785,7 +1786,9 @@ drawn, so the board never jumps or shrinks as the bar grows (the arcade layer do
 
 Arcade games follow the venture board: a glass board centered on the screen
 (`.arcade-layer > .arcade-stage`, kept clear of the toolbar, the action bar and, on phones, the
-player cards) and the action bar for words and buttons. Never a pop-up.
+player cards) and the action bar for words and buttons. Never a pop-up. The room kept for the bar
+is at least its tallest arcade prompt (156px), so the board stays still as the bar changes between
+steps.
 
 - **Board head:** the game name in Lilita gold, a muted one-line subtitle ("Leg 1 of 3", "Everyone
   may bet"), and for party games a row of portraits: gold ring + bob = still choosing, green tick

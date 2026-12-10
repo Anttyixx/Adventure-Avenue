@@ -5575,32 +5575,39 @@ input[type='range'] {
   opacity: 1;
   box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35);
 }
-/* The board owner's already flipped tiles gently grow and shrink with a faint glow in their color (a bonus line's gold
-   glow takes over while it plays; a tile just flipped flips first). */
+/* The board owner's already flipped tiles pulse so they stand out: they grow 10% and back, with a
+   white ring and a glow in their color that brightens at the peak (a bonus line's gold glow takes
+   over while it plays; a tile just flipped flips first). */
 .vgrid .panel.flipped.mine:not(.in-line) {
   position: relative;
   z-index: 1;
   box-shadow:
-    inset 0 0 6px rgba(255, 255, 255, 0.2),
-    0 0 4px color-mix(in srgb, var(--pc) 30%, transparent);
-  animation: vb-mine 2.4s ease-in-out infinite alternate;
+    inset 0 0 0 2px rgba(255, 255, 255, 0.55),
+    inset 0 0 6px rgba(255, 255, 255, 0.25),
+    0 0 6px color-mix(in srgb, var(--pc) 55%, transparent);
+  animation: vb-mine 1.8s ease-in-out infinite alternate;
 }
 .vgrid .panel.flipped.mine.flip:not(.in-line) {
   animation:
     flip 0.4s ease-out,
-    vb-mine 2.4s ease-in-out 0.4s infinite alternate;
+    vb-mine 1.8s ease-in-out 0.4s infinite alternate;
 }
 @keyframes vb-mine {
   to {
-    transform: scale(1.05);
+    transform: scale(1.1);
+    filter: brightness(1.15);
     box-shadow:
-      inset 0 0 9px rgba(255, 255, 255, 0.32),
-      0 0 7px color-mix(in srgb, var(--pc) 40%, transparent);
+      inset 0 0 0 2px #fff,
+      inset 0 0 10px rgba(255, 255, 255, 0.45),
+      0 0 14px color-mix(in srgb, var(--pc) 90%, transparent);
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .vgrid .panel.flipped.mine:not(.in-line) {
     animation: none;
+    box-shadow:
+      inset 0 0 0 2px #fff,
+      0 0 10px color-mix(in srgb, var(--pc) 80%, transparent);
   }
 }
 .panel.flip {
@@ -13973,8 +13980,10 @@ div.sl-inline label {
   display: grid;
   place-items: center;
   box-sizing: border-box;
-  /* Clear of the toolbar and of the action bar, however tall the bar is right now. */
-  padding: calc(var(--top-free, 50px) + 4px) 12px max(124px, calc(var(--ask-free, 0px) + 8px));
+  /* Clear of the toolbar and of the action bar. The room kept for the bar is what its tallest
+     arcade prompt needs (156px: a question with a two-line gold button and its tab), so the game
+     stays still as the bar grows and shrinks between steps (it only moves for a taller bar). */
+  padding: calc(var(--top-free, 50px) + 4px) 12px max(156px, calc(var(--ask-free, 0px) + 8px));
   pointer-events: none;
 }
 .arcade-stage {
@@ -14866,7 +14875,7 @@ div.sl-inline label {
 @media (max-height: 500px), (max-width: 760px) {
   .hud > .arcade-layer {
     padding: calc(var(--top-free, 40px) + 2px) calc(var(--free-right, 0px) + 6px)
-      max(96px, calc(var(--ask-free, 0px) + 6px)) 8px;
+      max(156px, calc(var(--ask-free, 0px) + 6px)) 8px;
   }
   .arcade-stage {
     gap: 6px;

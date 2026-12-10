@@ -65,11 +65,11 @@ describe('all-player arcade games', () => {
     expect(asked.map((r) => r.pid)).toEqual([0, 1, 2, 0, 1, 2, 0, 1, 2]);
     const rounds = events.filter((e) => e.type === 'arcadeRound');
     expect(rounds).toHaveLength(3);
-    expect(rounds[2].rows.every((r) => r.amount! >= 90)).toBe(true);
+    expect(rounds[2].rows.every((r) => r.amount! >= K.derby.grabCoins * K.derby.legs)).toBe(true);
     expect(G.players[3].cash).toBe(cash[3]);
     for (const row of rounds[2].rows) expect(G.players[row.pid].cash - cash[row.pid]).toBe(row.amount);
   });
-  it('moves derby racers whole spaces: sprint 3-5, grab coins 1-3 (+30G), never past the finish', async () => {
+  it('moves derby racers whole spaces: sprint 3-5, grab coins 1-3 (+25G), never past the finish', async () => {
     const { G, game, events } = makeGame('standard', (r) =>
       r.kind === 'arcadeChoice' ? { choice: r.pid % 2 } : undefined,
     );

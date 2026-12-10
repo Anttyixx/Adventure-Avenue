@@ -191,7 +191,7 @@ function spaces(g: Game, range: readonly number[]) {
 
 /**
  * Coin Derby: everyone races down a track. Each leg, every racer secretly chooses to Sprint
- * (move 3-5 spaces) or Grab coins (move 1-3 spaces, +30G). After the last leg the furthest racer
+ * (move 3-5 spaces) or Grab coins (move 1-3 spaces, +25G). After the last leg the furthest racer
  * (ties too) wins a bonus; everyone keeps the coins they grabbed.
  */
 export async function coinDerby(g: Game, lander: Player) {
