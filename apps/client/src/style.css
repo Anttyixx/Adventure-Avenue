@@ -5539,14 +5539,14 @@ input[type='range'] {
   opacity: 1;
   box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35);
 }
-/* The board owner's already flipped tiles breathe a soft glow in their color (a bonus line's gold
+/* The board owner's already flipped tiles gently grow and shrink with a faint glow in their color (a bonus line's gold
    glow takes over while it plays; a tile just flipped flips first). */
 .vgrid .panel.flipped.mine:not(.in-line) {
   position: relative;
   z-index: 1;
   box-shadow:
-    inset 0 0 6px rgba(255, 255, 255, 0.25),
-    0 0 6px color-mix(in srgb, var(--pc) 55%, transparent);
+    inset 0 0 6px rgba(255, 255, 255, 0.2),
+    0 0 4px color-mix(in srgb, var(--pc) 30%, transparent);
   animation: vb-mine 2.4s ease-in-out infinite alternate;
 }
 .vgrid .panel.flipped.mine.flip:not(.in-line) {
@@ -5556,9 +5556,10 @@ input[type='range'] {
 }
 @keyframes vb-mine {
   to {
+    transform: scale(1.05);
     box-shadow:
-      inset 0 0 10px rgba(255, 255, 255, 0.4),
-      0 0 14px color-mix(in srgb, var(--pc) 75%, transparent);
+      inset 0 0 9px rgba(255, 255, 255, 0.32),
+      0 0 7px color-mix(in srgb, var(--pc) 40%, transparent);
   }
 }
 @media (prefers-reduced-motion: reduce) {

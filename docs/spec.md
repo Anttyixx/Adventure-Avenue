@@ -803,7 +803,7 @@ height between the toolbar and the action bar. The room kept for the action bar 
 once it grows to show the card drawn (at least 116px, 94px on short screens), so the board is
 placed and sized for that from the start and does not move or shrink when the card appears. It does not
 dim the background or block interaction with the action bar. As the tile flips, the action bar
-shows the card's title and description, for everyone, with nothing else shown in between. Pointing at a face-down tile lifts it with a glow in the player's color around it and along its inner edge, and the player's own flipped tiles (a teammate's too) breathe a soft glow in their color so they can spot them at a glance. The picked tile flips with a card-flip sound. If it makes a
+shows the card's title and description, for everyone, with nothing else shown in between. Pointing at a face-down tile lifts it with a glow in the player's color around it and along its inner edge, and the player's own flipped tiles (a teammate's too) gently grow and shrink with a faint glow in their color so they can spot them at a glance. The picked tile flips with a card-flip sound. If it makes a
 bonus line, the line's tiles flip over again one after another, starting next to the picked tile
 and spreading along the line, each with the flip sound; then a gold "Line of 5! +50G" burst rises
 from the picked tile with a jingle (a full row of 8 says "Full row!" with a bigger fanfare). There
