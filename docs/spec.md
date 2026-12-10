@@ -1808,9 +1808,12 @@ chip lifts up out of the bar (rising a little past its spot, then settling), gro
 tab on the bar's top-left corner holding the icon and the question ("Rosa, it's your turn.",
 "Buy this Bay Market shop?"); the facts and buttons stay in the bar, side by side, and the bar is
 at least as wide as the tab. When the question is answered the tab shrinks back into the status
-line along the same path as the bar's resize. A question with nothing else in the bar (such as
-"Tap a glowing square to move there") stays in the bar, and the tab shows only the icon; a
-question too long for the tab does the same. The main button floats gently up and down while it
+line along the same path as the bar's resize. The tab always holds the question's heading
+(the building picker's question, "Buy stock" or "Gift shares" over the stock bars, "Trade" while
+watching a trade); a long one wraps onto a second line. When one question replaces another, the
+tab glides to its new size. A line with no options at all (such as "Tap a glowing square to move
+there") is not a question: it reads like the status line, with the chip as a round icon at its
+start. The main button floats gently up and down while it
 waits. When the bar's content changes, the old words lift away letter by letter and the
 new ones bounce in like a little wave, once the bar has made room for them. Questions stay short ("Buy this Bay
 Market shop?", "Buy out Milo's Bay Market shop at 5x?") and the numbers that go with them (price,

@@ -19,7 +19,8 @@ const UP_MS = 560;
 const DOWN_MS = 520;
 /** How far the chip rises past the tab's spot on its way up, before settling. */
 const LIFT = 8;
-/** The tab's height, and how much of it the bar's top edge overlaps. */
+/** The tab's height (one line; a long question wraps onto two), and how much of it the bar's top
+ * edge overlaps. */
 const TAB_H = 34;
 const TAB_OVERLAP = 6;
 
@@ -27,8 +28,9 @@ export class StatusChip {
   el = h('div', { class: 'ab-chip', 'aria-hidden': 'true' });
   private mode: 'status' | 'ask' = 'status';
   private kind: IconKind = 'wait';
-  /** The tab's width for the current question (measured once per question). */
+  /** The tab's size for the current question (measured once per question). */
   private tabW = 0;
+  private tabH = TAB_H;
   /** Where the chip is drawn now, relative to the HUD. */
   private at: Rect | null = null;
   private anim: { from: Rect; t0: number; up: boolean } | null = null;
@@ -55,6 +57,11 @@ export class StatusChip {
     return this.mode === 'ask' && this.bar.classList.contains('show');
   }
 
+  /** How far the tab reaches above the bar while it is up (0 otherwise). */
+  get headroom() {
+    return this.raised ? this.tabH - TAB_OVERLAP : 0;
+  }
+
   /** The bar's size at the end of its current resize (set by `Hud.morphAsk`). */
   private end: { w: number; h: number } | null = null;
 
@@ -64,7 +71,7 @@ export class StatusChip {
     this.kick();
   }
 
-  /** The tab's width for the current question. */
+  /** The tab's width for the current question (the bar is never narrower). */
   get tabWidth() {
     return this.tabW;
   }
@@ -73,34 +80,27 @@ export class StatusChip {
   status(kind: IconKind | undefined, color: string | null) {
     const down = this.mode === 'ask';
     this.mode = 'status';
-    this.el.classList.remove('ask');
+    this.el.classList.remove('ask', 'wrap');
     this.paint(kind ?? this.kind, null, color);
     if (down) this.move(false);
     this.kick();
   }
 
   /**
-   * A question: the chip becomes the tab, with the icon and `title` (when given and short enough
-   * to fit; otherwise just the icon). Returns whether the title went in the tab, so the caller
-   * can leave it out of the bar.
+   * A question: the chip becomes the tab, with the icon and `title` (the question's heading; a
+   * long one wraps onto a second line). From the status line it lifts up; from another question
+   * it glides to its new size.
    */
-  ask(kind: IconKind | undefined, title: string | null, color: string | null): boolean {
+  ask(kind: IconKind | undefined, title: string | null, color: string | null) {
     const up = this.mode === 'status';
+    const before = `${this.kind}|${this.el.querySelector('.abc-text')?.textContent ?? ''}`;
     this.mode = 'ask';
     this.el.classList.add('ask');
-    // Measure the tab with the title; too wide, and the title stays in the bar instead.
     this.paint(kind ?? this.kind, title, color);
-    this.tabW = this.natural();
-    const max = Math.min(360, (document.documentElement.clientWidth || window.innerWidth) * 0.45);
-    let moved = !!title;
-    if (title && this.tabW > max) {
-      moved = false;
-      this.paint(this.kind, null, color);
-      this.tabW = this.natural();
-    }
+    this.measure();
     if (up) this.move(true);
+    else if (before !== `${this.kind}|${title ?? ''}`) this.move(false);
     this.kick();
-    return moved;
   }
 
   /** Follow the bar for a while (it is resizing, sliding or changing layout). */
@@ -158,14 +158,26 @@ export class StatusChip {
       );
   }
 
-  /** The chip's natural width with its current content (for the tab). */
-  private natural() {
+  /**
+   * The tab's size with its current content: one line when it fits (at most min(460px, 60% of
+   * the window) wide), otherwise that width with the question wrapped.
+   */
+  private measure() {
     const s = this.el.style;
-    const keep = s.width;
+    const keep = { width: s.width, height: s.height };
+    const max = Math.min(460, (document.documentElement.clientWidth || window.innerWidth) * 0.6);
+    this.el.classList.remove('wrap');
+    s.height = 'auto';
     s.width = 'max-content';
-    const w = this.el.offsetWidth;
-    s.width = keep;
-    return Math.ceil(w);
+    let w = this.el.offsetWidth;
+    if (w > max) {
+      this.el.classList.add('wrap');
+      s.width = `${max}px`;
+      w = max;
+    }
+    this.tabW = Math.ceil(w);
+    this.tabH = Math.max(TAB_H, Math.ceil(this.el.offsetHeight));
+    Object.assign(s, keep);
   }
 
   /** Start a move from wherever the chip is drawn now. */
@@ -196,9 +208,9 @@ export class StatusChip {
       const phone = width < 560;
       return {
         l: left - base.left + (phone ? 16 : 22),
-        t: top - base.top - (TAB_H - TAB_OVERLAP),
+        t: top - base.top - (this.tabH - TAB_OVERLAP),
         w: this.tabW,
-        h: TAB_H,
+        h: this.tabH,
       };
     }
     // The status line keeps an empty slot where its icon goes: sit on it (it is laid out at its

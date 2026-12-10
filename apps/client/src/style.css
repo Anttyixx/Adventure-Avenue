@@ -8523,6 +8523,17 @@ input[type='range'] {
 .ab-chip .abc-text {
   flex: none;
 }
+/* A long question wraps onto a second line inside the tab. */
+.ab-chip.wrap {
+  padding-top: 6px;
+  padding-bottom: 6px;
+  white-space: normal;
+}
+.ab-chip.wrap .abc-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  line-height: 1.12;
+}
 /* Each kind of action's icon moves in its own small way while it shows. */
 .ab-chip .abc-ico.k-move > * {
   animation: abc-walk 0.9s ease-in-out infinite;
@@ -8767,6 +8778,18 @@ input[type='range'] {
 }
 .prompt-center .btn.ghost {
   border-radius: 12px;
+}
+/* A line to read with no options: the status chip sits on a slot at its start, as on the status
+   line. */
+.prompt-center .prompt-text.with-slot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.prompt-center .prompt-text.with-slot > .ab-slot {
+  flex: none;
+  width: 30px;
+  height: 30px;
 }
 /* The question is in the status chip's tab: the options sit side by side in the middle of the bar. */
 .prompt-center.tab-only .btn-row {
@@ -16361,7 +16384,8 @@ button.char-btn:hover img {
   min-height: 0;
 }
 .hud:has(> .stock-layer.fill:not([hidden])) > .toolbar,
-.hud:has(> .stock-layer.fill:not([hidden])) > .prompt-center {
+.hud:has(> .stock-layer.fill:not([hidden])) > .prompt-center,
+.hud:has(> .stock-layer.fill:not([hidden])) > .ab-chip {
   z-index: 5;
 }
 /* Upright screens (tablets, narrow windows): the map, the shop list and the district table
@@ -16530,7 +16554,12 @@ button.char-btn:hover img {
 .hud.ab-over > .info-layer,
 .hud.ab-over > .toolbar,
 .hud:has(> .over-cards:not([hidden])) > .toolbar,
-.hud:has(> .over-cards:not([hidden])) > .prompt-center {
+.hud:has(> .over-cards:not([hidden])) > .prompt-center,
+.hud:has(> .over-cards:not([hidden])) > .ab-chip {
+  z-index: 6;
+}
+/* The status chip's tab stays sharp with the bar, just above it. */
+.hud.ab-over > .ab-chip {
   z-index: 6;
 }
 /* Board collection (collection.ts): the title scene with the setup screen's top bar (Back, the

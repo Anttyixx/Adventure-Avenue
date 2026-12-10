@@ -11,6 +11,16 @@
  * Entries more than `LAB_RECENT_WINDOW` commits old are ignored, so they can be trimmed freely.
  */
 export const LAB_RECENT: { at: number; labels: string[] }[] = [
+  {
+    at: 247,
+    labels: [
+      'Action bar resize test',
+      'Pick any square',
+      'Build',
+      'Gift shares (venture card)',
+      'Turn prompt',
+    ],
+  },
   { at: 246, labels: ['Status icon: wait'] },
   { at: 245, labels: ['Status icon: wait'] },
   {

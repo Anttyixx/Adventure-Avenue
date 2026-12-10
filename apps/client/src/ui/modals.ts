@@ -333,7 +333,13 @@ export async function stockModal(
   pop.fit();
   draw();
   try {
-    return await hud.prompt<{ d: number; n: number } | null>(bar, [], p.color);
+    return await hud.prompt<{ d: number; n: number } | null>(
+      bar,
+      [],
+      p.color,
+      'stock',
+      mode === 'buy' ? 'Buy stock' : 'Sell stock',
+    );
   } finally {
     pop.close();
   }
@@ -461,7 +467,13 @@ export async function districtStockModal(
   pop.fit();
   draw();
   try {
-    return await hud.prompt<number>(bar, [], p.color);
+    return await hud.prompt<number>(
+      bar,
+      [],
+      p.color,
+      'stock',
+      purpose === 'free20' ? 'Gift shares' : purpose === 'up20' ? 'Bull market' : 'Bear market',
+    );
   } finally {
     pop.close();
   }
@@ -687,6 +699,7 @@ export function buildPrompt(
     ),
     [],
     p.color,
+    'property',
   );
 }
 

@@ -42,7 +42,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       {
         tag: 'new',
         title: 'Status chip',
-        text: 'The status line starts with a round chip in the player’s color showing what’s happening. When you have a choice to make, the chip pops up into a tab above the bar that holds the question, and drops back in when you answer.',
+        text: 'The status line starts with a round chip in the player’s color showing what’s happening. When you have a choice to make, the chip pops up into a tab above the bar that holds the question, glides smoothly from one question to the next, and drops back in when you answer.',
       },
     ],
     extras: ['New glossy icons in the status chip', 'The main button floats gently while it waits'],

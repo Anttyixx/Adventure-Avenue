@@ -493,10 +493,17 @@ Each element: **purpose**, **placement**, **anatomy**, **spec**, **behavior**, t
   (`hud.prompt(..., kind)`) it becomes a 34px tab on the bar's top-left corner (22px in, 16px on
   narrow bars, overlapping the border 6px, corners 14 14 14 4) holding the icon and the question
   in white Lilita 17px: up over 560ms (ease-out with an 8px lift past its spot), down over 520ms
-  (ease-out, tracking the bar's live size so it never drifts). The question moves into the tab
-  only when the bar keeps buttons or facts and it fits (max min(360px, 45vw)); then the bar gets
-  `.tab-only` (buttons side by side, centered) and a min-width of the tab + 40px. Otherwise the
-  tab shows the icon only. `updateInsets` adds 30px of headroom for the tab. Reduced motion: no
+  (ease-out, tracking the bar's live size so it never drifts). The tab always holds the question's
+  heading: a plain line with options, a `question()`'s `.rich-title` or the building picker's
+  `.bp-title` (moved out of the bar), or `prompt`'s `tab` argument for bars with no heading of
+  their own (the stock bars, the trade watch bar). One line up to min(460px, 60vw), then it wraps
+  (`.wrap`, two lines, taller tab). A question replacing another glides (520ms ease-out) to the
+  new size. When the heading leaves the bar empty, the bar gets `.tab-only` (buttons side by side,
+  centered); the bar's min-width is the tab + 40px, cleared during the resize (`minWidth: 0` in
+  the morph's keyframes) so it never snaps wider. A plain line with no options is status-like:
+  `.prompt-text.with-slot` puts an `.ab-slot` at its start and the chip stays round there. While a
+  pop-up blurs the screen the chip takes the bar's z-index, so it stays sharp with it.
+  `updateInsets` adds the tab's headroom (`StatusChip.headroom`). Reduced motion: no
   icon loops or pops.
 - **Spec:** one container for both modes. Glass with a soft top light (a navy gradient and a 1px
   inner highlight); corners always 26px; it grows to fit its content (no fixed height): the

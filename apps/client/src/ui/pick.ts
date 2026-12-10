@@ -793,7 +793,7 @@ export function watchTradeOnBoard(ctx: PickCtx, o: TradeOffer): () => void {
     fit: false,
   });
   let open = true;
-  void hud.prompt(body, [], b.color);
+  void hud.prompt(body, [], b.color, 'money', team ? 'Team trade' : 'Trade');
   return () => {
     if (!open) return;
     open = false;

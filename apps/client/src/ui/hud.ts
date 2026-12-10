@@ -964,7 +964,7 @@ export class Hud {
     // Where the action bar sits once shown (layout box, so the slide animation does not count).
     const a = this.ask;
     // While asking, the status chip is a tab standing on the bar's top edge: count it too.
-    const tab = this.chip?.raised ? 30 : 0;
+    const tab = this.chip ? this.chip.headroom : 0;
     const ask = a.classList.contains('show')
       ? { top: a.offsetTop - tab, height: a.offsetHeight + tab }
       : null;
@@ -2375,8 +2375,9 @@ export class Hud {
     a.classList.add('morphing');
     const anim = a.animate(
       [
-        { width: `${from.w}px`, height: `${from.h}px`, minHeight: '0px' },
-        { width: `${to.w}px`, height: `${to.h}px`, minHeight: '0px' },
+        // No minimum while resizing (the tab's min-width would snap the bar wider at once).
+        { width: `${from.w}px`, height: `${from.h}px`, minHeight: '0px', minWidth: '0px' },
+        { width: `${to.w}px`, height: `${to.h}px`, minHeight: '0px', minWidth: '0px' },
       ],
       { duration: ASK_MORPH_MS, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
     );
@@ -3680,11 +3681,19 @@ export class Hud {
    * taller when the content needs it. `text` may be rich content (a title and a strip of facts).
    */
   /**
-   * Ask the current player to choose: the question goes in the status chip's tab when it is short
-   * (a plain line, or a `question()`'s title; `kind` picks the tab's icon, else it keeps the last
-   * one), with the options (and any facts) in the bar.
+   * Ask the current player to choose. The question's heading goes in the status chip's tab (a
+   * plain line, a `question()`'s or the building picker's title, or `tab` for bars that have no
+   * heading of their own); the options and anything else stay in the bar. A plain line with no
+   * options (an instruction such as "Tap a glowing square") reads like the status line instead:
+   * the chip stays a round icon at its start. `kind` picks the icon, else it keeps the last one.
    */
-  prompt<T>(text: string | Node, buttons: PromptButton<T>[], color?: number, kind?: IconKind): Promise<T> {
+  prompt<T>(
+    text: string | Node,
+    buttons: PromptButton<T>[],
+    color?: number,
+    kind?: IconKind,
+    tab?: string,
+  ): Promise<T> {
     this.cancelPrompt();
     this.messages.decision();
     // The bar morphs from whatever it showed (the status line or other options) to these.
@@ -3702,17 +3711,35 @@ export class Hud {
     this.ask.style.removeProperty('--pc');
     this.ask.style.removeProperty('min-width');
     if (color != null) this.ask.style.setProperty('--pc', PLAYER_COLORS[color]);
-    // The question's title rides in the chip's tab when it fits; the rest stays in the bar.
-    const titleEl =
-      typeof text !== 'string' && text instanceof Element ? text.querySelector(':scope > .rich-title') : null;
-    // Only when the bar keeps something of its own (options, or the question's facts): a lone
-    // instruction ("Tap a glowing square...") stays in the bar, never leaving it empty.
-    const keepsSome = buttons.length > 0 || (!!titleEl && titleEl.parentElement!.childElementCount > 1);
-    const title = !keepsSome ? null : typeof text === 'string' ? text : titleEl?.textContent?.trim() || null;
-    const inTab = this.chip.ask(kind, title, color != null ? PLAYER_COLORS[color] : this.turnColor());
-    if (inTab) titleEl?.remove();
+    const chipColor = color != null ? PLAYER_COLORS[color] : this.turnColor();
     const head = h('div', { class: 'prompt-text' });
-    if (!(inTab && typeof text === 'string')) head.append(text);
+    const titleEl =
+      typeof text !== 'string' && text instanceof Element
+        ? text.querySelector('.rich-title, .bp-title')
+        : null;
+    // Whether the heading leaves anything else in the bar (options, facts, cards...).
+    const rest = buttons.length > 0 || (!!titleEl && titleEl.parentElement!.childElementCount > 1);
+    let inTab = false;
+    if (tab != null) {
+      inTab = true;
+      this.chip.ask(kind, tab, chipColor);
+      head.append(text);
+    } else if (rest && (typeof text === 'string' || titleEl)) {
+      inTab = true;
+      this.chip.ask(kind, typeof text === 'string' ? text : titleEl!.textContent!.trim(), chipColor);
+      titleEl?.remove();
+      if (typeof text !== 'string') head.append(text);
+    } else if (typeof text === 'string' || titleEl) {
+      // Only a line to read: the chip stays a round icon on the line's own slot.
+      this.chip.status(kind, chipColor);
+      head.classList.add('with-slot');
+      head.append(h('span', { class: 'ab-slot' }), typeof text === 'string' ? h('span', null, text) : text);
+    } else {
+      // A custom bar without a heading: the tab shows just the icon.
+      inTab = true;
+      this.chip.ask(kind, null, chipColor);
+      head.append(text);
+    }
     if (typeof text !== 'string') head.classList.add('rich');
     const row = h('div', { class: 'btn-row' });
     if (head.childNodes.length) this.ask.append(head);
