@@ -18,17 +18,18 @@ import {
   type DebtAsset,
   type GameState,
   type Player,
+  type Square,
   type TradeOffer,
 } from '@aa/engine';
 import type { BoardView } from '../board';
 import { shortName, squareName } from '../names';
 import { clear, fmt, h } from './dom';
+import type { IconKind } from './log';
 import type { Hud, PromptButton } from './hud';
 import { suitIconURL, wildIconURL } from '../icons';
 import { SHOP_TIERS, STAR3_TIERS, propertyIconURL, tierFor } from '../art';
 import { portraitURL } from '../sprites';
 import { stepper } from './stepper';
-import { boardPopup } from './minimap';
 import { buildPrompt, stockModal } from './modals';
 
 export interface PickCtx {
@@ -44,7 +45,14 @@ export async function pickOnBoard<T = never>(
   color: number,
   text: string | Node,
   extra: PromptButton<number | T | null>[] = [],
-  opts: { labels?: Map<number, string>; cancel?: string; pins?: boolean } = {},
+  opts: {
+    labels?: Map<number, string>;
+    cancel?: string;
+    pins?: boolean;
+    /** The tab's heading (then `text` goes in the bar), and the tab's icon. */
+    tab?: string;
+    kind?: IconKind;
+  } = {},
 ): Promise<number | T | null> {
   board.setChoices(ids, PLAYER_COLORS[color], (id) => hud.resolvePrompt(id), undefined, {
     labels: opts.labels,
@@ -52,7 +60,7 @@ export async function pickOnBoard<T = never>(
   });
   const buttons: PromptButton<number | T | null>[] = [...extra];
   if (opts.cancel !== '') buttons.push({ label: opts.cancel ?? 'Cancel', value: null, secondary: true });
-  const v = await hud.prompt<number | T | null>(text, buttons, color);
+  const v = await hud.prompt<number | T | null>(text, buttons, color, opts.kind, opts.tab);
   board.clearChoices();
   return v;
 }
@@ -154,57 +162,50 @@ export function feeIfOwned(G: GameState, sqId: number, pid: number, lv?: number)
 
 // ------------------------------------------------------------ auction, renovate, debt
 
-export function auctionOnBoard(ctx: PickCtx, p: Player): Promise<number | null> {
-  const { G, hud } = ctx;
+/**
+ * Auctioning one of your properties: tap one of them on the board (each labeled with its value),
+ * then Auction it in the action bar. Tapping another switches to it. Resolves with the property,
+ * or null for Cancel.
+ */
+export async function auctionOnBoard(ctx: PickCtx, p: Player): Promise<number | null> {
+  const { G, hud, board } = ctx;
   const mine = ownedSquares(G, p.id).filter(isProperty);
-  const color = PLAYER_COLORS[p.color];
-  let picked = -1;
-  const side = h('div', { class: 'rich-body bp-auction' });
-  return new Promise((resolve) => {
-    const done = (v: number | null) => {
-      pop.close();
-      resolve(v);
-    };
-    const draw = () => {
-      clear(side);
-      const sq = picked >= 0 ? G.nodes[picked] : null;
-      side.append(
-        sq
-          ? h(
-              'div',
-              null,
-              h('div', { class: 'rich-title' }, `Auction your ${squareName(G, sq)}?`),
-              factTable([
-                ['Value', fmt(sq.value)],
-                ['Opening bid', fmt(sq.value)],
-                ['Winning bid goes to', 'You'],
-              ]),
-            )
-          : h(
-              'div',
-              null,
-              h('div', { class: 'rich-title' }, 'Pick a property to auction'),
-              h('p', { class: 'hint' }, 'Tap one of your properties on the board.'),
-            ),
-        h(
-          'div',
-          { class: 'btn-row' },
-          h('button', { class: 'btn main', disabled: !sq, onclick: () => done(picked) }, 'Auction it'),
-          h('button', { class: 'btn ghost', onclick: () => done(null) }, 'Cancel'),
-        ),
-      );
-      pop.mini.draw();
-    };
-    const pop = boardPopup(hud.modalLayer, G, 'Auction', side, {
-      candidates: mine.map((s) => s.id),
-      onPick: (id) => {
-        picked = picked === id ? -1 : id;
-        draw();
-      },
-      marks: () => new Map(picked >= 0 ? [[picked, { text: 'Sell', color }]] : []),
-    });
-    draw();
-  });
+  const labels = new Map(mine.map((s) => [s.id, fmt(s.value)]));
+  board.setChoices(
+    mine.map((s) => s.id),
+    PLAYER_COLORS[p.color],
+    (id) => hud.resolvePrompt(id),
+    undefined,
+    { labels },
+  );
+  let sel: number | null = null;
+  for (;;) {
+    board.highlight = sel == null ? [] : [sel];
+    const sq: Square | null = sel != null ? G.nodes[sel] : null;
+    const body: string | HTMLElement = sq
+      ? question(`Auction your ${squareName(G, sq)}?`, [
+          ['Value', fmt(sq.value)],
+          ['Opening bid', fmt(sq.value)],
+          ['Winning bid goes to', 'You'],
+        ])
+      : 'Tap one of your properties on the board.';
+    const buttons: PromptButton<number | null>[] = [];
+    if (sq) buttons.push({ label: 'Auction it', value: BUY_PICKED, main: true });
+    buttons.push({ label: 'Cancel', value: null, secondary: true });
+    const v: number | null = await hud.prompt<number | null>(
+      body,
+      buttons,
+      p.color,
+      'money',
+      sq ? undefined : 'Pick a property to auction',
+    );
+    if (v === BUY_PICKED || v == null) {
+      board.highlight = [];
+      board.clearChoices();
+      return v == null ? null : sel;
+    }
+    sel = v;
+  }
 }
 
 export async function renovateOnBoard(
@@ -218,7 +219,9 @@ export async function renovateOnBoard(
       ctx,
       plots.map((s) => s.id),
       p.color,
-      `Renovate: tap one of your buildings to swap it for another (its cost + ${fmt(K.renovate)}).`,
+      `Tap one of your buildings. Swapping it costs the new building's price + ${fmt(K.renovate)}.`,
+      [],
+      { tab: 'Select a building to renovate', kind: 'property' },
     );
     if (id == null) return null;
     const sq = G.nodes[id as number];
@@ -576,8 +579,9 @@ function swapMark(): HTMLElement {
 }
 
 /** The trade bar's right end: a section heading over the buttons. */
-function tradeEnd(title: string, btns: HTMLElement): HTMLElement {
-  return h('div', { class: 'tx-end' }, h('span', { class: 'tx-title' }, title), btns);
+/** The trade bar's buttons (its title is in the tab above the bar). */
+function tradeEnd(btns: HTMLElement): HTMLElement {
+  return h('div', { class: 'tx-end' }, btns);
 }
 
 /**
@@ -735,7 +739,6 @@ export async function tradeOnBoard(
         ),
       ),
       tradeEnd(
-        fixed ? 'Counter-offer' : mates ? 'Team trade' : 'Trade',
         h(
           'div',
           { class: 'tb-btns' },
@@ -762,7 +765,13 @@ export async function tradeOnBoard(
   board.overviewHold = true;
   lightBoard();
   draw();
-  const offer = await hud.prompt<TradeOffer | null>(body, [], p.color);
+  const offer = await hud.prompt<TradeOffer | null>(
+    body,
+    [],
+    p.color,
+    'money',
+    fixed ? `Counter-offer to ${q.name}` : `${mates ? 'Team trade' : 'Trade'} with ${q.name}`,
+  );
   board.clearChoices();
   board.overviewHold = false;
   return offer;
@@ -788,7 +797,7 @@ export function watchTradeOnBoard(ctx: PickCtx, o: TradeOffer): () => void {
       swapMark(),
       offerSide(G, b, a, `${b.name} gives`, o.get, o.cashGet, o.suitsGet, o.wildGet),
     ),
-    tradeEnd(team ? 'Team trade' : 'Trade', h('div', { class: 'tb-waiting' }, `${b.name} is deciding…`)),
+    tradeEnd(h('div', { class: 'tb-waiting' }, `${b.name} is deciding…`)),
   );
   const labels = new Map<number, string>();
   for (const id of o.give) labels.set(id, `${a.name} gives`);
@@ -800,7 +809,13 @@ export function watchTradeOnBoard(ctx: PickCtx, o: TradeOffer): () => void {
     fit: false,
   });
   let open = true;
-  void hud.prompt(body, [], b.color, 'money', team ? 'Team trade' : 'Trade');
+  void hud.prompt(
+    body,
+    [],
+    b.color,
+    'money',
+    `${a.name} offers ${b.name} a ${team ? 'team trade' : 'trade'}`,
+  );
   return () => {
     if (!open) return;
     open = false;
@@ -833,7 +848,6 @@ export async function answerTradeOnBoard(
       offerSide(G, b, a, 'You give', o.get, o.cashGet, o.suitsGet, o.wildGet),
     ),
     tradeEnd(
-      `${a.name}'s offer`,
       h(
         'div',
         { class: `tb-btns ${canCounter ? 'three' : ''}` },
@@ -854,7 +868,13 @@ export async function answerTradeOnBoard(
     labelColors: ownerColors(G, [...o.give, ...o.get]),
     pins: false,
   });
-  const v = await hud.prompt<'yes' | 'no' | 'counter'>(body, [], b.color);
+  const v = await hud.prompt<'yes' | 'no' | 'counter'>(
+    body,
+    [],
+    b.color,
+    'money',
+    `${team ? 'Team trade' : 'Trade'} offer from ${a.name}`,
+  );
   board.clearChoices();
   board.overviewHold = false;
   if (v === 'yes') return true;

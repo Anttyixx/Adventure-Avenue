@@ -617,7 +617,13 @@ export function buildPrompt(
     'div',
     { class: 'bp-info' },
     h('div', { class: 'bp-title' }, text),
-    h('p', { class: 'bp-hint' }, `Tap a building to see what it does, then ${verb}.`),
+    h(
+      'p',
+      { class: 'bp-hint' },
+      extra
+        ? `Each costs its price + ${fmt(extra)} to swap in. Tap one to see what it does, then ${verb}.`
+        : `Tap a building to see what it does, then ${verb}.`,
+    ),
   );
   const tip = h('div', { class: 'bp-tip glass', role: 'status', 'aria-live': 'polite' });
   const go = h('button', { class: 'btn main', disabled: true }, verb) as HTMLButtonElement;

@@ -3865,6 +3865,14 @@ export class Hud {
   /**
    * Low-priority activity fills quiet gaps after event reading time and an idle grace period.
    */
+  /**
+   * A pop-up's own action bar (`bar`) stands in for the game's: the status chip becomes its tab,
+   * with the pop-up's heading, instead of showing what the game is doing. `null` gives it back.
+   */
+  coverBar(bar: HTMLElement | null, title?: string, kind?: IconKind, color?: string | null) {
+    this.chip.cover(bar, title, kind, color);
+  }
+
   status(text: string, kind?: IconKind, _immediate = false) {
     this.messages.fallback({ text, kind });
     // The log keeps this as its waiting line until an entry is logged, even though the choice's

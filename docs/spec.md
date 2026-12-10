@@ -522,9 +522,9 @@ Investing raises value one-for-one, which raises the fee, the salary bonus and t
 price. Cap: max value = base x (1 + k), x 1.5 if dominated. When none of the player's shops can
 take more (all at their cap, or they own only vacant-plot buildings), nothing is asked: the game
 says "Rosa has no shops to invest in." (or "has no money to invest" when nothing can pay for it).
-The action bar just asks "Invest in any of your shops?" ("Invest in your shop?" with one) while
-the shops that can grow glow on the board, with a Don't invest button; the limit shows only in the
-amount picker that follows.
+The tab asks "Invest in one of your shops?" ("Invest in your shop?" with one) and the bar says
+"Tap a glowing shop to invest up to 500G in it." while the shops that can grow glow on the board,
+with a Don't invest button; the amount picker follows.
 
 **Buyouts.** After paying a fee at a rival's shop, 3-Star Shop or other vacant-plot building (or
 visiting it, for an Estate Agency), the visitor may buy it for 5x value. The owner receives 3x value; the bank keeps 2x. Ownership transfers and expansion runs for
@@ -594,7 +594,9 @@ the Guide's Buildings tab says the same during a game ("2 left to build").
   keep it working as before (rivals pay 60G x the owner's level; the owner calls everyone home).
 - Closed owners (on a break) charge nothing and their Estate Agency does not trigger.
 - **Renovate** (before rolling): swap a building for any other for the new building's cost + 150G.
-  Value resets to the new cost; circus tier and checkpoint toll reset.
+  Value resets to the new cost; circus tier and checkpoint toll reset. The tab says "Select a
+  building to renovate" and the bar has the details ("Tap one of your buildings. Swapping it costs
+  the new building's price + 150G."); then the building picker asks "Renovate your X into what?".
 - **Selling:** a plot sold to the bank in debt returns to vacant (no auction). Plots can be traded
   and voluntarily auctioned like shops.
 - In Easy rules, plot squares are ordinary shops.
@@ -745,8 +747,7 @@ than about 70px are left (buying or selling on a phone) the map is left out rath
 Upright screens also show the title. The table shows as many districts as fit; moving
 the selection past the last one shown shifts the list by one, and past the end of the list it
 carries on from the first district (and the other way going up), so the list loops. The counter
-is smaller and the "shares you hold" line is left out. The live auction fills small screens the
-same way. The pop-up's panels:
+is smaller and the "shares you hold" line is left out. The pop-up's panels:
 
 - **Mini map** of the whole board. Squares in that district are filled with the district color. An
   owned square gets a ring in the owner's color plus their initial; no ring means it's for sale; a
@@ -898,7 +899,10 @@ so every copy of the game agrees.
 | Treasure Split | Two rounds. Each player secretly picks the 60G, 100G or 150G chest. Coins found are tallied each round and all handed out after the last round.                                                                                             | Each chest is shared equally by everyone who picked it (rounded down).                                                                                           |
 
 **On screen:** like the venture board, each game sits on a board in the middle of the screen and
-the action bar carries its instructions, choices and results; the board stays up from the first
+the action bar carries its instructions, choices and results (each step's heading, like "Rosa:
+place a bet?" or "One pair · 10G", in the tab; what to do in the bar). While a game is up the
+board behind it draws only about 8 times a second, so slower devices keep the game smooth (View
+board brings it back to full speed); the board stays up from the first
 choice to the last result (Lucky Reels keeps its slots between rolls; on a roll every slot not kept spins, flicking through the symbols, and they stop one after another from left to right). The party games show a row
 of everyone's portraits that ticks off who has chosen. Lucky Reels shows the prize ladder with the
 current set highlighted; at the end only the slots in the set light up. Memory Blocks cards deal in,
@@ -924,7 +928,9 @@ these are the main tools for completing districts.
 1. Proposer picks a partner first. The board then pulls back so every square fits in the space the
    player cards and action bar leave free; everything but the two players' properties is dimmed.
    The action bar shows the deal: a row for each side with the chosen properties as chips and a
-   cash amount beside its heading (minus/plus in 50G steps, or typed). The compact two-column offer sits beside its action buttons. Received offers use “You get” and “You give”; brighter headings, gold cash chips and slightly larger phone text improve readability. Tapping a property on the board adds or removes
+   cash amount beside its heading (minus/plus in 50G steps, or typed). The tab names the trade
+   ("Trade with Kai", "Counter-offer to Kai", "Trade offer from Milo"; watchers: "Milo offers Kai a
+   trade"). The compact two-column offer sits beside its action buttons. Received offers use “You get” and “You give”; brighter headings, gold cash chips and slightly larger phone text improve readability. Tapping a property on the board adds or removes
    it ("Give"/"Get" labels on the board, each bordered in the owner's color); tapping a chip removes it.
 2. Validation: at least one item, and neither side offers more cash than they hold.
 3. The partner sees the same zoomed-out board and an action bar listing both sides, with the offered
@@ -971,7 +977,10 @@ card (`K.cpu.gift*`).
 
 ### Auctions
 
-- **Voluntary:** the owner taps a shop or built plot in the whole-board pop-up and confirms. Opening bid = its value; the winning bid is
+- **Voluntary:** the owner's properties light up on the board, each labeled with its value (tab:
+  "Pick a property to auction"; bar: "Tap one of your properties on the board."). Tapping one
+  asks "Auction your Bay Market shop?" in the bar with its value, the opening bid and who gets the
+  winning bid, with **Auction it** and Cancel; tapping another switches to it. Opening bid = its value; the winning bid is
   paid to the seller.
 - **Debt sale:** when a player sells a shop to the bank in debt, the bank pays them 75% of value,
   then auctions the shop to everyone else. Opening bid = 75% of value; the winning bid goes to the
@@ -993,14 +1002,16 @@ card (`K.cpu.gift*`).
     counts and fills the clock again; a pass doesn't reopen it. Only an auction among CPUs alone shortens it with Fast CPU speed;
   - 5 seconds after it opens with no bids: the property returns to the bank, unowned, with no money paid to the seller;
   - as soon as the only bidder left has already placed a bid: they win at that bid. A sole eligible player who has not bid can still bid, pass or let the clock expire.
-- **Screen:** a pop-up in the middle of every player's screen ("Live auction") shows the lot (art,
-  name, value and the bid step), the high bid and leader (it pops and a coin chimes on each new
-  bid), a countdown bar with the seconds left (gold, turning red for the last 2 seconds; every bid
-  fills it again), and each bidder (In, Leading, Passed, Too pricey). The View board chip hides
-  it. The action bar says who leads ("Kai leads with 340G", or the opening bid) and when it ends
-  ("Sold in 3s unless someone bids"); each player on this device gets **Bid 374G** and **Pass**
-  (a row each, with their name, when several share the device; "You lead" while they lead). The
-  result shows in the action bar with Continue, and the pop-up closes.
+- **Screen:** everything is in the action bar; there is no pop-up. The tab says what is up for
+  auction ("Auction: Kai's Bay Market shop", "your" for the seller on their own device). The bar
+  shows who leads ("Kai leads with 340G", "You lead..." for the one bidder on this device, or the
+  opening bid; it pops and a coin chimes on each new bid), a countdown bar with the seconds left
+  ("Sold in 3s", or "No sale in 3s unless someone bids"; gold, turning red for the last 2 seconds;
+  every bid fills it again) and a small chip per bidder (In, Leading, Passed, Too pricey). Each
+  player on this device gets **Bid 374G** and **Pass** on the right (a row each, with their name,
+  when several share the device; "You lead" while they lead). The lot glows on the board in the
+  leader's color with the bid to beat over it. The result ("Sold!" or "No sale" in the tab) shows
+  with Continue.
 - **Who runs it:** the engine asks one `auction` decision and gets the winner and price back,
   checking that the winner was a bidder and can pay at least the opening bid. The screen runs the
   live auction: on one device it takes bids from everyone there; online the host runs it, guests
@@ -1817,7 +1828,10 @@ pops up holding the event ("You rolled 4.") and the bar holds the instruction ("
 square to move there."). Prompts call the player "you", not their name ("It's your turn."). On the
 status line the chip stays inside the bar and slides along as the line grows. The popping house
 lands exactly where it took off. The moving die gives a few small shakes, then one full spin, then
-rests a moment. The main button floats gently up and down while it
+rests a moment. A pop-up that shows its own options in the action bar (a player's info page, or a
+property shown on the board from it) takes over the tab too: it says "Player info" ("Team info",
+"Shown on the board") instead of what the game is doing, and goes back when the pop-up closes.
+The main button floats gently up and down while it
 waits. When the bar's content changes, the old words lift away letter by letter and the
 new ones bounce in like a little wave, once the bar has made room for them. Questions stay short ("Buy this Bay
 Market shop?", "Buy out Milo's Bay Market shop at 5x?") and the numbers that go with them (price,

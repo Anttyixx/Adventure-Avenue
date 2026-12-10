@@ -510,6 +510,12 @@ Each element: **purpose**, **placement**, **anatomy**, **spec**, **behavior**, t
   (`transform-origin: 50% 100%`, ease-in-out) so it lands where it left, and every chip icon keeps
   `will-change: transform` so it doesn't shift a pixel when a loop pauses. While a
   pop-up blurs the screen the chip takes the bar's z-index, so it stays sharp with it.
+  A pop-up with its own stand-in bar (the info pop-up's `.info-bar` on player pages and while a
+  property is shown on the board) takes the chip with `hud.coverBar(bar, title, kind, color)`
+  (`StatusChip.cover`): it lifts up to be that bar's tab ("Player info", "Team info", "Shown on the
+  board") and follows it every frame; game updates are kept and shown again on `coverBar(null)`.
+  Arcade steps put their heading in the tab (`ArcadeStage.bar`, kind `arcade`) and the hint in the
+  bar (`.aa-hint`, 15px). Trades name the trade in the tab; `.tx-end` holds only the buttons.
   `updateInsets` adds the tab's headroom (`StatusChip.headroom`). Reduced motion: no
   icon loops or pops.
 - **Spec:** one container for both modes. Glass with a soft top light (a navy gradient and a 1px
@@ -1664,19 +1670,22 @@ price per share struck through, and the player's price in green Lilita with a pu
 falling-chart icon) after their name in the table; every name has the empty 14px slot. Phones: the pop-up keeps only the district
 table (6 rows at a time, shifting by one to follow the selection), the digit faces shrink to 32x34 and the "shares you hold" line (`.m-line.held`) is hidden.
 
-### Auction (pop-up + action bar, live)
+### Auction (action bar + board, live)
 
-The live auction follows the stock screen: `stockPopup(hud, 'Live auction', content, 'auction-pop')`
-(460px wide, centered, View board chip) holds the lot (with the bid step), the high bid (it pops on
-each new bid), the countdown (`.au-clock`: a 14px bar emptying to the end with the seconds in
-Lilita on it, gold, red for the last 2 seconds; every bid refills it) and the bidder chips (In,
-Leading in gold, Passed / Too pricey faded). The action bar is one live `hud.prompt` that stays up
-for the whole auction and is redrawn in place (no morphing between bids): on the left the state
-("Kai leads with 340G", muted "Sold in 3s unless someone bids"), on the right a row per bidder on
-this device (`.au-me`): gold **Bid 374G** and ghost **Pass**, or a "You lead" / "Passed" tag
-(`.au-tag`); with several people on one device each row starts with their name in their color.
-Watchers get the same bar with no buttons. The result is a prompt with Continue (auto after a
-moment), then the pop-up closes.
+The live auction is all in the action bar (no pop-up): one live `hud.prompt` that stays up for
+the whole auction and is redrawn in place (no morphing between bids), with the lot in the tab
+(`Auction: Kai's Bay Market shop`, kind `money`). Left (`.au-ask-text`): the leader line in gold
+Lilita 18px ("Kai leads with 340G", "You lead" for the one bidder on this device; `aupop` on each new
+bid), the countdown (`.au-clock`: a 16px bar, min 220px, emptying to the end with "Sold in 3s" on
+it, gold, red for the last 2 seconds; every bid refills it) and the bidder chips (`.au-bidder`:
+pills with a 20px portrait, name and In / Leading in gold / Passed / Too pricey faded; phones drop
+the name). Right: a row per bidder on this device (`.au-me`): gold **Bid 374G** and ghost
+**Pass**, or a "You lead" / "Passed" tag (`.au-tag`); several people on one device get their name
+first in their color. Watchers get the same bar with no buttons. The lot glows on the board
+(`setChoices`) in the leader's color (gold before any bid), labeled with the bid to beat. The
+result is a prompt ("Sold!" / "No sale" in the tab) with Continue (auto after a moment). Picking
+a property to auction is on the board like buying (`auctionOnBoard`: value labels, the question
+and facts in the bar after a tap, Auction it / Cancel).
 
 ### Fitting small screens
 

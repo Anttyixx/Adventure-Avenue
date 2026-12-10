@@ -4,6 +4,7 @@
  */
 import { PLAYER_COLORS, type GameState, type Player } from '@aa/engine';
 import type { BoardView } from '../board';
+import { fmt } from './dom';
 import type { Hud } from './hud';
 import { investAmountModal } from './modals';
 
@@ -23,11 +24,15 @@ export async function investOnBoard(
       color,
       (id) => hud.resolvePrompt(id),
     );
+    // The question in the tab, what to do in the bar; the amount comes in the next step.
     const id = await hud.prompt<number | null>(
-      // Just the question: the amount (and its limit) comes in the next step.
-      shops.length > 1 ? 'Invest in any of your shops?' : 'Invest in your shop?',
+      shops.length > 1
+        ? `Tap a glowing shop to invest up to ${fmt(max)} in it.`
+        : `Tap your glowing shop to invest up to ${fmt(Math.min(max, shops[0]?.room ?? max))} in it.`,
       [{ label: "Don't invest", value: null, secondary: true }],
       p.color,
+      'property',
+      shops.length > 1 ? 'Invest in one of your shops?' : 'Invest in your shop?',
     );
     board.clearChoices();
     if (id == null) return null;

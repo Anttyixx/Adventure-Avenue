@@ -114,12 +114,35 @@ export class InfoPopup {
       clear(this.bar);
       this.bar.hidden = true;
     }
+    this.syncTab(page);
     if (player && !this.offered) {
       this.release = hud.offerViewBoard(this.layer);
       this.offered = true;
     } else if (!player && this.offered) {
       this.dropViewBoard();
     }
+  }
+
+  /**
+   * While the stand-in bar shows, the status chip is its tab with the pop-up's heading (a player's
+   * or team's info, or the property being shown on the board), not the game's news.
+   */
+  private syncTab(page: InfoPage) {
+    const hud = this.hud;
+    const G = hud.G;
+    if (this.bar.hidden || !G) return hud.coverBar(null);
+    if (this.finding >= 0) {
+      const owner = G.nodes[this.finding].owner;
+      return hud.coverBar(
+        this.bar,
+        'Shown on the board',
+        'property',
+        owner >= 0 ? PLAYER_COLORS[G.players[owner].color] : null,
+      );
+    }
+    if (typeof page !== 'number') return hud.coverBar(null);
+    const p = G.players[page];
+    hud.coverBar(this.bar, teamMode(G) ? 'Team info' : 'Player info', 'card', PLAYER_COLORS[p.color]);
   }
 
   private dropViewBoard() {
@@ -130,6 +153,8 @@ export class InfoPopup {
 
   close() {
     const hud = this.hud;
+    // The chip goes back to the game's bar as the stand-in bar hands over to it.
+    hud.coverBar(null);
     this.backFromBoard(true);
     this.dropViewBoard();
     this.unplace();
@@ -284,8 +309,10 @@ export class InfoPopup {
     this.layer.hidden = false;
     if (!STILL()) this.box.animate([AWAY, HERE], { duration: 220, easing: 'ease-out' });
     const page = hud.infoPage ?? 'game';
-    if (typeof page === 'number') this.swapBar(() => this.drawBar(hud.G, page));
-    else this.syncBar(page);
+    if (typeof page === 'number') {
+      this.swapBar(() => this.drawBar(hud.G, page));
+      this.syncTab(page);
+    } else this.syncBar(page);
     this.render();
   }
 

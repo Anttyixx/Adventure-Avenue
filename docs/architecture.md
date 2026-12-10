@@ -411,7 +411,11 @@ second):
   moves (camera, characters, effects, the die, hovers: compared as a small text "scene" each
   frame) and for `IDLE_AFTER_MS` (600 ms) after; then 30 frames a second for the gentle
   time-based motion (cloud shadows, idle characters, pulsing choices). New animated state that
-  must be smooth should either change something in that scene text or be added to it.
+  must be smooth should either change something in that scene text or be added to it. While an
+  arcade game covers the board, `BoardView.backdropMs` (set by `ArcadeStage`, 125 ms) caps the
+  board at about 8 frames a second so the game's own animations get the device's time; a View
+  board peek sets it back to 0. Avoid filters (drop shadows) on anything that spins or moves every
+  frame: they are redrawn each frame.
 - **Slow devices get a less sharp board** (`BoardView.watchSpeed`): if over 60% of 120 busy
   frames take longer than 28 ms, the canvas drops from 3x to 2x pixels (then to 1.5x), never
   lower, and only on sharp screens.

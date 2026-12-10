@@ -40,16 +40,21 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: 'A livelier action bar',
     features: [
       {
+        tag: 'better',
+        title: 'Auctions on the board',
+        text: 'Pick the property to auction right on the board, and the whole auction runs in the action bar: the high bid, the countdown and every bidder, with the lot glowing on the board. Arcade games also run smoother on slower devices.',
+      },
+      {
         tag: 'new',
         title: 'Status chip',
         text: 'The status line starts with a round chip in the player’s color showing what’s happening. When you have a choice to make, the chip pops up into a tab above the bar that holds the question, glides smoothly from one question to the next, and drops back in when you answer. When the game tells you to do something (like “Tap a glowing square”), the tab says what happened (“You rolled 4.”), and prompts call you “you” instead of your name.',
       },
     ],
     extras: [
-      'New glossy icons in the status chip',
-      'The main button floats gently while it waits',
-      'Ready and Random teams buttons fit the setup bar’s corners',
+      'Glossy status icons; the main button floats while it waits',
+      'Headings for arcade, trades, investing and info pages sit in the tab',
       'Your venture tiles glow in your color',
+      'Setup buttons fit the bar’s corners',
     ],
   },
   {

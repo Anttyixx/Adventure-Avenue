@@ -1,9 +1,10 @@
 /**
- * The live auction, shown to every player while a property is up for auction: a pop-up in the
- * middle of the screen with the lot, the high bid and a countdown, and every bidder; the bidding
- * itself is in the action bar. Anyone may bid (the next step up) or pass at any moment. It ends
- * TIMING.auctionWindow after the last bid (the high bidder wins; with no bids, no sale), or as
- * soon as the only bidder left has actually placed a bid.
+ * The live auction, shown to every player while a property is up for auction, all in the action
+ * bar: the lot's name in the tab, the high bid, a countdown and every bidder in the bar, and the
+ * bidding controls on its right. The lot glows on the board, labeled with the bid to beat. Anyone
+ * may bid (the next step up) or pass at any moment. It ends TIMING.auctionWindow after the last
+ * bid (the high bidder wins; with no bids, no sale), or as soon as the only bidder left has
+ * actually placed a bid.
  *
  * `AuctionView` draws it everywhere. `LiveAuction` runs the rules on the device that answers the
  * engine's `auction` decision (the only device in a hot-seat game, the host online); guests send
@@ -17,7 +18,6 @@ import {
   type DecisionRequest,
   type GameState,
 } from '@aa/engine';
-import { SHOP_TIERS, STAR3_TIERS, propertyIconURL, tierFor } from '../art';
 import { squareName } from '../names';
 import { moneySfx, sound } from '../audio';
 import { portraitURL } from '../sprites';
@@ -25,19 +25,18 @@ import { TIMING as T } from '../timing';
 import type { AuctionLive } from '../net/protocol';
 import { clear, fmt, h } from './dom';
 import type { Hud } from './hud';
-import { stockPopup } from './modals';
 
 export type AuctionReq = Extract<DecisionRequest, { kind: 'auction' }>;
 export type AuctionAct = 'bid' | 'pass';
 
+/** The lot's glow on the board before anyone bids. */
+const LOT_GOLD = '#ffd166';
+
 export class AuctionView {
-  private pop: ReturnType<typeof stockPopup>;
-  private high = h('div', { class: 'au-high' });
   private list = h('div', { class: 'au-bidders' });
   private clock = h('div', { class: 'au-clock' }, h('i'), h('span', { class: 'au-clock-secs' }));
-  /** The action bar's parts while bidding. */
+  /** The action bar's parts. */
   private barTitle = h('div', { class: 'au-ask-title' });
-  private barHint = h('div', { class: 'hint' });
   private barControls = h('div', { class: 'au-controls' });
   private local: number[] = [];
   private onAct: ((pid: number, act: AuctionAct) => void) | null = null;
@@ -49,62 +48,21 @@ export class AuctionView {
   private closed = false;
   readonly sq: number;
   readonly step: number;
+  private name: string;
 
   constructor(
     private hud: Hud,
     private G: GameState,
     sq: number,
-    seller: number,
+    private seller: number,
     private opening: number,
     step: number,
     private bidders: number[],
   ) {
     this.sq = sq;
     this.step = step;
+    this.name = squareName(G, G.nodes[sq]);
     this.live = { high: 0, highBidder: -1, passed: [], leftMs: T.auctionWindow };
-    const node = G.nodes[sq];
-    const dc = G.districts[node.d]?.color ?? '#9aa3b8';
-    const from = seller >= 0 ? `${G.players[seller].name}'s lot` : "The bank's lot";
-    const star3 = node.b === 'star3';
-    const art =
-      node.t === 'shop' || star3
-        ? h('img', {
-            class: 'au-art',
-            src: propertyIconURL(
-              star3 ? 'star3' : 'shop',
-              tierFor(node.value, star3 ? STAR3_TIERS : SHOP_TIERS),
-              dc,
-            ),
-            alt: '',
-          })
-        : h('div', { class: 'au-art plot' }, 'LOT');
-    this.pop = stockPopup(
-      hud,
-      'Live auction',
-      h(
-        'div',
-        { class: 'auction' },
-        h(
-          'div',
-          { class: 'au-lot', style: `--dc:${dc}` },
-          art,
-          h(
-            'div',
-            { class: 'au-lot-text' },
-            h('small', null, from),
-            h('b', null, squareName(G, node)),
-            h('span', null, `Value ${fmt(node.value)} · bids go up ${fmt(step)}`),
-          ),
-        ),
-        this.high,
-        this.clock,
-        this.list,
-      ),
-      'auction-pop',
-    );
-    // The View board chip hides the pop-up to look at the board (the bidding stays in the bar).
-    this.pop.offer(() => {});
-    this.pop.fit();
     this.tick = window.setInterval(() => this.paintClock(), 200);
     this.show(this.live);
   }
@@ -131,32 +89,24 @@ export class AuctionView {
     this.deadline = performance.now() + live.leftMs;
     if (raised) {
       sound.play(moneySfx('get'));
-      this.high.classList.remove('pop');
-      void this.high.offsetWidth;
-      this.high.classList.add('pop');
+      this.barTitle.classList.remove('pop');
+      void this.barTitle.offsetWidth;
+      this.barTitle.classList.add('pop');
     }
-    this.drawHigh();
+    this.drawLot();
     this.drawBidders();
     this.restartClock(live.leftMs);
     this.drawBar();
   }
 
-  private drawHigh() {
-    clear(this.high);
+  /** The lot glows on the board in the leader's color, labeled with the bid to beat. */
+  private drawLot() {
+    if (this.closed) return;
     const live = this.live;
-    if (live.highBidder >= 0) {
-      const p = this.G.players[live.highBidder];
-      this.high.append(
-        h('small', null, 'High bid'),
-        h('b', null, fmt(live.high)),
-        h(
-          'span',
-          { class: 'au-leader', style: `--pc:${PLAYER_COLORS[p.color]}` },
-          h('img', { src: portraitURL(p.ch), alt: '' }),
-          p.name,
-        ),
-      );
-    } else this.high.append(h('small', null, 'Opening bid'), h('b', null, fmt(this.opening)));
+    const lead = live.highBidder >= 0 ? this.G.players[live.highBidder] : null;
+    this.hud.board.setChoices([this.sq], lead ? PLAYER_COLORS[lead.color] : LOT_GOLD, () => {}, undefined, {
+      labels: new Map([[this.sq, fmt(lead ? live.high : this.opening)]]),
+    });
   }
 
   private drawBidders() {
@@ -174,6 +124,7 @@ export class AuctionView {
           {
             class: `au-bidder ${passed || broke ? 'out' : ''} ${lead ? 'lead' : ''}`,
             style: `--pc:${PLAYER_COLORS[p.color]}`,
+            title: `${p.name}: ${st}`,
           },
           h('img', { src: portraitURL(p.ch), alt: '' }),
           h('span', { class: 'au-name' }, p.name),
@@ -204,24 +155,22 @@ export class AuctionView {
     if (left > 0 && left < this.shownSecs && this.clock.classList.contains('on'))
       sound.play(left <= 2 ? 'tickUrgent' : 'tick');
     this.shownSecs = left;
-    const text = `${left}s`;
+    const text = this.live.highBidder < 0 ? `No sale in ${left}s unless someone bids` : `Sold in ${left}s`;
     const secs = this.clock.querySelector('.au-clock-secs')!;
     if (secs.textContent !== text) secs.textContent = text;
     this.clock.classList.toggle('low', left <= 2);
-    const hint = this.hintText();
-    if (this.barHint.textContent !== hint) this.barHint.textContent = hint;
   }
 
-  private hintText() {
-    const left = Math.max(0, Math.ceil((this.deadline - performance.now()) / 1000));
-    return this.live.highBidder < 0
-      ? `No bids yet · no sale in ${left}s unless someone bids`
-      : `Sold in ${left}s unless someone bids`;
+  /** The tab over the bar: what is up for auction. */
+  private tabTitle() {
+    const from = this.seller >= 0 ? this.G.players[this.seller] : null;
+    const mine = from && this.local.length === 1 && this.local[0] === from.id;
+    return `Auction: ${mine ? 'your ' : from ? `${from.name}'s ` : ''}${this.name}`;
   }
 
   /**
-   * Bidding in the action bar for the players on this device in `local` (none: everyone else just
-   * watches the bar). `onAct` hears their bids and passes.
+   * Open the auction in the action bar, with bidding for the players on this device in `local`
+   * (none: everyone else just watches). `onAct` hears their bids and passes.
    */
   openBar(local: number[], onAct: (pid: number, act: AuctionAct) => void) {
     this.local = local;
@@ -230,11 +179,11 @@ export class AuctionView {
     const node = h(
       'div',
       { class: 'au-ask' },
-      h('div', { class: 'au-ask-text' }, this.barTitle, this.barHint),
+      h('div', { class: 'au-ask-text' }, this.barTitle, this.clock, this.list),
       this.barControls,
     );
     const lead = local.length === 1 ? this.G.players[local[0]].color : undefined;
-    void this.hud.prompt<void>(node, [], lead);
+    void this.hud.prompt<void>(node, [], lead, 'money', this.tabTitle());
     this.drawBar();
   }
 
@@ -250,10 +199,11 @@ export class AuctionView {
     const live = this.live;
     const G = this.G;
     const leader = live.highBidder >= 0 ? G.players[live.highBidder] : null;
+    // The one person bidding on this device is "you".
+    const you = leader && this.local.length === 1 && this.local[0] === leader.id;
     this.barTitle.textContent = leader
-      ? `${leader.name} leads with ${fmt(live.high)}`
+      ? `${you ? 'You lead' : `${leader.name} leads`} with ${fmt(live.high)}`
       : `Opening bid ${fmt(this.opening)}`;
-    this.barHint.textContent = this.hintText();
     clear(this.barControls);
     const many = this.local.length > 1;
     for (const pid of this.local) {
@@ -274,7 +224,7 @@ export class AuctionView {
       // The leader can't pass (their bid stands); someone who passed is out.
       const row: Node[] = [];
       if (passed) row.push(h('span', { class: 'au-tag' }, 'Passed'));
-      else if (lead) row.push(h('span', { class: 'au-tag lead' }, 'You lead'));
+      else if (lead) row.push(h('span', { class: 'au-tag lead' }, many ? 'Leading' : 'You lead'));
       else {
         if (spendable(this.G, p) < this.next()) bid.textContent = 'Too pricey';
         row.push(bid, pass);
@@ -290,49 +240,47 @@ export class AuctionView {
     }
   }
 
-  /** Show who won in the pop-up and the action bar, then close (Continue closes it sooner). */
+  /** Show who won in the action bar, then close (Continue closes it sooner). */
   async end(winner: number, price: number, ms: number) {
     this.closeBar();
     window.clearInterval(this.tick);
     sound.play('gavel');
     this.clock.classList.remove('on');
-    this.drawBidders();
-    clear(this.high);
-    let title: string;
-    if (winner >= 0) {
-      const p = this.G.players[winner];
-      title = `${p.name} won the auction for ${fmt(price)}!`;
-      this.high.append(
-        h('small', null, 'Sold!'),
-        h('b', null, fmt(price)),
-        h(
-          'span',
-          { class: 'au-leader', style: `--pc:${PLAYER_COLORS[p.color]}` },
-          h('img', { src: portraitURL(p.ch), alt: '' }),
-          `${p.name} wins`,
-        ),
-      );
+    let tab: string;
+    let text: string;
+    const w = winner >= 0 ? this.G.players[winner] : null;
+    if (w) {
+      tab = 'Sold!';
+      text = `${w.name} won the ${this.name} for ${fmt(price)}.`;
+      this.hud.board.setChoices([this.sq], PLAYER_COLORS[w.color], () => {}, undefined, {
+        labels: new Map([[this.sq, 'Sold!']]),
+      });
     } else {
-      title = 'Nobody bid. The property returns to the bank.';
-      this.high.append(h('small', null, 'No bids'), h('b', null, 'Back to the bank'));
+      tab = 'No sale';
+      text = `Nobody bid. The ${this.name} goes back to the bank.`;
     }
-    this.high.classList.add('pop', 'won');
     const t = window.setTimeout(() => this.hud.resolvePrompt(undefined), ms);
     try {
-      await this.hud.prompt<void>(title, [{ label: 'Continue', value: undefined, main: true }]);
+      await this.hud.prompt<void>(
+        text,
+        [{ label: 'Continue', value: undefined, main: true }],
+        w?.color,
+        'money',
+        tab,
+      );
     } finally {
       clearTimeout(t);
     }
     this.close();
   }
 
-  /** Take the pop-up away. */
+  /** Put the auction away. */
   close() {
     if (this.closed) return;
     this.closed = true;
     window.clearInterval(this.tick);
     this.closeBar();
-    this.pop.close();
+    this.hud.board.clearChoices();
   }
 }
 

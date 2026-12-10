@@ -38,6 +38,8 @@ type Round = Extract<GameEvent, { type: 'arcadeRound' }>;
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+/** How often the board behind an arcade game draws (ms): about 8 frames a second. */
+const BACKDROP_MS = 125;
 
 /** What each game is about, in one line, under its name. */
 const ABOUT: Record<ArcadeGame, string> = {
@@ -165,8 +167,13 @@ export class ArcadeStage {
     }
     this.layer = h('div', { class: 'arcade-layer' }, this.box);
     hud.root.append(this.layer);
+    // The board behind the game draws slowly (it is mostly covered, and the game's own animations
+    // need the device's time); looking at it with View board brings it back to full speed.
+    hud.board.backdropMs = BACKDROP_MS;
     // The toolbar's View board chip can hide the game to look at the board.
-    this.releaseView = hud.offerViewBoard(this.layer);
+    this.releaseView = hud.offerViewBoard(this.layer, (peeking) => {
+      if (!this.closed) hud.board.backdropMs = peeking ? 0 : BACKDROP_MS;
+    });
     // Small screens: the whole game shrinks to fit rather than scrolling.
     this.unfit = fitInLayer(this.box);
     // Over the player cards (centered with a centered action bar): blur the screen behind.
@@ -180,6 +187,7 @@ export class ArcadeStage {
   close() {
     if (this.closed) return;
     this.closed = true;
+    this.hud.board.backdropMs = 0;
     this.abort.abort();
     this.releaseView();
     this.unfit();
@@ -205,23 +213,24 @@ export class ArcadeStage {
   // -------------------------------------------------------------- action bar
 
   /**
-   * Put a question in the action bar: a title, an optional line under it, and the controls on
-   * the right. Controls answer with `hud.resolvePrompt(value)`.
+   * Put a question in the action bar: the title in the tab above the bar, an optional line in the
+   * bar, and the controls on the right. Controls answer with `hud.resolvePrompt(value)`.
    */
   private bar<T>(pid: number, title: string, hint: string, controls: Node[], extra?: Node) {
     const node = h(
       'div',
       { class: 'aa' },
-      h(
-        'div',
-        { class: 'aa-text' },
-        h('div', { class: 'aa-title rise' }, title),
-        hint ? h('div', { class: 'aa-hint rise' }, hint) : null,
-        extra ?? null,
-      ),
+      hint || extra
+        ? h(
+            'div',
+            { class: 'aa-text' },
+            hint ? h('div', { class: 'aa-hint rise' }, hint) : null,
+            extra ?? null,
+          )
+        : null,
       h('div', { class: 'aa-actions' }, ...controls),
     );
-    return this.hud.prompt<T>(node, [], this.G.players[pid].color);
+    return this.hud.prompt<T>(node, [], this.G.players[pid].color, 'arcade', title);
   }
 
   /**
@@ -920,7 +929,11 @@ export class ArcadeStage {
     const spin = { duration: T.arcadeWheel, easing: 'cubic-bezier(.1,.7,.15,1)' };
     const disc = this.disc!;
     let frame = 0;
+    // Only when the lit sector changes: each change repaints the glow.
+    let lit = -1;
     const light = (index: number) => {
+      if (index === lit) return;
+      lit = index;
       disc.style.setProperty('--lit-start', `${index * seg}deg`);
     };
     // Follow the sector currently under the fixed pointer while the wheel turns beneath it.

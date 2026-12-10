@@ -1728,7 +1728,7 @@ export class HotSeat implements GameIO {
         // Auctions have their own music until the gavel falls.
         if (this.scene !== 'auction') this.sceneBeforeAuction = this.scene;
         this.setScene('auction');
-        board.setChoices([e.sq], '#ffd166', () => {}, undefined, { pins: false });
+        // The view lights the lot on the board, labeled with the bid to beat.
         await this.wait(T.cpuDecision);
         break;
       case 'auctionEnd': {

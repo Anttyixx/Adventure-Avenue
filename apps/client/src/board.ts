@@ -2302,6 +2302,12 @@ export class BoardView {
 
   // ------------------------------------------------------------ frame
 
+  /**
+   * While a game board (an arcade game) covers most of the board, the board behind it only needs
+   * to look alive, not smooth: it draws at most this often (ms; 0 = normally). Set by the arcade
+   * stage; a View board peek sets it back to 0. Weaker devices otherwise lag in the arcade.
+   */
+  backdropMs = 0;
   /** Until when the board draws every frame (something moved a moment ago). */
   private busyUntil = 0;
   private lastDraw = 0;
@@ -2335,6 +2341,11 @@ export class BoardView {
       this.gates.size > 0 ||
       this.openingActive;
     this.lastScene = scene;
+    if (this.backdropMs > 0) {
+      if (now - this.lastDraw < this.backdropMs - 4) return false;
+      this.lastDraw = now;
+      return true;
+    }
     if (moving) this.busyUntil = now + IDLE_AFTER_MS;
     if (now < this.busyUntil) {
       this.watchSpeed(now);

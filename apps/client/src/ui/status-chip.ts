@@ -37,6 +37,16 @@ export class StatusChip {
   private until = 0;
   private frame = 0;
   private watch: MutationObserver;
+  /**
+   * A pop-up's own action bar standing in for the real one (`cover`): the chip is that bar's tab
+   * until it closes. `real` keeps what the game's bar wants meanwhile, to go back to.
+   */
+  private coverBar: HTMLElement | null = null;
+  private real: { mode: 'status' | 'ask'; kind?: IconKind; title: string | null; color: string | null } = {
+    mode: 'status',
+    title: null,
+    color: null,
+  };
 
   constructor(
     private bar: HTMLElement,
@@ -78,6 +88,13 @@ export class StatusChip {
 
   /** The status line: the chip shows `kind`'s icon in the player's color at the line's start. */
   status(kind: IconKind | undefined, color: string | null) {
+    this.real = {
+      mode: 'status',
+      kind: kind ?? this.real.kind,
+      title: null,
+      color: color ?? this.real.color,
+    };
+    if (this.coverBar) return;
     const down = this.mode === 'ask';
     this.mode = 'status';
     this.el.classList.remove('ask', 'wrap');
@@ -92,6 +109,8 @@ export class StatusChip {
    * it glides to its new size.
    */
   ask(kind: IconKind | undefined, title: string | null, color: string | null) {
+    this.real = { mode: 'ask', kind: kind ?? this.real.kind, title, color: color ?? this.real.color };
+    if (this.coverBar) return;
     const up = this.mode === 'status';
     const before = `${this.kind}|${this.el.querySelector('.abc-text')?.textContent ?? ''}`;
     this.mode = 'ask';
@@ -100,6 +119,42 @@ export class StatusChip {
     this.measure();
     if (up) this.move(true);
     else if (before !== `${this.kind}|${title ?? ''}`) this.move(false);
+    this.kick();
+  }
+
+  /**
+   * A pop-up shows its own action bar (`bar`) over the game's: the chip glides up to be that bar's
+   * tab, holding the pop-up's heading, and stops showing what the game is doing. `null` gives the
+   * chip back to the game's bar, as it now is.
+   */
+  cover(bar: HTMLElement | null, title?: string, kind?: IconKind, color?: string | null) {
+    if (!bar) {
+      if (!this.coverBar) return;
+      this.coverBar = null;
+      const r = this.real;
+      if (r.mode === 'ask') {
+        this.mode = 'ask';
+        this.el.classList.add('ask');
+        this.paint(r.kind ?? this.kind, r.title, r.color);
+        this.measure();
+      } else {
+        this.mode = 'status';
+        this.el.classList.remove('ask', 'wrap');
+        this.paint(r.kind ?? this.kind, null, r.color);
+      }
+      this.move(false);
+      this.kick();
+      return;
+    }
+    const same = this.coverBar === bar && this.el.querySelector('.abc-text')?.textContent === title;
+    this.coverBar = bar;
+    if (same) return this.kick();
+    const up = this.mode === 'status';
+    this.mode = 'ask';
+    this.el.classList.add('ask');
+    this.paint(kind ?? this.kind, title ?? null, color ?? null);
+    this.measure();
+    this.move(up);
     this.kick();
   }
 
@@ -191,8 +246,8 @@ export class StatusChip {
 
   /** Where the chip belongs now, relative to the HUD, or null when the bar is hidden. */
   private target(): Rect | null {
-    const bar = this.bar;
-    if (!bar.classList.contains('show')) return null;
+    const bar = this.coverBar ?? this.bar;
+    if (!bar.classList.contains('show') || bar.hidden) return null;
     const base = this.root.getBoundingClientRect();
     const b = bar.getBoundingClientRect();
     if (this.mode === 'ask') {
@@ -200,7 +255,7 @@ export class StatusChip {
       // the tab flies straight to its corner instead of landing short and sliding along. The bar
       // grows from its bottom middle (bottom left when it sits bottom left).
       let { left, top, width } = b;
-      if (this.end && bar.classList.contains('morphing')) {
+      if (this.end && bar === this.bar && bar.classList.contains('morphing')) {
         if (!bar.closest('.ab-left')) left = b.left + b.width / 2 - this.end.w / 2;
         top = b.bottom - this.end.h;
         width = this.end.w;
@@ -280,6 +335,7 @@ export class StatusChip {
       this.at = null;
       this.anim = null;
     }
-    if (this.anim || now < this.until) this.frame = requestAnimationFrame(this.tick);
+    // A pop-up's bar resizes and slides on its own: follow it the whole time it is up.
+    if (this.anim || now < this.until || this.coverBar) this.frame = requestAnimationFrame(this.tick);
   };
 }
