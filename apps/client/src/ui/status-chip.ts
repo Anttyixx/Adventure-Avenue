@@ -148,7 +148,11 @@ export class StatusChip {
     }
     const same = this.coverBar === bar && this.el.querySelector('.abc-text')?.textContent === title;
     this.coverBar = bar;
-    if (same) return this.kick();
+    // Same heading (another player's page): only the color changes.
+    if (same) {
+      if (color) this.el.style.setProperty('--pc', color);
+      return this.kick();
+    }
     const up = this.mode === 'status';
     this.mode = 'ask';
     this.el.classList.add('ask');
