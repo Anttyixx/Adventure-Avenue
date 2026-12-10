@@ -1092,15 +1092,18 @@ export class HotSeat implements GameIO {
         // The glowing squares are the choices; the bar only explains what to do.
         // Saved motel spaces are added to the die: say so, rather than calling the total the roll.
         const mr = this.movementRoll?.pid === p.id ? this.movementRoll : null;
-        const did = mr?.team ? 'moves' : 'rolled';
+        // Spoken to the player choosing: "You rolled 4." in the tab, what to do in the bar.
+        const did = mr?.team ? 'move' : 'rolled';
         const rolled =
           mr?.bonus && mr.value + mr.bonus === req.steps
             ? `${did} ${mr.value} + ${mr.bonus} saved = ${req.steps} spaces`
             : `${did} ${req.steps}`;
         const node = await hud.prompt<number>(
-          `${p.name} ${rolled}. Tap a glowing square to move there.`,
+          'Tap a glowing square to move there.',
           [],
           color,
+          'move',
+          `You ${rolled}.`,
         );
         this.board.clearChoices();
         this.board.walkTarget = node;
@@ -1232,11 +1235,13 @@ export class HotSeat implements GameIO {
             ? req.options.map((id) => ({ label: squareName(G, G.nodes[id]), value: id }))
             : [];
         if (req.optional) buttons.push({ label: 'Skip', value: null, secondary: true });
+        // What the pick is for in the tab; what to do in the bar, beside the buttons.
         const id = await hud.prompt(
-          `${text} ${plain ? 'Tap a square.' : 'Tap a glowing square.'}`,
+          plain ? 'Tap a square.' : 'Tap a glowing square.',
           buttons,
           color,
           'move',
+          text,
         );
         this.board.clearChoices();
         return id;

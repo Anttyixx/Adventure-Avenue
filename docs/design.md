@@ -501,7 +501,13 @@ Each element: **purpose**, **placement**, **anatomy**, **spec**, **behavior**, t
   new size. When the heading leaves the bar empty, the bar gets `.tab-only` (buttons side by side,
   centered); the bar's min-width is the tab + 40px, cleared during the resize (`minWidth: 0` in
   the morph's keyframes) so it never snaps wider. A plain line with no options is status-like:
-  `.prompt-text.with-slot` puts an `.ab-slot` at its start and the chip stays round there. While a
+  `.prompt-text.with-slot` puts an `.ab-slot` at its start and the chip stays round there; an
+  instruction after an event passes that event as `prompt`'s `tab` ("You rolled 4." over "Tap a
+  glowing square to move there."), and prompts address the player as "you", never by name. On the
+  status line the chip stays inside the bar's live edge (8px in) while the bar resizes, and glides
+  when its slot jumps with no resize running. `abc-pop` squashes from the icon's feet
+  (`transform-origin: 50% 100%`, ease-in-out) so it lands where it left, and every chip icon keeps
+  `will-change: transform` so it doesn't shift a pixel when a loop pauses. While a
   pop-up blurs the screen the chip takes the bar's z-index, so it stays sharp with it.
   `updateInsets` adds the tab's headroom (`StatusChip.headroom`). Reduced motion: no
   icon loops or pops.
@@ -1077,7 +1083,9 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
   on phones): the status line (`.su-status`, centered, muted 12px; green when starting, red when
   blocked; in a teams game the host sees the **Random Teams** button `.sb-shuffle` in its place,
   the line kept for screen readers: built like Ready but blue, a flat `#6fa3ff`-`#3e7bfa` face
-  (no glow: it is not the main button), white Lilita 15px (12px on phones), 12px radius, lighter
+  (no glow: it is not the main button), white Lilita 15px (12px on phones), 12px radius (the
+  corner that meets the bar's rounded corner follows it: `calc(var(--sb-in) - 3px)`, Ready's
+  bottom right and Random Teams' top right, with `.sb-side` 3px in from the bar's edge), lighter
   on hover, pressed 1px down; `.sb-side.has-action` gives it and Ready equal shares of the height, Ready adding its
   padding on top so it stays the bigger button (about 3 to 2), with no gap. After a shuffle the players drop into their slots one by one, left to right (`dealIn`:
   from 28px up at half size, overshooting to 1.08, 440ms, 170ms apart), each team's frame glowing

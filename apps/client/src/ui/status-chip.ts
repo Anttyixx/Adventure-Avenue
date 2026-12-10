@@ -219,8 +219,14 @@ export class StatusChip {
       (s) => !s.closest('.ask-leaving') && s.offsetWidth,
     );
     if (slot) {
+      // The slot is laid out where it will be once the bar has finished resizing, and the bar's
+      // content is hidden past its edge until then; the chip isn't, so it stays inside the bar's
+      // live edge and rides along with it as the bar grows.
       const r = slot.getBoundingClientRect();
-      return { l: r.left - base.left, t: r.top - base.top, w: r.width, h: r.height };
+      const inset = 8;
+      const l = Math.min(Math.max(r.left, b.left + inset), b.right - inset - r.width);
+      const t = Math.min(Math.max(r.top, b.top + inset / 2), b.bottom - inset / 2 - r.height);
+      return { l: l - base.left, t: t - base.top, w: r.width, h: r.height };
     }
     // No line yet (the bar is waiting for its next message): the start of the bar.
     return { l: b.left - base.left + 12, t: b.top - base.top + (b.height - 28) / 2, w: 28, h: 28 };
@@ -233,6 +239,18 @@ export class StatusChip {
     el.classList.toggle('show', !!goal);
     if (goal) {
       let r = goal;
+      // The line's slot jumped (new words, a new layout) while nothing was resizing: glide there
+      // instead of snapping.
+      const at = this.at;
+      if (
+        !this.anim &&
+        at &&
+        this.mode === 'status' &&
+        !this.bar.classList.contains('morphing') &&
+        Math.hypot(goal.l - at.l, goal.t - at.t) > 6 &&
+        !matchMedia('(prefers-reduced-motion: reduce)').matches
+      )
+        this.anim = { from: { ...at }, t0: now, up: false };
       const a = this.anim;
       if (a) {
         const k = Math.min(1, (now - a.t0) / (a.up ? UP_MS : DOWN_MS));

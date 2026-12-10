@@ -80,7 +80,8 @@ export async function buyOnBoard(
   let sel: number | null = null;
   for (;;) {
     board.highlight = sel == null ? [] : [sel];
-    let body: string | HTMLElement = `${text} Tap a glowing square.`;
+    // Before a pick: what it is for in the tab, what to do in the bar.
+    let body: string | HTMLElement = 'Tap a glowing square.';
     if (sel != null) {
       const sq = G.nodes[sel];
       const owner = sq.owner >= 0 ? G.players[sq.owner] : null;
@@ -94,7 +95,13 @@ export async function buyOnBoard(
     const buttons: PromptButton<number | null>[] = [];
     if (sel != null) buttons.push({ label: 'Buy', value: BUY_PICKED, main: true });
     if (optional) buttons.push({ label: 'Skip', value: null, secondary: true });
-    const v: number | null = await hud.prompt<number | null>(body, buttons, p.color);
+    const v: number | null = await hud.prompt<number | null>(
+      body,
+      buttons,
+      p.color,
+      'property',
+      sel == null ? text : undefined,
+    );
     if (v === BUY_PICKED || v == null) {
       board.clearChoices();
       return v == null ? null : sel;

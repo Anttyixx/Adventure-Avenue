@@ -1162,7 +1162,7 @@ export async function openLab(app: HTMLElement, section?: string) {
         result(
           'Turn prompt',
           await hud.prompt(
-            `${cur().name}, it's your turn.`,
+            "It's your turn.",
             [
               { label: 'Roll', value: 'roll', main: true },
               { label: 'Sell stock', value: 'sell' },
@@ -1279,9 +1279,11 @@ export async function openLab(app: HTMLElement, section?: string) {
           new Map(dests.map((d) => [d.node, d.path])),
         );
         const node = await hud.prompt<number>(
-          `${p.name} rolled 4. Tap a glowing square to move there.`,
+          'Tap a glowing square to move there.',
           [],
           p.color,
+          'move',
+          'You rolled 4.',
         );
         board.clearChoices();
         result('Path choice', node);
@@ -1314,9 +1316,11 @@ export async function openLab(app: HTMLElement, section?: string) {
           (id) => hud.resolvePrompt(id),
         );
         const id = await hud.prompt<number | null>(
-          'Fly to any square. Tap a glowing square.',
+          'Tap a glowing square.',
           [{ label: 'Skip', value: null, secondary: true }],
           p.color,
+          'move',
+          'Fly to any square.',
         );
         board.clearChoices();
         result('Pick square', id);
@@ -1346,7 +1350,7 @@ export async function openLab(app: HTMLElement, section?: string) {
     {
       const KINDS: [IconKind, string, string][] = [
         ['wait', 'is deciding what to do...', 'Ready to roll?'],
-        ['move', 'is moving...', "it's your turn."],
+        ['move', 'is moving...', "It's your turn."],
         ['money', 'paid 120G in fees.', 'Sell this shop for 300G?'],
         ['property', 'bought a shop for 240G.', 'Buy this shop?'],
         ['card', 'drew a venture card.', 'Use this card?'],
@@ -1369,7 +1373,7 @@ export async function openLab(app: HTMLElement, section?: string) {
         const p = turnOf();
         // Someone watching never gets the question: they see the deciding player's status line.
         if (watching) return hud.status(`${p.name} is deciding... (${line})`, kind);
-        const q = kind === 'move' ? `${p.name}, ${title}` : title;
+        const q = title;
         const buttons =
           kind === 'move'
             ? [

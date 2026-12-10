@@ -1805,15 +1805,18 @@ player's color holding a glossy white animated icon for what is happening (a wal
 flipping coin for money, a popping house for property, and so on); the player's name stays in the
 sentence, in their color. "is moving..." ends in three bouncing dots. When a question comes, the
 chip lifts up out of the bar (rising a little past its spot, then settling), grows, and becomes a
-tab on the bar's top-left corner holding the icon and the question ("Rosa, it's your turn.",
+tab on the bar's top-left corner holding the icon and the question ("It's your turn.",
 "Buy this Bay Market shop?"); the facts and buttons stay in the bar, side by side, and the bar is
 at least as wide as the tab. When the question is answered the tab shrinks back into the status
 line along the same path as the bar's resize. The tab always holds the question's heading
 (the building picker's question, "Buy stock" or "Gift shares" over the stock bars, "Trade" while
 watching a trade); a long one wraps onto a second line. When one question replaces another, the
-tab glides to its new size. A line with no options at all (such as "Tap a glowing square to move
-there") is not a question: it reads like the status line, with the chip as a round icon at its
-start. The main button floats gently up and down while it
+tab glides to its new size. A line with no options at all is not a question: it reads like the status line, with the chip as
+a round icon at its start. When it tells the player to do something after an event, the tab still
+pops up holding the event ("You rolled 4.") and the bar holds the instruction ("Tap a glowing
+square to move there."). Prompts call the player "you", not their name ("It's your turn."). On the
+status line the chip stays inside the bar and slides along as the line grows. The popping house
+lands exactly where it took off. The main button floats gently up and down while it
 waits. When the bar's content changes, the old words lift away letter by letter and the
 new ones bounce in like a little wave, once the bar has made room for them. Questions stay short ("Buy this Bay
 Market shop?", "Buy out Milo's Bay Market shop at 5x?") and the numbers that go with them (price,

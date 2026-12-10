@@ -12,6 +12,17 @@
  */
 export const LAB_RECENT: { at: number; labels: string[] }[] = [
   {
+    at: 248,
+    labels: [
+      'Path choice (roll 4)',
+      'Pick any square',
+      'Turn prompt',
+      'Status icon: property',
+      'Status icon: suit',
+      'Action bar resize test',
+    ],
+  },
+  {
     at: 247,
     labels: [
       'Action bar resize test',

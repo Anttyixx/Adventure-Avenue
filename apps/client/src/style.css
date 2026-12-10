@@ -8534,7 +8534,12 @@ input[type='range'] {
   min-width: 0;
   line-height: 1.12;
 }
-/* Each kind of action's icon moves in its own small way while it shows. */
+/* Each kind of action's icon moves in its own small way while it shows. The icon always stays on
+   its own layer: a moving icon is drawn on fractions of a pixel, a still one on whole pixels, so
+   without this it would shift a pixel each time a move ends. */
+.ab-chip .abc-ico > * {
+  will-change: transform;
+}
 .ab-chip .abc-ico.k-move > * {
   animation: abc-walk 0.9s ease-in-out infinite;
 }
@@ -8543,7 +8548,9 @@ input[type='range'] {
 }
 .ab-chip .abc-ico.k-property > *,
 .ab-chip .abc-ico.k-suit > * {
-  animation: abc-pop 2s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+  animation: abc-pop 2s ease-in-out infinite;
+  /* Squash from the feet, so the icon lands on the spot it left from. */
+  transform-origin: 50% 100%;
 }
 .ab-chip .abc-ico.k-card > *,
 .ab-chip .abc-ico.k-alert > * {
@@ -8636,7 +8643,8 @@ input[type='range'] {
     transform: rotateY(360deg);
   }
 }
-/* A hop with a squash as it lands: never wider or taller than 1.08x, so it stays in the chip. */
+/* A hop with a squash as it lands, from the feet (transform-origin at the bottom), so it comes down
+   exactly where it started: never wider or taller than 1.08x, so it stays in the chip. */
 @keyframes abc-pop {
   0%,
   60%,
@@ -8646,10 +8654,13 @@ input[type='range'] {
   68% {
     transform: translateY(-2px) scale(0.96, 1.06);
   }
-  78% {
+  76% {
+    transform: none;
+  }
+  82% {
     transform: scale(1.08, 0.9);
   }
-  88% {
+  92% {
     transform: scale(0.98, 1.03);
   }
 }
@@ -17780,6 +17791,8 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
   flex-direction: column;
   justify-content: flex-end;
   gap: 6px;
+  /* Room for Ready's glow ring, so it never touches the bar's edge. */
+  margin: 3px 3px 3px 0;
 }
 .sb-status {
   display: flex;
@@ -17806,7 +17819,8 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
   width: 100%;
   padding: 6px;
   border: 0;
-  border-radius: 12px;
+  /* Its top right corner follows the bar's corner, like Ready's bottom right one. */
+  border-radius: 12px calc(var(--sb-in) - 3px) 12px 12px;
   background: linear-gradient(180deg, #6fa3ff, #3e7bfa);
   color: #fff;
   font: 400 15px/1.1 var(--head);
@@ -17831,7 +17845,9 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
 .sb-go {
   width: 100%;
   padding: 10px 8px;
-  border-radius: 12px;
+  /* The corner beside the bar's own corner follows its curve (the bar's inner corner less the
+     side's 3px margin), so the two never overlap. */
+  border-radius: 12px 12px calc(var(--sb-in) - 3px) 12px;
   font: 400 20px var(--head);
 }
 /* Ready is the action bar's main button: flat gold with the main button's glow, 12px corners,
