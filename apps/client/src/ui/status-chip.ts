@@ -135,7 +135,7 @@ export class StatusChip {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const pop = [
       { transform: 'scale(.4)', opacity: 0 },
-      { transform: 'scale(1.15)', opacity: 1, offset: 0.65 },
+      { transform: 'scale(1.08)', opacity: 1, offset: 0.65 },
       { transform: 'none', opacity: 1 },
     ];
     if (changed) icon.animate(pop, { duration: 340, easing: 'ease-out' });

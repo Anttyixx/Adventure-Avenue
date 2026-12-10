@@ -119,10 +119,10 @@ const rnd = (n: number) => Math.floor(Math.random() * n);
  * are easy to find. Update this list with each change.
  */
 const RECENT = new Set([
-  'Icons view: active player',
-  'Status icons: play all',
   'Status icon: move',
-  'Question tab: move',
+  'Status icon: property',
+  'Status icon: suit',
+  'Status icons: play all',
 ]);
 
 /**
