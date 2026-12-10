@@ -12,6 +12,15 @@
  */
 export const LAB_RECENT: { at: number; labels: string[] }[] = [
   {
+    at: 255,
+    labels: [
+      'Info: show a shop on the board',
+      'Player page over a choice',
+      'Info: player page',
+      'Team page (teams mode)',
+    ],
+  },
+  {
     at: 254,
     labels: [
       'Auction a property',

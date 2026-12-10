@@ -797,7 +797,9 @@ if (!(await ask(`Delete ${d.name}?`, 'Its 4 properties will be removed from the 
   and draws its parts (`riseIn` in `info.ts`, `.pv-donut.drawing`). No one-sided edges inside:
   property rows are inset tiles with a hairline, the district shown as a 2px ring round the
   building's picture. Player page net worth: the ring (140px, 104px on phones) has the net worth
-  in the middle (a part's share on hover); Cash / Properties (count) / Stock (shares) are inset rows;
+  in the middle (a part's share on hover); Cash / Properties (count) / Stock (shares) are inset rows
+  beside it (min 190px), dropping under the ring when the column is narrower (`.pv-mix` wraps;
+  the first column is at least 340px, so nothing runs into the next column);
   three quick facts below (`.pv-quick`): to the goal, suits held, lead over 2nd (green) or behind
   1st (red). Closing: its parts tuck away last first while the pop-up lifts a touch, then sinks
   and shrinks (`POP_OUT`). Every dialog (`hud.modal`) opens with the same rise (`pop-rise`) and
@@ -852,7 +854,8 @@ if (!(await ask(`Delete ${d.name}?`, 'Its 4 properties will be removed from the 
   edge, unowned cards `.unowned` dimmed to 55% with "For sale" or a dashed VACANT box);
   Stocks (`marketView(..., { split: true })`);
   a player (`playerOverview`: three columns. First: the head (sprite, name + CPU tag,
-  level/rank/suits, net worth in Lilita 26px at the right), an 8px goal bar (`.pv-goal`;
+  level/rank/suits, net worth in Lilita 26px at the right; the head wraps, so on a narrow page
+  the net worth drops below the name instead of squeezing it), an 8px goal bar (`.pv-goal`;
   hover/focus pops a `.pv-tip` with the percentage and what is left), a muted "Next promotion
   pays" line, then the ring chart. Second: properties as a one-column list (`.pv-row`: 4px
   district left edge, 40px building art on the left, then the kind in bold over the district with
@@ -1721,7 +1724,9 @@ then two panes. Left, the categories (`.lab-rail`, `LAB_TABS`): **New** (only th
 (`ui/lab-recent.ts`) that this device hasn't tapped and first saw no more than 5 pushes ago,
 counted with the build's commit count `BUILD.n`; remembered in `localStorage['aa-lab-new']`; a
 tapped control stops glowing at once and leaves New when the Lab next opens) first, then one per
-group of sections, each with its number of controls; the chosen one is gold on a gold 16% fill,
+group of sections (**Every bar use** gathers every scenario that fills the action bar, by sub-header,
+plus the pop-ups that take it over; its tiles tap the same control elsewhere in the Lab, so each
+scenario is written once), each with its number of controls; the chosen one is gold on a gold 16% fill,
 and a gold dot marks categories with new controls. Right, the controls (only this pane scrolls):
 each section has a small muted uppercase heading and note; big sections split into sub-headers
 (`sub` in `lab.ts`: `.lab-group` with a light 12.5px bold `h5` over a thin rule), then the

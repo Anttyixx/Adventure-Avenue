@@ -2128,7 +2128,7 @@ While View board has the pop-up out of the way, the screen is unlocked.
   what the **next promotion pays** on the right (`promotionPay`: a salary at the current level; in
   Teams `K.teamPromotion` of it); the **net worth breakdown** (an unfilled ring split into Cash,
   Properties and Stock, the hovered or biggest part's share in its middle, with a legend of values
-  and shares) and, once the game is over,
+  and shares beside it, or under it when the page is narrow; nothing on the page overlaps) and, once the game is over,
   **net worth over the game** (a line per round with the goal dashed; hover for each round's value;
   the fees, salary, dividends and commission totals are on the end-of-game results screen); (2) **properties** (no total beside the heading) as one list going down, by district: each row
   has the building's picture on the left and, on the right of it, what it is (the shop's look or

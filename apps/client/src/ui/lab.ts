@@ -101,6 +101,7 @@ const LAB_TABS: { id: string; title: string; sections: string[] }[] = [
   { id: 'new', title: 'New', sections: [] },
   { id: 'players', title: 'Players', sections: ['cards'] },
   { id: 'bar', title: 'Action bar', sections: ['prompts', 'banners'] },
+  { id: 'allbar', title: 'Every bar use', sections: ['allbar'] },
   { id: 'board', title: 'Board', sections: ['board'] },
   { id: 'turns', title: 'Turn moments', sections: ['turns'] },
   { id: 'dialogs', title: 'Dialogs', sections: ['dialogs'] },
@@ -3605,6 +3606,122 @@ export async function openLab(app: HTMLElement, section?: string) {
         location.reload();
       }),
     );
+  }
+
+  // Every use of the action bar in one place: each control runs the same scenario as its
+  // control elsewhere in the Lab (so there is one copy of each), grouped by what the bar is doing.
+  {
+    const s = addSection(
+      'allbar',
+      'Every action bar use',
+      'Each scenario that fills the action bar, plus the pop-ups that take it over.',
+    );
+    /** The Lab's own control with this label (outside this section), tapped for real. */
+    const same = (label: string, as = label) =>
+      btn(as, () => {
+        const orig = [...body.querySelectorAll<HTMLButtonElement>('.lab-row > button')].find(
+          (b) => b.textContent === label && !s.contains(b),
+        );
+        if (!orig) return hud.tick(`No control called "${label}".`);
+        orig.click();
+      });
+    const group = (title: string, labels: string[]) => {
+      sub(s, title);
+      for (let i = 0; i < labels.length; i += 4) row(s, ...labels.slice(i, i + 4).map((l) => same(l)));
+    };
+    group('Turn & moving', [
+      'Turn prompt',
+      'Path choice (roll 4)',
+      'Path choice (watching)',
+      'Pick any square',
+      'Roll and choose where to land',
+      'Taxi / fly anywhere (no highlights)',
+      'Cannon target',
+      'Motel stop',
+      'Team dice tray',
+      'Team dice tray (teammate watching)',
+      'Pass the device',
+    ]);
+    group('Shops', [
+      'Buy prompt',
+      'Circus upgrade',
+      'Bid prompt',
+      'Build',
+      'Renovate',
+      'Invest',
+      'No shops to invest in',
+      'Buyout (5x)',
+      'Hostile takeover (venture card)',
+      'Swap target',
+      'Debt',
+    ]);
+    group('Stocks', [
+      'Buy stock',
+      'Buy stock (shaken district)',
+      'Buy stock (10% off)',
+      'Sell stock',
+      'Sell stock (20% above)',
+      'Gift shares (venture card)',
+      'Bull market (venture card)',
+      'Bear market (venture card)',
+    ]);
+    group('Trades & auctions', [
+      'Propose trade',
+      'Propose team trade',
+      'Trade offer received',
+      'Teammate trade offer',
+      'Auction a property',
+      'Live auction',
+      'Live auction (two players here)',
+    ]);
+    group('Venture & arcade', [
+      'Venture grid (play)',
+      'Venture (CPU view)',
+      'Lucky Reels',
+      'Memory Blocks',
+      'Coin Derby',
+      'Lucky Wheel',
+      'Treasure Split',
+    ]);
+    group('Status line', [
+      'Status: last action',
+      'Status: waiting on',
+      'Status icons: play all',
+      'Action lifecycle',
+      'Turn handoff',
+      'Repeated status text',
+      'Action bar: too many choices',
+      'Action bar resize test',
+    ]);
+    // Pop-ups that put their own bar (and tab) in place of the game's, and ones that leave it be.
+    sub(s, 'Pop-ups over the bar');
+    row(
+      s,
+      same('Info: player page'),
+      same('Team page (teams mode)'),
+      btn('Info: show a shop on the board', () => {
+        const mine = G.nodes.find((q) => q.owner === cur().id) ?? G.nodes.find((q) => q.owner >= 0);
+        if (!mine) return hud.tick('Nobody owns a shop yet.');
+        if (hud.infoPage !== cur().id) hud.toggleInfo(cur().id);
+        window.setTimeout(() => hud.findOnBoard(mine.id), 400);
+      }),
+      btn('Player page over a choice', async () => {
+        const sq = G.nodes.find((q) => q.t === 'shop')!;
+        const ask = hud.prompt(
+          question(`Buy this ${shortName(G, sq)}?`, [['Price', fmt(sq.value), 'big']]),
+          [
+            { label: 'Buy', value: true, main: true },
+            { label: 'Pass', value: false, secondary: true },
+          ],
+          cur().color,
+          'property',
+        );
+        window.setTimeout(() => hud.toggleInfo(cur().id), 700);
+        result('Player page over a choice', await ask);
+      }),
+    );
+    row(s, same('Info: game page'), same('Info: stocks page'), same('Info: properties page'), same('Guide'));
+    row(s, same('Game menu'), same('Game log'));
   }
 
   // A link to a section (from the dev menu) opens its tab.
