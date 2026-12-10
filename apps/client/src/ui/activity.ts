@@ -2,7 +2,7 @@
  * What a player is doing while the game waits on their choice, for the status line and the
  * waiting line in the game log ("Rosa is buying stocks...").
  */
-import type { DecisionRequest, GameEvent, GameState } from '@aa/engine';
+import { buildingName, type DecisionRequest, type GameEvent, type GameState } from '@aa/engine';
 import type { IconKind } from './log';
 
 export interface Activity {
@@ -170,8 +170,14 @@ export function paymentActivity(G: GameState, event: Extract<GameEvent, { type: 
   switch (event.reason) {
     case 'Purchase':
       return payer ? result(`${payer} bought a property for ${amount}.`) : null;
-    case 'Construction':
-      return payer ? result(`${payer} built a new building for ${amount}.`) : null;
+    // The builder stands on the plot, which already holds the new building: name it.
+    case 'Construction': {
+      const b = G.nodes[G.players[event.from]?.node ?? -1]?.b;
+      const what = b ? buildingName(b) : 'new building';
+      return payer
+        ? result(`${payer} built ${/^[AEIOU]/.test(what) ? 'an' : 'a'} ${what} for ${amount}.`)
+        : null;
+    }
     // A buyout has multiple payments. Do not mistake a single payment for its total price.
     case 'Buyout':
       return payer ? result(`${payer} bought out a rival property.`) : null;
@@ -213,7 +219,7 @@ export function paymentLogMatches(
   if (!actor || !text.startsWith(`${actor} `)) return false;
   const patterns: Record<string, RegExp> = {
     Purchase: / bought a shop for /,
-    Construction: / built a /,
+    Construction: / built an? /,
     Buyout: / bought out /,
     Renovation: / renovated into /,
     Investment: / invested /,

@@ -63,6 +63,8 @@ import {
   debtOnBoard,
   feeIfOwned,
   ask,
+  askFacts,
+  keepRow,
   bold,
   renovateOnBoard,
   tradeOnBoard,
@@ -1100,13 +1102,7 @@ export class HotSeat implements GameIO {
           mr?.bonus && mr.value + mr.bonus === req.steps
             ? `${did} ${mr.value} + ${mr.bonus} saved = ${req.steps} spaces`
             : `${did} ${req.steps}`;
-        const node = await hud.prompt<number>(
-          'Tap a glowing square to move there.',
-          [],
-          color,
-          'move',
-          `You ${rolled}.`,
-        );
+        const node = await hud.prompt<number>('Pick where to stop.', [], color, 'move', `You ${rolled}.`);
         this.board.clearChoices();
         this.board.walkTarget = node;
         await this.wait(T.afterChoice);
@@ -1115,10 +1111,9 @@ export class HotSeat implements GameIO {
 
       case 'buyShop':
         return hud.prompt(
-          ask(`Buy this ${shortName(G, G.nodes[req.sq])}?`, [
-            'Rivals will pay ',
-            bold(fmt(feeIfOwned(G, req.sq, p.id))),
-            ' here',
+          askFacts(`Buy this ${shortName(G, G.nodes[req.sq])}?`, [
+            ['Rivals pay', fmt(feeIfOwned(G, req.sq, p.id))],
+            keepRow(p, req.price),
           ]),
           [
             { label: 'Pass', value: false, secondary: true },
@@ -1204,8 +1199,8 @@ export class HotSeat implements GameIO {
         const text = {
           balloon: 'Fly to any square.',
           zoom: 'Zoom to any square.',
-          agency: 'Pick an unowned shop to buy at its value.',
-          forcedBuyout: "Pick a rival's shop to buy for 5x its value.",
+          agency: 'Pick an unowned shop to buy.',
+          forcedBuyout: "Pick a rival's shop to buy out.",
           taxi: 'Taxi!',
         }[req.purpose];
         const price = (id: number) =>
@@ -1238,11 +1233,7 @@ export class HotSeat implements GameIO {
         if (req.optional) buttons.push({ label: 'Skip', value: null, secondary: true });
         // What the pick is for in the tab; what to do in the bar, beside the buttons.
         const id = await hud.prompt(
-          req.purpose === 'taxi'
-            ? 'Ride to any special square and use it.'
-            : plain
-              ? 'Tap a square.'
-              : 'Tap a glowing square.',
+          req.purpose === 'taxi' ? 'Ride to any special square and use it.' : 'Pick the square to go to.',
           buttons,
           color,
           'move',

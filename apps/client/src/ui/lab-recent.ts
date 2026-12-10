@@ -12,6 +12,23 @@
  */
 export const LAB_RECENT: { at: number; labels: string[] }[] = [
   {
+    at: 261,
+    labels: [
+      'Buy prompt',
+      'Buyout (5x)',
+      'Hostile takeover (venture card)',
+      'Buy stock',
+      'Sell stock',
+      'Build',
+      'Renovate',
+      'Team dice tray',
+      'Invest',
+      'Path choice (roll 4)',
+      'Pick any square',
+      'Turn prompt',
+    ],
+  },
+  {
     at: 260,
     labels: ['Buyout (5x)', 'Trade offer received'],
   },

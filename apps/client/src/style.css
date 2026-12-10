@@ -105,10 +105,6 @@ button {
   background: linear-gradient(#ff6b6b, #e5484d);
   color: #fff;
 }
-/* A red main button's price line (e.g. a 5x buyout) stays light on the red. */
-.btn.no .bl > small {
-  color: rgba(255, 255, 255, 0.85);
-}
 .btn.no:hover:not(:disabled) {
   background: linear-gradient(#ff8585, #f05a5f);
 }
@@ -5397,6 +5393,27 @@ input[type='range'] {
   margin: 2px 0 0;
   font-size: 11px;
 }
+/* Buy (or Sell) and Skip fill the bar's height, the main one the bigger of the two. */
+.stock-bar .tb-btns {
+  align-self: stretch;
+  gap: 6px;
+  min-width: 168px;
+}
+.prompt-center .stock-bar .tb-btns .btn {
+  font-size: 15px;
+  padding: 6px 14px;
+}
+.prompt-center .stock-bar .tb-btns .btn.main {
+  flex: 1.7;
+  font-size: 19px;
+  padding: 8px 18px;
+}
+.stock-bar .tb-btns .btn.main .bl > small {
+  font-size: 13px;
+}
+.prompt-center .stock-bar .tb-btns .btn.ghost {
+  flex: 1;
+}
 @media (max-height: 500px), (max-width: 760px) {
   .hud > .stock-layer {
     padding: calc(var(--top-free, 40px) + 2px) 8px var(--ask-free, 120px);
@@ -5448,6 +5465,21 @@ input[type='range'] {
   }
   .stock-bar .m-line.held {
     display: none;
+  }
+  .stock-bar .tb-btns {
+    gap: 4px;
+    min-width: 110px;
+  }
+  .prompt-center .stock-bar .tb-btns .btn {
+    font-size: 12px;
+    padding: 3px 8px;
+  }
+  .prompt-center .stock-bar .tb-btns .btn.main {
+    font-size: 14px;
+    padding: 4px 10px;
+  }
+  .stock-bar .tb-btns .btn.main .bl > small {
+    font-size: 10px;
   }
   .stock-pop .modal-head {
     display: none;
@@ -8940,6 +8972,52 @@ input[type='range'] {
   color: #5a4300;
   opacity: 1;
 }
+/* A red button's price line (e.g. a 5x buyout) is white, so it reads on the red. */
+.btn.no .bl > small,
+.btn.main.no .bl > small {
+  color: #fff;
+  opacity: 1;
+  text-shadow: 0 1px 1px rgba(90, 0, 0, 0.35);
+}
+/* The main button stands out: bigger than the options beside it, which are a little smaller. */
+.prompt-center .btn-row > .btn.main:not(.big) {
+  font-size: 19px;
+  padding: 11px 26px;
+}
+.prompt-center .btn-row > .btn.main.two:not(.big) {
+  padding: 7px 26px;
+  min-height: 58px;
+}
+.prompt-center .btn-row > .btn.main .bl > small {
+  font-size: 13px;
+}
+.prompt-center .btn-row:has(> .btn.main) > .btn:not(.main):not(.pic) {
+  font-size: 15px;
+  padding: 8px 16px;
+}
+.prompt-center .btn-row:has(> .btn.main.two) > .btn:not(.main):not(.pic) {
+  min-height: 46px;
+}
+@media (max-height: 500px), (max-width: 760px) {
+  .prompt-center .btn-row > .btn.main:not(.big) {
+    font-size: 15px;
+    padding: 6px 15px;
+  }
+  .prompt-center .btn-row > .btn.main.two:not(.big) {
+    padding: 4px 15px;
+    min-height: 44px;
+  }
+  .prompt-center .btn-row > .btn.main .bl > small {
+    font-size: 11px;
+  }
+  .prompt-center .btn-row:has(> .btn.main) > .btn:not(.main):not(.pic) {
+    font-size: 12px;
+    padding: 5px 10px;
+  }
+  .prompt-center .btn-row:has(> .btn.main.two) > .btn:not(.main):not(.pic) {
+    min-height: 36px;
+  }
+}
 /* The turn's Roll (or Ready to roll): bigger, with a die before its name. */
 .prompt-center .btn.big {
   display: inline-flex;
@@ -8968,6 +9046,38 @@ input[type='range'] {
 }
 .prompt-center .rich-body:has(> .q-hint) {
   align-items: flex-end;
+}
+/* A few short facts beside the buttons, one per line: the label muted, the amount bold on the
+   right ("Rivals pay 85G" / "You keep 1,200G"). */
+.q-facts {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 2px 14px;
+  align-items: baseline;
+  font-size: 14px;
+  line-height: 1.25;
+  color: var(--muted);
+}
+.q-facts b {
+  justify-self: end;
+  font-size: 15px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.q-facts b.bad {
+  color: var(--bad);
+}
+.prompt-center .rich-body:has(> .q-facts) {
+  align-items: flex-end;
+}
+@media (max-height: 500px), (max-width: 760px) {
+  .q-facts {
+    gap: 0 10px;
+    font-size: 11px;
+  }
+  .q-facts b {
+    font-size: 12px;
+  }
 }
 /* In debt: the red box, then the hint beside it. */
 .prompt-center .rich-body:has(> .q-debt) {
@@ -13308,7 +13418,7 @@ div.sl-inline label {
    resizes while choosing. Phones show the cards as picture + price only (the panel names it). */
 .bp {
   display: grid;
-  grid-template-columns: auto 236px;
+  grid-template-columns: auto 260px;
   grid-template-areas: 'cards panel';
   align-items: stretch;
   gap: 16px;
@@ -13421,7 +13531,7 @@ div.sl-inline label {
   min-width: 0;
 }
 .bp-det {
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.35;
 }
 .bp-det p {
@@ -13451,6 +13561,24 @@ div.sl-inline label {
 .bp-hint {
   color: var(--muted);
 }
+/* Renovating: the cost's breakdown (Price 200G + Swap 150G = 350G) as a slim inset strip. */
+.bp-break {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin-top: 6px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.22);
+  color: var(--muted);
+  font-size: 13px;
+}
+.bp-break b {
+  color: var(--text);
+}
+.bp-break .bp-sum b {
+  color: var(--accent);
+}
 .bp-note {
   font-weight: 700;
   color: var(--accent);
@@ -13467,14 +13595,26 @@ div.sl-inline label {
     transform: translateY(4px);
   }
 }
+/* Skip and Build fill the panel's width, Build the bigger of the two. */
 .bp-actions {
-  display: flex;
-  justify-content: flex-end;
+  display: grid;
+  grid-template-columns: 1fr 1.5fr;
   align-items: center;
   gap: 8px;
 }
 .bp-actions .btn {
   white-space: nowrap;
+  width: 100%;
+  font-size: 15px;
+  padding: 10px 8px;
+}
+.prompt-center .bp-actions .btn.main.two {
+  font-size: 19px;
+  padding: 7px 8px;
+  min-height: 60px;
+}
+.bp-actions .btn.main .bl > small {
+  font-size: 13px;
 }
 /* The picker is taller than a one-line question: let the bar and its text area fit it. */
 .prompt-center:has(.bp) {
@@ -13524,12 +13664,25 @@ div.sl-inline label {
   .bp-cost {
     font-size: 12px;
   }
+  .bp-break {
+    margin-top: 4px;
+    padding: 2px 7px;
+    font-size: 10px;
+  }
   .bp-actions {
     gap: 5px;
   }
   .bp-actions .btn {
-    padding: 5px 10px;
-    font-size: 13px;
+    padding: 5px 6px;
+    font-size: 12px;
+  }
+  .prompt-center .bp-actions .btn.main.two {
+    font-size: 15px;
+    padding: 4px 6px;
+    min-height: 42px;
+  }
+  .bp-actions .btn.main .bl > small {
+    font-size: 10px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -17189,6 +17342,17 @@ button.team-chip:active {
   display: flex;
   align-items: center;
   gap: 18px;
+}
+/* Go is big, matching the dice beside it. */
+.prompt-center:has(.team-pick) .btn-row > .btn.main {
+  font-size: 22px;
+  padding: 14px 34px;
+}
+@media (max-height: 500px), (max-width: 760px) {
+  .prompt-center:has(.team-pick) .btn-row > .btn.main {
+    font-size: 17px;
+    padding: 9px 22px;
+  }
 }
 .team-pick-q {
   max-width: 190px;

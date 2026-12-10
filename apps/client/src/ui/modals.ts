@@ -623,9 +623,7 @@ export function buildPrompt(
   // shows the hovered or picked building (what it does for rivals and for you), with Skip and
   // Build under it. The panel keeps its size, so the bar never resizes while choosing.
   const title = h('div', { class: 'bp-title' }, text);
-  const empty = extra
-    ? `Each costs its price + ${fmt(extra)} to swap in. Tap one to see what it does.`
-    : 'Tap a building to see what it does.';
+  const empty = 'Tap a building to see what it does.';
   const det = h('div', { class: 'bp-det', role: 'status', 'aria-live': 'polite' });
   // The cost of the building picked sits under Build; before a pick it says to pick one, so the
   // button keeps its size.
@@ -651,6 +649,17 @@ export function buildPrompt(
       h('p', null, h('em', null, 'Rivals: '), BUILDING_INFO[b].rival),
       h('p', null, h('em', null, 'You: '), BUILDING_INFO[b].owner),
     );
+    // Renovating: how the cost adds up (the building's price plus the swap fee).
+    if (extra)
+      det.append(
+        h(
+          'div',
+          { class: 'bp-break' },
+          h('span', null, 'Price ', h('b', null, fmt(def.cost))),
+          h('span', null, '+ Swap ', h('b', null, fmt(extra))),
+          h('span', { class: 'bp-sum' }, '= ', h('b', null, fmt(cost(b)))),
+        ),
+      );
     if (why) det.append(h('p', { class: 'bp-note bad' }, why));
     else if (over)
       det.append(h('p', { class: 'bp-note' }, 'More than your cash: sell at the end of your turn.'));

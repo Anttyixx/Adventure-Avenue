@@ -84,6 +84,8 @@ import {
   feeIfOwned,
   question,
   ask,
+  askFacts,
+  keepRow,
   bold,
   cannonOnBoard,
   debtOnBoard,
@@ -1215,10 +1217,9 @@ export async function openLab(app: HTMLElement, section?: string) {
         result(
           'Buy prompt',
           await hud.prompt(
-            ask(`Buy this ${shortName(G, sq)}?`, [
-              'Rivals will pay ',
-              bold(fmt(feeIfOwned(G, sq.id, cur().id))),
-              ' here',
+            askFacts(`Buy this ${shortName(G, sq)}?`, [
+              ['Rivals pay', fmt(feeIfOwned(G, sq.id, cur().id))],
+              keepRow(cur(), sq.value),
             ]),
             [
               { label: 'Buy', sub: `Price ${fmt(sq.value)}`, value: true, main: true },
@@ -1277,13 +1278,7 @@ export async function openLab(app: HTMLElement, section?: string) {
           (id) => hud.resolvePrompt(id),
           new Map(dests.map((d) => [d.node, d.path])),
         );
-        const node = await hud.prompt<number>(
-          'Tap a glowing square to move there.',
-          [],
-          p.color,
-          'move',
-          'You rolled 4.',
-        );
+        const node = await hud.prompt<number>('Pick where to stop.', [], p.color, 'move', 'You rolled 4.');
         board.clearChoices();
         result('Path choice', node);
       }),
@@ -1315,7 +1310,7 @@ export async function openLab(app: HTMLElement, section?: string) {
           (id) => hud.resolvePrompt(id),
         );
         const id = await hud.prompt<number | null>(
-          'Tap a glowing square.',
+          'Pick the square to go to.',
           [{ label: 'Skip', value: null, secondary: true }],
           p.color,
           'move',
@@ -2108,7 +2103,7 @@ export async function openLab(app: HTMLElement, section?: string) {
             pick,
             p,
             options,
-            "Pick a rival's shop to buy for 5x its value.",
+            "Pick a rival's shop to buy out.",
             (id) => G.nodes[id].value * K.buyoutX,
             true,
           ),
@@ -3708,9 +3703,9 @@ export async function openLab(app: HTMLElement, section?: string) {
       btn('Player page over a choice', async () => {
         const sq = G.nodes.find((q) => q.t === 'shop')!;
         const choice = hud.prompt(
-          ask(`Buy this ${shortName(G, sq)}?`, [
-            'Rivals will pay ',
-            bold(fmt(feeIfOwned(G, sq.id, cur().id))),
+          askFacts(`Buy this ${shortName(G, sq)}?`, [
+            ['Rivals pay', fmt(feeIfOwned(G, sq.id, cur().id))],
+            keepRow(cur(), sq.value),
           ]),
           [
             { label: 'Buy', sub: `Price ${fmt(sq.value)}`, value: true, main: true },

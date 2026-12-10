@@ -89,21 +89,33 @@ export async function buyOnBoard(
   for (;;) {
     board.highlight = sel == null ? [] : [sel];
     // Before a pick: what it is for in the tab, what to do in the bar.
-    let body: string | HTMLElement = 'Tap a glowing square.';
+    let body: string | HTMLElement = 'Each shop shows its price on the board.';
     if (sel != null) {
-      const sq = G.nodes[sel];
-      const owner = sq.owner >= 0 ? G.players[sq.owner] : null;
+      const sq: Square = G.nodes[sel];
+      const owner: Player | null = sq.owner >= 0 ? G.players[sq.owner] : null;
       const cost = price(sel);
-      body = ask(
-        `Buy ${owner ? `${owner.name}'s ` : ''}${squareName(G, sq)}?`,
-        takeover
-          ? [`${K.buyoutX}x its value. You keep `, bold(fmt(p.cash - cost))]
-          : ['You keep ', bold(fmt(p.cash - cost))],
-      );
+      body =
+        takeover && owner
+          ? askFacts(`Buy out ${owner.name}'s ${shortName(G, sq)}?`, [
+              ['Shop value', fmt(sq.value)],
+              [`${owner.name} gets`, fmt(sq.value * K.buyoutOwnerX)],
+              keepRow(p, cost),
+            ])
+          : askFacts(`Buy ${owner ? `${owner.name}'s ` : ''}${squareName(G, sq)}?`, [
+              ['Rivals pay', fmt(feeIfOwned(G, sel, p.id))],
+              keepRow(p, cost),
+            ]);
     }
     const buttons: PromptButton<number | null>[] = [];
+    // A takeover's main button is red, like the buyout on landing: it costs 5x the shop's value.
     if (sel != null)
-      buttons.push({ label: 'Buy', sub: `Price ${fmt(price(sel))}`, value: BUY_PICKED, main: true });
+      buttons.push({
+        label: takeover ? 'Buy out' : 'Buy',
+        sub: `Price ${fmt(price(sel))}`,
+        value: BUY_PICKED,
+        main: true,
+        danger: takeover,
+      });
     if (optional) buttons.push({ label: 'Skip', value: null, secondary: true });
     const v: number | null = await hud.prompt<number | null>(
       body,
@@ -156,6 +168,27 @@ export function question(text: string, chips: [string, string | Node, string?][]
  */
 export function ask(text: string, hint: (string | Node)[], ...lead: Node[]): HTMLElement {
   return titled(text, ...lead, h('span', { class: 'q-hint' }, ...hint));
+}
+
+/**
+ * A question for the action bar with a few short facts beside the buttons, one per line (label
+ * on the left, the amount in bold on the right), e.g. "Rivals pay 85G" / "You keep 1,200G". The
+ * question goes in the tab; the price itself goes on the main button (`sub`).
+ */
+export function askFacts(text: string, rows: [string, string, string?][]): HTMLElement {
+  return titled(
+    text,
+    h(
+      'div',
+      { class: 'q-facts' },
+      ...rows.flatMap(([k, v, cls]) => [h('span', null, k), h('b', { class: cls ?? '' }, v)]),
+    ),
+  );
+}
+
+/** "You keep" after paying `cost`: red when it is more than the player's cash. */
+export function keepRow(p: Player, cost: number): [string, string, string?] {
+  return ['You keep', fmt(p.cash - cost), p.cash < cost ? 'bad' : undefined];
 }
 
 /** A bold part of a hint line (the number that matters). */
@@ -231,9 +264,9 @@ export async function renovateOnBoard(
       ctx,
       plots.map((s) => s.id),
       p.color,
-      `Tap one of your buildings. Swapping it costs the new building's price + ${fmt(K.renovate)}.`,
+      'Tap a building you want to renovate.',
       [],
-      { tab: 'Select a building to renovate', kind: 'property' },
+      { tab: 'Renovate a building', kind: 'property' },
     );
     if (id == null) return null;
     const sq = G.nodes[id as number];
@@ -343,9 +376,10 @@ export function buyoutPrompt(ctx: PickCtx, p: Player, sqId: number, price: numbe
   const sq = G.nodes[sqId];
   const owner = G.players[sq.owner];
   return hud.prompt(
-    ask(`Buy out ${owner.name}'s ${shortName(G, sq)}?`, [
-      `${K.buyoutX}x its value. ${owner.name} gets `,
-      bold(fmt(sq.value * K.buyoutOwnerX)),
+    askFacts(`Buy out ${owner.name}'s ${shortName(G, sq)}?`, [
+      ['Shop value', fmt(sq.value)],
+      [`${owner.name} gets`, fmt(sq.value * K.buyoutOwnerX)],
+      keepRow(p, price),
     ]),
     [
       { label: 'No thanks', value: false, secondary: true },

@@ -523,7 +523,7 @@ price. Cap: max value = base x (1 + k), x 1.5 if dominated. When none of the pla
 take more (all at their cap, or they own only vacant-plot buildings), nothing is asked: the game
 says "Rosa has no shops to invest in." (or "has no money to invest" when nothing can pay for it).
 The tab asks "Invest in one of your shops?" ("Invest in your shop?" with one) and the bar says
-"Tap a glowing shop to invest up to 500G in it." while the shops that can grow glow on the board,
+"Pick a shop you would like to invest in." ("Pick your shop to invest in it.") while the shops that can grow glow on the board,
 with a Don't invest button; the amount picker follows.
 
 **Buyouts.** After paying a fee at a rival's shop, 3-Star Shop or other vacant-plot building (or
@@ -587,16 +587,17 @@ the Guide's Buildings tab says the same during a game ("2 left to build").
 - **Checking in:** only players passing with spaces left may choose **Check in** or **Keep moving**. Check-in ends this move and turn (after any debt is settled), pays the lodging fee once, and saves the unused spaces in `Player.motelMoves`. Rivals pay the owner; owners pay 100G to the bank. Closed motels do not offer check-in. No investment or buyout choice follows a check-in.
 - **Two dice:** at a check-in the die beside the player turns to the spaces saved and flies into the motel (the action bar says "Rosa checked in and saved 2 spaces."). On the next roll the saved die pops out of the motel and lands beside the new die, so no die ever shows more than 7. Walking uses the saved die first (the left one, it counts down and pops away at 0), then the new die (the right one).
 - **Checking in again:** only this turn's die can be saved. If the player checks in at a motel while saved spaces are still left, the motel keeps what is left of the new die (`min(spaces left, die)`) and the rest of the old saved die is lost: it puffs away on screen.
-- **Next roll:** add saved spaces to the next die roll, then clear them. A roll of 5 with 2 saved spaces moves 7; the new die still shows 5 and the action bar shows the addition, both in the roll result and when picking where to go ("Rosa rolled 5 + 2 saved = 7 spaces. Tap a glowing square to move there."). Saved movement survives save/load and online reconnection. A player card shows a mini die (the board's die, showing 2) at the character's bottom right while waiting. Checking in also allows departure in any direction next turn.
+- **Next roll:** add saved spaces to the next die roll, then clear them. A roll of 5 with 2 saved spaces moves 7; the new die still shows 5 and the action bar shows the addition, both in the roll result and when picking where to go ("You rolled 5 + 2 saved = 7 spaces." over "Pick where to stop."). Saved movement survives save/load and online reconnection. A player card shows a mini die (the board's die, showing 2) at the character's bottom right while waiting. Checking in also allows departure in any direction next turn.
 - **Normal landing:** never asks about check-in and saves no spaces. A rival pays the normal fee; an owner may invest as before. Passing without checking in is free.
 - **CPUs:** check in with at least 2 spaces to carry and 600G cash remaining after lodging, regardless of who owns the motel.
 - **The Home is retired:** the Motel took its place in the build list. Games saved with a Home
   keep it working as before (rivals pay 60G x the owner's level; the owner calls everyone home).
 - Closed owners (on a break) charge nothing and their Estate Agency does not trigger.
 - **Renovate** (before rolling): swap a building for any other for the new building's cost + 150G.
-  Value resets to the new cost; circus tier and checkpoint toll reset. The tab says "Select a
-  building to renovate" and the bar has the details ("Tap one of your buildings. Swapping it costs
-  the new building's price + 150G."); then the building picker asks "Renovate your X into what?".
+  Value resets to the new cost; circus tier and checkpoint toll reset. The tab says "Renovate a
+  building" and the bar says "Tap a building you want to renovate."; then the building picker asks
+  "Renovate your X into what?", and its details panel adds the cost's breakdown for the building
+  picked ("Price 200G + Swap 150G = 350G").
 - **Selling:** a plot sold to the bank in debt returns to vacant (no auction). Plots can be traded
   and voluntarily auctioned like shops.
 - In Easy rules, plot squares are ordinary shops.
@@ -1709,9 +1710,12 @@ value changes swells with a green "+" or red "-" label. Property choices (invest
 auctions, renovations, debt sales, buyout and agency cards, the cannon) are made by tapping the
 board; the rest of the board dims. **Buying a shop from a venture card** (Hostile takeover: a
 rival's shop for 5x its value; Estate Agency: an unowned shop at its value): the action bar never
-lists the shops. It says what to do with only **Skip**; tapping a glowing shop marks it (spreading
-rings) and the bar asks "Buy Ivy's Bay Market for 2,350G?" with the price (the shop's value too for a
-takeover) and the player's cash after, and **Buy** (gold) and **Skip**. Tapping another shop
+lists the shops. The tab says what to pick ("Pick a rival's shop to buy out.", "Pick an unowned shop to
+buy.") and the bar "Each shop shows its price on the board." with only **Skip**; tapping a lit shop
+marks it (spreading rings) and the tab asks "Buy out Ivy's Bay Market?" (Estate Agency: "Buy Bay
+Market?") with the same facts as landing (shop value, what the owner gets and what you keep; or
+what rivals would pay and what you keep), **Skip** and **Buy out** in red (Estate Agency: **Buy**
+in gold), the price under it. Tapping another shop
 switches to it; Buy buys the marked one. Online games show a "Room ABCD" button above the player cards. A player holding all four suits has
 glowing suits on their card. Arcade games and venture picks open for everyone, so other players
 watch them being played; their result screen closes by itself or with Close.
@@ -1814,9 +1818,12 @@ side in one row with **the main (gold) button always last, at the right end** (P
 turn's other options then a bigger **Roll** with a die). Nothing divides the parts of the bar. A
 button with a price shows it as a smaller second line under its name: Buy / "Price 391G", Buy out /
 "Price", Upgrade and Build / "Cost", Bid / "Your bid", Check in / "Fee", Auction it / "Starts at",
-Sell it / "You get". The one detail worth knowing sits in small text right beside the buttons
-("Rivals will pay 85G here", "5x its value. Milo gets 240G", "Ends your turn. +3 spaces on your
-next roll"). A buyout's main button is red instead of gold, as a warning (it costs 5x the shop's value). In debt, a red "In debt" box comes first and the two ways out are equal plain buttons
+Sell it / "You get". The main button is bigger than the options beside it, which are a little
+smaller. The one detail worth knowing sits in small text right beside the buttons ("Ends your
+turn. +3 spaces on your next roll"); buying and buying out list short facts there instead, one per
+line: "Rivals pay 85G" and "You keep 1,200G" (red when it is more than your cash) for a shop;
+"Shop value", "Milo gets" and "You keep" for a buyout. A buyout's main button is red instead of
+gold, as a warning (it costs 5x the shop's value), and its price line is white. In debt, a red "In debt" box comes first and the two ways out are equal plain buttons
 (neither gold): **Sell property** ("Pick on the board": the bar then asks to tap a property, with
 Back) and **Sell stock** (what all your stock is worth under it); tapping a lit property works at
 once too. Only when the buttons don't fit beside the question (they
@@ -1838,8 +1845,8 @@ line along the same path as the bar's resize. The tab always holds the question'
 watching a trade); a long one wraps onto a second line. When one question replaces another, the
 tab glides to its new size. A line with no options at all is not a question: it reads like the status line, with the chip as
 a round icon at its start. When it tells the player to do something after an event, the tab still
-pops up holding the event ("You rolled 4.") and the bar holds the instruction ("Tap a glowing
-square to move there."). Prompts call the player "you", not their name ("It's your turn."). On the
+pops up holding the event ("You rolled 4.") and the bar holds the instruction ("Pick where to
+stop."). Prompts call the player "you", not their name ("It's your turn."). On the
 status line the chip stays inside the bar and slides along as the line grows. The popping house
 lands exactly where it took off. The moving die gives a few small shakes, then one full spin, then
 rests a moment. A pop-up that shows its own options in the action bar (a player's info page, or a

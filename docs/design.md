@@ -506,8 +506,8 @@ Each element: **purpose**, **placement**, **anatomy**, **spec**, **behavior**, t
   centered); the bar's min-width is the tab + 40px, cleared during the resize (`minWidth: 0` in
   the morph's keyframes) so it never snaps wider. A plain line with no options is status-like:
   `.prompt-text.with-slot` puts an `.ab-slot` at its start and the chip stays round there; an
-  instruction after an event passes that event as `prompt`'s `tab` ("You rolled 4." over "Tap a
-  glowing square to move there."), and prompts address the player as "you", never by name. On the
+  instruction after an event passes that event as `prompt`'s `tab` ("You rolled 4." over "Pick where
+  to stop."), and prompts address the player as "you", never by name. On the
   status line the chip keeps the slot's distance from the bar's live start edge while the bar resizes
   (the content is pinned at the end size; a centered bar's edge moves), stays 8px inside it, and glides
   when its slot jumps with no resize running. `abc-pop` squashes from the icon's feet
@@ -556,24 +556,31 @@ Each element: **purpose**, **placement**, **anatomy**, **spec**, **behavior**, t
   button as a second line (`sub`: "Price", "Cost", "Your bid", "Fee", "Starts at", "You gain");
   the one detail worth knowing goes in a small muted hint right beside the buttons (`ask(title,
 hint)` in `ui/pick.ts`, `.q-hint`; bold parts with `bold()`, never HTML strings), never fact
-  chips on the far side. Debt adds one red box before the hint (`.q-debt`). Two equal choices
+  chips on the far side. Buying and buying out list two or three short facts there instead, one
+  per line (`askFacts(title, rows)`, `.q-facts`: a muted 14px label, the amount in bold 15px on the
+  right; `keepRow` gives "You keep", red when it is below zero). The main button is bigger than
+  the options beside it (19px, 58px tall with a price line; the others 15px, 46px tall); phones
+  15px / 12px. A red main button (`danger`, a buyout) has a white price line. Debt adds one red box before the hint (`.q-debt`). Two equal choices
   (debt's Sell property / Sell stock, Coin Derby) are plain buttons, neither gold. Layout order (`chooseAskLayout` in `hud.ts`): buttons beside the
   question first, on every screen size; under it (`.ab-col`, side by side, centered) only if they
   would wrap, the title would be cut or the question squeezed; spread over the cards with the blur
   (`.ab-over`) only if even that doesn't fit. See Spec for the spacing rule. The status line's icon is round and pops in
   when the line changes, and a trailing "..." becomes three bouncing dots (`statusText` in
   `hud.ts`).
-- **Do:** say what to do when the choice is on the board ("Tap a glowing square to move there").
+- **Do:** say what to do when the choice is on the board, in words about the choice ("Pick where to
+  stop.", "Pick a rival's shop to buy out."), not "Tap a glowing square".
 - **Don't:** put forms, lists or scrolling areas here (→ side panel / pop-up).
 - **Picker variant** (`.bp`, building on a vacant plot / renovating, `buildPrompt` in
   `ui/modals.ts`): when the choice is one of several pictured things and each needs explaining,
-  use a two-column grid (`auto 236px`, gap 16; phones `auto 180px`). The question is a
+  use a two-column grid (`auto 260px`, gap 16; phones `auto 180px`). The question is a
   `.bp-title`, so it moves into the bar's tab. Left: the cards (`.bp-cards`) four across in
   same-size 80px columns (52px on phones, picture + price only). Right: the details panel
   (`.bp-panel`) with the picked or hovered card's details on top (`.bp-det`, `aria-live`:
-  Lilita 18px name + gold price, then 13px "Rivals:"/"You:" lines with gold labels, then a muted
-  note, red when it can't be built) and Skip (ghost) / Build (gold, "Pick one" under it, then the
-  cost) at the bottom right. Before a pick the panel shows a muted hint (`.bp-det.empty`). New
+  Lilita 18px name + gold price, then 14px "Rivals:"/"You:" lines with gold labels; renovating adds
+  the cost's breakdown as a slim inset strip, `.bp-break`: "Price 200G + Swap 150G = 350G", the sum
+  in gold; then a muted note, red when it can't be built) and Skip (ghost, 15px) / Build (gold, 19px,
+  60px tall, "Pick one" under it, then the cost) filling the panel's width at the bottom
+  (`grid-template-columns: 1fr 1.5fr`). Before a pick the panel shows a muted hint (`.bp-det.empty`). New
   details fade up in 0.2s (`.fresh`, off with reduced motion) and skip the bar's wave. Cards:
   14px inset tiles with an even 1px hairline (selected: gold tint, 2px inset gold ring, a soft
   gold glow, lifted 3px; unavailable = greyscale picture and muted text, still selectable to read
@@ -972,7 +979,8 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
   outline, shadow and pips as `BoardView.paintDie`). Each die floats (`.team-die-float`: 5px up
   and down over 2.6s, the two half a cycle apart); the selected or hovered die grows to 1.2x
   (springy 0.25s, so it stands bigger than the other), a press 1.08. The selected die glows with a slow gold pulse (drop shadow 3px to 9px of `#ffd166`, 1.6s); reduced
-  motion stops the float and keeps a steady glow. The gold **Go** button sits beside the tray.
+  motion stops the float and keeps a steady glow. The gold **Go** button sits beside the tray, bigger than other main buttons (22px, 14px 34px
+  padding; phones 17px) to match the dice.
   The teammate watching (`.team-tray.watch`, `watchTeamDice`) gets the same dice with no Go: they
   can point at the dice, and the picker's selection glows.
 - **Board while choosing**: the picker's squares glow as usual (tint, pins and outline glow in
@@ -1664,7 +1672,8 @@ Tall narrow screens (760px wide or less,
 uses the same frame, and the decision is in the action bar (`.stock-bar`):
 the summary card (`.m-card`, compact), the digit picker with Max beside it, then `.tb-btns` with
 the gold "Buy 10 shares" (the total under it: "Total 100G"; selling: "You get 120G") stacked over a
-ghost Skip/Cancel of the same width (the card bars: "Take 20 shares" / "Free", "Pick Gold Street" /
+ghost Skip/Cancel of the same width, the pair filling the bar's height with the gold one the bigger
+(19px vs 15px, `flex` 1.7 : 1) (the card bars: "Take 20 shares" / "Free", "Pick Gold Street" /
 "Price +20%"). Changing district in the pop-up redraws the bar in place (no new prompt, so the bar
 doesn't morph). The summary card has no dividers: market price + shares held, then price per share
 

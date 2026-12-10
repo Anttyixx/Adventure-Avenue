@@ -42,7 +42,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       {
         tag: 'better',
         title: 'The main button is always on the right',
-        text: 'Every action bar now puts its options side by side with the gold button last, at the right end, so it is always in the same place (Roll included, now bigger with a die). Prices sit right on the buttons as a small line under the name, like “Buy” with “Price 391G” under it, and debt gives you two plain choices: sell property or sell stock. Buying out a shop uses a red button as a warning, and trade offers stack Accept over Decline. The build bar shows the buildings in a grid with the picked one’s details beside them, and the team dice tray fits on one row with its title in the tab.',
+        text: 'Every action bar now puts its options side by side with the gold button last, at the right end, so it is always in the same place (Roll included, now bigger with a die). Prices sit right on the buttons as a small line under the name, like “Buy” with “Price 391G” under it, and debt gives you two plain choices: sell property or sell stock. The gold button is bigger than the others, buying lists what rivals pay and what you keep, buying out (Hostile takeover too) uses a red button as a warning, and trade offers stack Accept over Decline. The build bar shows the buildings in a grid with the picked one’s details beside them, and the team dice tray fits on one row with its title in the tab. Renovating shows the price breakdown when you pick the new building, and the status line names what was built.',
       },
       {
         tag: 'better',

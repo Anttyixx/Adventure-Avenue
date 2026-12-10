@@ -2278,9 +2278,11 @@ export class Hud {
     // Squeezed: a narrow question that has to wrap or is cut (a short one is just short).
     const cs = getComputedStyle(text);
     const line = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.3;
+    // (A few facts one per line, `.q-facts`, are meant to be several lines tall.)
     const squeezed =
       text.clientWidth < 150 &&
-      (text.scrollWidth > text.clientWidth + 2 || (!title && text.offsetHeight > line * 1.6));
+      (text.scrollWidth > text.clientWidth + 2 ||
+        (!title && !text.querySelector('.q-facts') && text.offsetHeight > line * 1.6));
     if (wrapped || cut || squeezed) a.classList.add('ab-col');
   }
 
