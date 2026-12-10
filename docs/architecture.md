@@ -442,7 +442,7 @@ The scripts used to measure this are not in the repo; the method: Playwright wit
 - **New venture card:** add an entry to `CARDS` in `cards.ts` (mark stock cards `std` so the Easy
   deck leaves them out).
 - **New UI element:** design it by `docs/design.md`, build it with `h()`, style it in `style.css`, add a UI Lab control and list
-  it in `RECENT` (`ui/lab.ts`).
+  it in a new `LAB_RECENT` entry (`ui/lab-recent.ts`).
 - **New built-in board:** draw it as a text map in `boards/maps.ts`, add it to `BUILT_IN_BOARDS`
   in `boards/builtin.ts`; the board tests check it is valid.
 - **New sound:** add the name to `Sfx` and `SFX_NAMES` and a `case` in `AudioEngine.play`

@@ -6566,25 +6566,34 @@ input[type='range'] {
 /* ------------------------------------------------------------ UI Lab */
 
 /* The version chip (right of the info chip) opens and closes the UI Lab pop-up: a gold "UI Lab"
-   tag and the build, outlined in gold while the pop-up is open. */
+   tag and the build in a 2px grey outline; while the pop-up is open the outline turns gold with
+   a soft gold glow. */
 .lab-ver {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 3px 11px 3px 3px;
+  padding: 2px 10px 2px 2px;
+  border: 2px solid rgba(200, 210, 230, 0.42);
   border-radius: 999px;
   color: var(--muted);
   font: 600 12px var(--body);
   white-space: nowrap;
   cursor: pointer;
   transition:
-    border-color 0.15s,
-    color 0.15s;
+    border-color 0.2s,
+    box-shadow 0.2s,
+    color 0.2s;
 }
-.lab-ver:hover,
+.lab-ver:hover {
+  border-color: rgba(220, 228, 245, 0.7);
+  color: var(--text);
+}
 .lab-ver.on {
   border-color: var(--accent);
   color: var(--text);
+  box-shadow:
+    0 8px 28px rgba(0, 0, 0, 0.3),
+    0 0 10px 1px rgba(255, 209, 102, 0.45);
 }
 .lab-ver-tag {
   padding: 2px 9px;
@@ -6784,6 +6793,61 @@ input[type='range'] {
 .lab-sec.flash {
   animation: labflash 1.6s ease-out;
   border-radius: 8px;
+}
+/* A sub-header inside a section: a small light heading with a thin rule, and any toggle chips at
+   its right; its controls follow. */
+.lab-group {
+  margin-top: 10px;
+}
+.lab-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+.lab-sub h5 {
+  flex: 1 1 auto;
+  margin: 0;
+  color: #c3cde3;
+  font: 700 12.5px var(--body);
+}
+/* A view switch: its name, then pill chips, the current one gold. A different shape from the
+   tile buttons, so switches never look like one-off actions. */
+.lab-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+}
+.lab-toggle-name {
+  padding: 0 6px 0 8px;
+  color: var(--muted);
+  font: 600 11px var(--body);
+}
+.lab-chip {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #d4dced;
+  font: 600 11.5px var(--body);
+  cursor: pointer;
+}
+.lab-chip:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+.lab-chip.on {
+  background: var(--accent);
+  color: #3b2a00;
+}
+.lab-toggle.lab-new {
+  box-shadow:
+    0 0 0 2px #ffd166,
+    0 0 10px 1px rgba(255, 209, 102, 0.7);
 }
 .lab-row {
   display: grid;

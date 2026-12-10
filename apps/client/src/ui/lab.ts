@@ -91,20 +91,25 @@ import {
 } from './pick';
 
 export { LAB_SECTIONS } from './lab-sections';
+import { LAB_NEW_PUSHES, LAB_RECENT, LAB_RECENT_WINDOW } from './lab-recent';
 
 /**
- * The control panel's tabs, each holding some sections. "New" shows only the controls in
- * `RECENT`, wherever they are.
+ * The control panel's tabs, each holding some sections. "New" shows only the new controls
+ * (`lab-recent.ts`), wherever they are.
  */
 const LAB_TABS: { id: string; title: string; sections: string[] }[] = [
   { id: 'new', title: 'New', sections: [] },
   { id: 'players', title: 'Players', sections: ['cards'] },
-  { id: 'bar', title: 'Action bar', sections: ['prompts'] },
-  { id: 'board', title: 'Board', sections: ['board', 'turns'] },
+  { id: 'bar', title: 'Action bar', sections: ['prompts', 'banners'] },
+  { id: 'board', title: 'Board', sections: ['board'] },
+  { id: 'turns', title: 'Turn moments', sections: ['turns'] },
   { id: 'dialogs', title: 'Dialogs', sections: ['dialogs'] },
-  { id: 'games', title: 'Games', sections: ['games', 'arcade'] },
-  { id: 'panels', title: 'Panels', sections: ['panels'] },
-  { id: 'art', title: 'Art & sound', sections: ['art', 'sound'] },
+  { id: 'venture', title: 'Venture', sections: ['games'] },
+  { id: 'arcade', title: 'Arcade', sections: ['arcade'] },
+  { id: 'panels', title: 'Log & info', sections: ['panels'] },
+  { id: 'builder', title: 'Board builder', sections: ['builder'] },
+  { id: 'art', title: 'Artwork', sections: ['art'] },
+  { id: 'sound', title: 'Sound', sections: ['sound'] },
   { id: 'screens', title: 'Menus', sections: ['screens'] },
 ];
 const LAB_TAB_KEY = 'aa-lab-tab';
@@ -114,16 +119,60 @@ const LAB_OPEN_KEY = 'aa-lab-open';
 
 const rnd = (n: number) => Math.floor(Math.random() * n);
 
+/** What this device remembers about new controls: the ones tapped, and when each was first seen. */
+const LAB_NEW_KEY = 'aa-lab-new';
+type NewMemory = { used: string[]; seen: Record<string, number> };
+
 /**
- * Controls for UI elements that were just added or changed: they shake once and glow so they
- * are easy to find. Update this list with each change.
+ * The controls that count as new on this device (`lab-recent.ts`): listed in a recent push, not
+ * tapped yet, and seen in the Lab no more than `LAB_NEW_PUSHES` pushes ago. Each is keyed by its
+ * push and label, so a control changed again later is new again. `markUsed` forgets one.
  */
-const RECENT = new Set([
-  'Status icon: move',
-  'Status icon: property',
-  'Status icon: suit',
-  'Status icons: play all',
-]);
+function newControls() {
+  const now = BUILD.n ?? 0;
+  let mem: NewMemory = { used: [], seen: {} };
+  try {
+    const saved = JSON.parse(localStorage.getItem(LAB_NEW_KEY) ?? 'null') as NewMemory | null;
+    if (saved && Array.isArray(saved.used) && saved.seen) mem = saved;
+  } catch {
+    /* nothing remembered: everything recent is new */
+  }
+  const used = new Set(mem.used);
+  // Newest entry first: a label listed by several pushes takes the newest one.
+  const keyOf = new Map<string, string>();
+  for (const e of LAB_RECENT) {
+    // Without a commit count (a local copy without git history) only the newest entry counts.
+    if (now ? e.at > now || now - e.at > LAB_RECENT_WINDOW : e !== LAB_RECENT[0]) continue;
+    for (const label of e.labels) if (!keyOf.has(label)) keyOf.set(label, `${e.at}|${label}`);
+  }
+  const seen: Record<string, number> = {};
+  const labels = new Set<string>();
+  for (const [label, key] of keyOf) {
+    if (used.has(key)) continue;
+    seen[key] = mem.seen[key] ?? now;
+    if (now - seen[key] <= LAB_NEW_PUSHES) labels.add(label);
+  }
+  // Keep only what still matters, so the memory never grows.
+  const keys = new Set(keyOf.values());
+  const save = () => {
+    try {
+      localStorage.setItem(LAB_NEW_KEY, JSON.stringify({ used: [...used].filter((k) => keys.has(k)), seen }));
+    } catch {
+      /* not remembered */
+    }
+  };
+  save();
+  return {
+    labels,
+    /** The owner tapped this control: it stops glowing (and leaves New the next time the Lab opens). */
+    markUsed(label: string) {
+      const key = keyOf.get(label);
+      if (!key || used.has(key)) return;
+      used.add(key);
+      save();
+    },
+  };
+}
 
 /**
  * Which board the lab plays on: Town with portal links (square, the default) or Twin Lakes (hex),
@@ -430,10 +479,27 @@ export async function openLab(app: HTMLElement, section?: string) {
       for (const b of sec.querySelectorAll<HTMLElement>('.lab-row > button')) {
         const hit = q
           ? whole || (b.textContent ?? '').toLowerCase().includes(q)
-          : inTab && (whole || b.classList.contains('lab-new'));
+          : inTab && (whole || !!b.dataset.new);
         b.hidden = !hit;
         any ||= hit;
         if (hit) hits++;
+      }
+      // Sub-header groups show while any of their controls do, or their toggle matches (a new
+      // toggle shows its group in New, with only that group's new controls).
+      for (const g of sec.querySelectorAll<HTMLElement>('.lab-group')) {
+        const toggles = [...g.querySelectorAll<HTMLElement>('.lab-toggle')];
+        const toggleHit = toggles.some((t) =>
+          q ? (t.dataset.label ?? '').toLowerCase().includes(q) : inTab && (whole || !!t.dataset.new),
+        );
+        const btns = [...g.querySelectorAll<HTMLElement>('.lab-row > button')];
+        const titleHit = !!q && (g.querySelector('h5')?.textContent ?? '').toLowerCase().includes(q);
+        if (titleHit) for (const b of btns) b.hidden = false;
+        const show = whole || toggleHit || titleHit || btns.some((b) => !b.hidden);
+        g.hidden = !show;
+        if (toggleHit || titleHit) {
+          any = true;
+          hits++;
+        }
       }
       // Sections without buttons (e.g. the sound sliders) show with their category.
       sec.hidden = q ? !any && !whole : !inTab || (tab === 'new' ? !any : false);
@@ -444,6 +510,7 @@ export async function openLab(app: HTMLElement, section?: string) {
       }
     }
     empty.hidden = hits > 0 || [...body.querySelectorAll('.lab-sec')].some((x) => !(x as HTMLElement).hidden);
+    empty.textContent = tab === 'new' && !q ? 'Nothing new to try right now.' : 'No controls match.';
   };
   const empty = h('p', { class: 'lab-empty hint', hidden: true }, 'No controls match.');
   for (const t of LAB_TABS)
@@ -505,6 +572,10 @@ export async function openLab(app: HTMLElement, section?: string) {
   setOpen(startOpen || !!section);
 
   const sections = new Map<string, HTMLElement>();
+  const fresh = newControls();
+  const isNew = (label: string) => fresh.labels.has(label);
+  /** Where a section's next rows go: the section itself, or its latest sub-header group. */
+  const groupOf = new Map<HTMLElement, HTMLElement>();
   const addSection = (id: string, title: string, note?: string) => {
     const el = h(
       'section',
@@ -517,7 +588,65 @@ export async function openLab(app: HTMLElement, section?: string) {
     return el;
   };
   const row = (sec: HTMLElement, ...buttons: HTMLElement[]) =>
-    sec.append(h('div', { class: 'lab-row' }, ...buttons));
+    (groupOf.get(sec) ?? sec).append(h('div', { class: 'lab-row' }, ...buttons));
+  /**
+   * A sub-header inside a section: the rows after it (until the next one) form its group. Toggle
+   * chips (`toggle`) sit at the right of the header, so a view switch is always in sight.
+   */
+  const sub = (sec: HTMLElement, title: string, ...toggles: HTMLElement[]) => {
+    const group = h(
+      'div',
+      { class: 'lab-group' },
+      h('div', { class: 'lab-sub' }, h('h5', null, title), ...toggles),
+    );
+    sec.append(group);
+    groupOf.set(sec, group);
+  };
+  /**
+   * A switch between views or settings (who is watching, the cards' layout...), shown as a row of
+   * chips with the current one lit. `pick` runs when a chip is tapped; `current` says which is on.
+   */
+  const toggle = (label: string, options: string[], current: () => number, pick: (i: number) => unknown) => {
+    const chips = options.map((o, i) =>
+      h(
+        'button',
+        {
+          class: 'lab-chip',
+          type: 'button',
+          onclick: () =>
+            run(async () => {
+              fresh.markUsed(label);
+              wrap.classList.remove('lab-new');
+              await pick(i);
+              paint();
+            }),
+        },
+        o,
+      ),
+    );
+    const paint = () => {
+      const on = current();
+      chips.forEach((c, i) => {
+        c.classList.toggle('on', i === on);
+        c.setAttribute('aria-pressed', String(i === on));
+      });
+    };
+    const wrap = h(
+      'div',
+      {
+        class: `lab-toggle ${isNew(label) ? 'lab-new' : ''}`,
+        'data-new': isNew(label) ? '1' : null,
+        role: 'group',
+        'aria-label': label,
+        'data-label': label,
+        title: isNew(label) ? 'Recently updated' : null,
+      },
+      h('span', { class: 'lab-toggle-name' }, label),
+      ...chips,
+    );
+    paint();
+    return wrap;
+  };
   const run = async (fn: () => unknown) => {
     try {
       await fn();
@@ -531,9 +660,18 @@ export async function openLab(app: HTMLElement, section?: string) {
       'button',
       {
         // Controls for things changed recently shake once and keep a soft glow.
-        class: `btn small ${RECENT.has(label) ? 'lab-new' : ''}`,
-        title: RECENT.has(label) ? 'Recently updated' : null,
-        onclick: () => (onBoard ? playOnBoard(fn, focus) : run(fn)),
+        class: `btn small ${isNew(label) ? 'lab-new' : ''}`,
+        title: isNew(label) ? 'Recently updated' : null,
+        // In New until the Lab opens again, even once tapped (the glow goes at once).
+        'data-new': isNew(label) ? '1' : null,
+        onclick: (e: MouseEvent) => {
+          // Tapped: no longer new (it stays listed in New until the Lab opens again).
+          fresh.markUsed(label);
+          const b = e.currentTarget as HTMLElement;
+          b.classList.remove('lab-new');
+          b.removeAttribute('title');
+          return onBoard ? playOnBoard(fn, focus) : run(fn);
+        },
       },
       label,
     );
@@ -638,6 +776,7 @@ export async function openLab(app: HTMLElement, section?: string) {
   // Player cards
   {
     const s = addSection('cards', 'Player cards', 'Changes apply to the target player.');
+    sub(s, 'Movement & suits');
     row(
       s,
       btn('Motel saved movement', () => {
@@ -654,6 +793,7 @@ export async function openLab(app: HTMLElement, section?: string) {
         }),
       ),
     );
+    sub(s, 'Level, stocks & character');
     row(
       s,
       btn('+ Wild card', () => {
@@ -721,6 +861,7 @@ export async function openLab(app: HTMLElement, section?: string) {
       refresh();
       hud.tick(solo ? 'Teams mode: a card per team.' : 'Back to a card per player.');
     };
+    sub(s, 'Teams');
     row(
       s,
       btn('Team cards (teams mode)', () => teamsOn()),
@@ -757,6 +898,7 @@ export async function openLab(app: HTMLElement, section?: string) {
         setActive(mate.id);
       }),
     );
+    sub(s, 'Money & goal');
     row(
       s,
       btn('Reach the target (can win)', () => {
@@ -772,6 +914,7 @@ export async function openLab(app: HTMLElement, section?: string) {
         refresh();
       }),
     );
+    sub(s, 'Effects');
     row(
       s,
       btn('Toggle Closed', () => {
@@ -798,6 +941,16 @@ export async function openLab(app: HTMLElement, section?: string) {
         const card = document.querySelector<HTMLElement>(`.pcard:has(.portrait[data-pid="${cur().id}"])`);
         if (card) hud.showGlance(cur().id, card);
       }),
+    );
+    sub(
+      s,
+      'Card layout & order',
+      toggle(
+        'Card layout',
+        ['List', 'Stack'],
+        () => (hud.cardsMode === 'list' ? 0 : 1),
+        (i) => hud.setCardsMode(i ? 'smart' : 'list'),
+      ),
     );
     row(
       s,
@@ -826,8 +979,6 @@ export async function openLab(app: HTMLElement, section?: string) {
         hud.toggleInfo('game');
         hud.tick('Hover over the stack to see the cards. Use View board before clicking them.');
       }),
-      btn('Cards: list', () => hud.setCardsMode('list')),
-      btn('Cards: stack', () => hud.setCardsMode('smart')),
       // A folded stack opens into a list for a moment, as when tapped.
       btn('Cards: open the stack', () => {
         if (hud.cardsMode === 'list') hud.setCardsMode('smart');
@@ -859,7 +1010,8 @@ export async function openLab(app: HTMLElement, section?: string) {
 
   // Prompts and banners
   {
-    const s = addSection('prompts', 'Action bar & banners');
+    let s = addSection('prompts', 'Action bar');
+    sub(s, 'Status line timing');
     row(
       s,
       btn('Action lifecycle', async () => {
@@ -955,6 +1107,10 @@ export async function openLab(app: HTMLElement, section?: string) {
           await new Promise((resolve) => setTimeout(resolve, 100));
         }
       }),
+    );
+    sub(s, 'Prompts');
+    row(
+      s,
       // More choices than fit beside the player cards: the bar spreads over them, blurred behind.
       btn('Action bar: too many choices', async () =>
         result(
@@ -1109,6 +1265,7 @@ export async function openLab(app: HTMLElement, section?: string) {
         ),
       ),
     );
+    sub(s, 'Board choices');
     row(
       s,
       btn('Path choice (roll 4)', async () => {
@@ -1174,6 +1331,7 @@ export async function openLab(app: HTMLElement, section?: string) {
         result('Bear market', await districtStockModal(hud, G, cur(), 'down20')),
       ),
     );
+    sub(s, 'Status line & device');
     row(
       s,
       btn('Status: last action', () => hud.tick(`${cur().name} bought a shop for 240G.`, 'property')),
@@ -1206,10 +1364,6 @@ export async function openLab(app: HTMLElement, section?: string) {
         setActive(p.id);
         return p;
       };
-      const view = btn('Icons view: active player', () => {
-        watching = !watching;
-        view.textContent = watching ? 'Icons view: watching' : 'Icons view: active player';
-      });
       const showStatus = (kind: IconKind, line: string) => hud.status(`${turnOf().name} ${line}`, kind);
       const showAsk = async (kind: IconKind, line: string, title: string) => {
         const p = turnOf();
@@ -1228,9 +1382,18 @@ export async function openLab(app: HTMLElement, section?: string) {
               ];
         result(`Question tab (${kind})`, await hud.prompt(q, buttons, p.color, kind));
       };
+      sub(
+        s,
+        'Status icons',
+        toggle(
+          'Icons view',
+          ['Active player', 'Watching'],
+          () => (watching ? 1 : 0),
+          (i) => (watching = i === 1),
+        ),
+      );
       row(
         s,
-        view,
         btn('Status icons: play all', async () => {
           for (const [kind, line] of KINDS) {
             showStatus(kind, line);
@@ -1244,6 +1407,7 @@ export async function openLab(app: HTMLElement, section?: string) {
         ...KINDS.map(([kind, line, title]) => btn(`Question tab: ${kind}`, () => showAsk(kind, line, title))),
       );
     }
+    s = addSection('banners', 'Banners');
     row(
       s,
       btn('Turn banner', () =>
@@ -1273,6 +1437,7 @@ export async function openLab(app: HTMLElement, section?: string) {
   {
     const s = addSection('board', 'Board effects', 'Effects play on the target player.');
     const pos = () => board.tokenPos(cur().id);
+    sub(s, 'Portals');
     // Portal links: the Lab's board (Town) has every kind (a two-way pair, and two entrances
     // leading to one exit). Show one, as a tap does, or open the board in the builder.
     row(
@@ -1354,6 +1519,7 @@ export async function openLab(app: HTMLElement, section?: string) {
         }),
       ),
     );
+    sub(s, 'Rolls & walking');
     row(
       s,
       boardBtn('Motel bonus roll', async () => {
@@ -1485,6 +1651,7 @@ export async function openLab(app: HTMLElement, section?: string) {
       await board.travel(p.id, to, how, { from });
       refresh();
     };
+    sub(s, 'Rides');
     row(
       s,
       boardBtn('Ride: warp beam', ride('warp', 'warp')),
@@ -1504,6 +1671,7 @@ export async function openLab(app: HTMLElement, section?: string) {
         refresh();
       }),
     );
+    sub(s, 'Coins');
     row(
       s,
       boardBtn('Coins: bank to player', () => {
@@ -1551,6 +1719,7 @@ export async function openLab(app: HTMLElement, section?: string) {
         board.floatText(pos().x, pos().y + 22, '-200G', '#ff8a8a');
       }),
     );
+    sub(s, 'Rings & tooltips');
     row(
       s,
       boardBtn('Gold ring + sparkles', () => board.ring(cur().node, '#ffd166', true)),
@@ -1607,6 +1776,10 @@ export async function openLab(app: HTMLElement, section?: string) {
           board.lookAt = null;
         }),
       ),
+    );
+    sub(s, 'Celebrations & shop changes');
+    row(
+      s,
       boardBtn('Victory', async () => {
         const p = cur();
         setActive(p.id);
@@ -1699,6 +1872,7 @@ export async function openLab(app: HTMLElement, section?: string) {
         board.lookAt = null;
       }),
     );
+    sub(s, 'Squares & zoom');
     row(
       s,
       boardBtn('Toggle shops closed (gates)', () => {
@@ -1740,6 +1914,7 @@ export async function openLab(app: HTMLElement, section?: string) {
   // Dialogs
   {
     const s = addSection('dialogs', 'Dialogs', 'Each dialog returns its answer to the status line.');
+    sub(s, 'Stocks');
     row(
       s,
       btn('Buy stock', async () => result('Buy stock', await stockModal(hud, G, cur(), 'buy'))),
@@ -1760,6 +1935,7 @@ export async function openLab(app: HTMLElement, section?: string) {
         result('Sell stock', await stockModal(hud, G, cur(), 'sell', 0.2));
       }),
     );
+    sub(s, 'Shops & building');
     row(
       s,
       btn('No shops to invest in', () => hud.tick(`${cur().name} has no shops to invest in.`, 'property')),
@@ -1837,6 +2013,7 @@ export async function openLab(app: HTMLElement, section?: string) {
         refresh();
       }
     };
+    sub(s, 'Trades');
     row(
       s,
       btn('Propose trade', async () => result('Trade', await tradeOnBoard(pick, cur()))),
@@ -1888,6 +2065,7 @@ export async function openLab(app: HTMLElement, section?: string) {
       }));
       return { kind: 'teamDice' as const, pid: p.id, dice, mate: mate.id, reach };
     };
+    sub(s, 'Board picks & payments');
     row(
       s,
       btn('Auction a property', async () => {
@@ -1994,6 +2172,10 @@ export async function openLab(app: HTMLElement, section?: string) {
           ),
         ),
       ),
+    );
+    sub(s, 'Guides');
+    row(
+      s,
       btn('Guide', () => guideModal(hud, G)),
       btn('Venture card guide', () => guideModal(hud, G, 'venture')),
     );
@@ -2112,11 +2294,13 @@ export async function openLab(app: HTMLElement, section?: string) {
         }
       }
     };
+    sub(s, 'Game opening');
     row(
       s,
       btn('Game opening', () => opening(false)),
       btn('Game opening (from setup)', () => opening(true)),
     );
+    sub(s, 'Money tiles');
     row(
       s,
       btn('Board builder: money tiles', () => {
@@ -2248,6 +2432,7 @@ export async function openLab(app: HTMLElement, section?: string) {
         mount.remove();
       }
     };
+    sub(s, 'Motel');
     row(
       s,
       btn('Roll and choose where to land', () =>
@@ -2692,6 +2877,7 @@ export async function openLab(app: HTMLElement, section?: string) {
   // Sound effects, music and the volume settings.
   {
     const s = addSection('sound', 'Sound', 'Tap the page once first: browsers only play sound after a tap.');
+    sub(s, 'Money');
     // The money sounds side by side: the classic set the game plays (see MONEY_SOUNDS in
     // audio.ts) and the metallic coin set tried before.
     row(
@@ -2706,7 +2892,9 @@ export async function openLab(app: HTMLElement, section?: string) {
       btn('Coin clinks: spent', () => sound.play('coinSpend')),
       btn('Coin clinks: lost', () => sound.play('coinDrop')),
     );
+    sub(s, 'Sound effects');
     row(s, ...SFX_NAMES.map((n) => btn(n, () => sound.play(n))));
+    sub(s, 'Music');
     row(
       s,
       ...(Object.keys(TRACK_NAMES) as Track[]).map((t) =>
@@ -2937,6 +3125,7 @@ export async function openLab(app: HTMLElement, section?: string) {
         }
         return close;
       });
+    sub(s, 'Main menu & pop-ups');
     row(
       s,
       btn('Main menu (saved game)', () => menu(true)),
@@ -3001,6 +3190,10 @@ export async function openLab(app: HTMLElement, section?: string) {
           actions: [{ label: 'Remove bot', danger: true, act: () => hud.tick('Edit: remove') }],
         }),
       ),
+    );
+    sub(s, 'Game setup');
+    row(
+      s,
       btn('Game setup', () => setup(0)),
       btn('Game setup (friend joined)', () => setup(1)),
       btn('Game setup (offline)', () => setup(-1)),
@@ -3049,6 +3242,7 @@ export async function openLab(app: HTMLElement, section?: string) {
           G.round,
         );
       });
+    sub(s, 'Online');
     row(
       s,
       btn('Online: continue saved game', () => continueSaved(false)),
@@ -3058,21 +3252,29 @@ export async function openLab(app: HTMLElement, section?: string) {
 
   // Log, market and results
   {
-    const s = addSection('panels', 'Log, market & results');
+    let s = addSection('panels', 'Log, menus & results');
+    sub(
+      s,
+      'Game log',
+      // The log's look (remembered on this device), shown at once.
+      toggle(
+        'Log style',
+        ['Stacked', 'Panel'],
+        () => (logStyle() === 'stack' ? 0 : 1),
+        (i) => {
+          try {
+            localStorage.setItem(LOG_STYLE_KEY, i ? 'panel' : 'stack');
+          } catch {
+            /* private mode: no switch */
+          }
+          hud.toggleLog(false);
+          hud.toggleLog(true);
+        },
+      ),
+    );
     row(
       s,
       btn('Game log', () => hud.toggleLog()),
-      btn('Log: stacked / panel', () => {
-        // Switch the log's look (remembered on this device) and show it.
-        try {
-          localStorage.setItem(LOG_STYLE_KEY, logStyle() === 'stack' ? 'panel' : 'stack');
-        } catch {
-          /* private mode: no switch */
-        }
-        hud.toggleLog(false);
-        hud.toggleLog(true);
-        hud.tick(`Game log: ${logStyle() === 'stack' ? 'stacked turns' : 'panel'}.`);
-      }),
       btn('Log: venture card pop-up', () => hud.showCard('allClose')),
       // Teams wording: the card pop-up as a Teams game shows it.
       btn('Log: venture card pop-up (Teams)', () => {
@@ -3144,6 +3346,10 @@ export async function openLab(app: HTMLElement, section?: string) {
         refresh();
         hud.refreshLog();
       }),
+    );
+    sub(s, 'Game menu & auctions');
+    row(
+      s,
       btn('Game menu', () => hud.toggleMenu(true)),
       btn('Quit confirm', () => hud.confirmQuit()),
       btn('Room code button', () => hud.setRoom('KQZD', inviteURL('KQZD'))),
@@ -3202,17 +3408,25 @@ export async function openLab(app: HTMLElement, section?: string) {
         await view.end(ans.winner, ans.price, 3000);
         sound.music(null);
       }),
+    );
+    sub(
+      s,
+      'Info pages & stocks',
+      toggle(
+        'Stock system',
+        ['Dynamic', 'Classic'],
+        () => (G.stocks === 'classic' ? 1 : 0),
+        (i) => {
+          G.stocks = i ? 'classic' : 'dynamic';
+          hud.toggleInfo('stocks');
+        },
+      ),
+    );
+    row(
+      s,
       btn('Info: game page', () => hud.toggleInfo('game')),
       btn('Info: stocks page', () => hud.toggleInfo('stocks')),
       btn('Info: properties page', () => hud.toggleInfo('props')),
-      btn('Stocks: classic', () => {
-        G.stocks = 'classic';
-        hud.toggleInfo('stocks');
-      }),
-      btn('Stocks: dynamic', () => {
-        G.stocks = 'dynamic';
-        hud.toggleInfo('stocks');
-      }),
       btn('Stocks: teams game', () => {
         // Teammates side by side in turn order, as Team cards does, sharing their shares.
         G.mode = 'teams';
@@ -3237,6 +3451,10 @@ export async function openLab(app: HTMLElement, section?: string) {
         location.hash = '#stocks-lab';
         location.reload();
       }),
+    );
+    sub(s, 'Results');
+    row(
+      s,
       btn('Results screen', () => {
         const R = cloneState(G);
         R.over = true;
@@ -3271,6 +3489,25 @@ export async function openLab(app: HTMLElement, section?: string) {
         showResults(hud, R, () => hud.modalLayer.lastElementChild?.remove());
       }),
     );
+    sub(
+      s,
+      'Lab tools',
+      // The Lab's board: Town with portal links (square) or Twin Lakes (hex). Reloads the Lab.
+      toggle(
+        'Lab board',
+        ['Square', 'Hex'],
+        () => (labBoard() === 'portals' ? 0 : 1),
+        (i) => {
+          if ((labBoard() === 'portals' ? 0 : 1) === i) return;
+          try {
+            localStorage.setItem(LAB_BOARD_KEY, i ? 'hex' : 'square');
+          } catch {
+            // Storage blocked: stay on this board.
+          }
+          location.reload();
+        },
+      ),
+    );
     row(
       s,
       btn('Play 4 more CPU turns', async () => {
@@ -3283,14 +3520,10 @@ export async function openLab(app: HTMLElement, section?: string) {
         hud.tick(`Now round ${G.round}.`);
       }),
       btn('New sample game', () => location.reload()),
-      btn('Square / hex board', () => {
-        try {
-          localStorage.setItem(LAB_BOARD_KEY, labBoard() === 'portals' ? 'hex' : 'square');
-        } catch {
-          // Storage blocked: stay on this board.
-        }
-        location.reload();
-      }),
+    );
+    s = addSection('builder', 'Board builder', 'Opens over the Lab, with a Back button.');
+    row(
+      s,
       // The board builder opened over the Lab in a few useful states.
       ...(
         [
@@ -3379,11 +3612,11 @@ export async function openLab(app: HTMLElement, section?: string) {
     const secs = t.sections.map((id) => sections.get(id)).filter((x): x is HTMLElement => !!x);
     const n =
       t.id === 'new'
-        ? body.querySelectorAll('.lab-row > .lab-new').length
+        ? body.querySelectorAll('.lab-row > [data-new], .lab-toggle[data-new]').length
         : secs.reduce((sum, x) => sum + x.querySelectorAll('.lab-row > button').length, 0);
     b.querySelector('.lab-cat-n')!.textContent = n ? String(n) : '';
-    const fresh = secs.some((x) => x.querySelector('.lab-new'));
-    b.classList.toggle('has-new', fresh || t.id === 'new');
+    const hasNew = secs.some((x) => x.querySelector('[data-new]'));
+    b.classList.toggle('has-new', hasNew || t.id === 'new');
   }
   filter();
   if (section) {

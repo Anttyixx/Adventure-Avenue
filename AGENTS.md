@@ -60,10 +60,13 @@ When the spec and the code disagree, ask the owner which is right; then fix the 
   3. UI changes: design and build them by `docs/design.md`: first choose the container and
      controls with its section 2 ("How to make design decisions"), then follow the element's
      spec in section 5, and go through its checklist. Add a control for any new UI element to the UI Lab (`apps/client/src/ui/lab.ts`),
-     and list the controls touched by the change in `RECENT` at the top of `lab.ts` (they shake
-     and glow so the owner can find them, and the Lab's **New** tab shows only them). Replace
-     the whole list with each push: `RECENT` holds only the latest change's controls, never
-     older ones. A new Lab section goes in one of the tabs in `LAB_TABS`.
+     and list the controls touched by the change as a new entry at the top of `LAB_RECENT` in
+     `apps/client/src/ui/lab-recent.ts` (`at` = `git rev-list --count HEAD` + 1, run before
+     committing; leave older entries alone). They shake and glow so the owner can find them, and
+     the Lab's **New** tab shows them until the owner taps them or 5 pushes after they were first
+     seen, so several pushes in a row hide nothing untested. A new Lab section goes in one of the
+     tabs in `LAB_TABS`; group a tab's controls under sub-headers (`sub`), and show view switches
+     as toggle chips (`toggle`) in their sub-header, not as buttons.
 - **Engine changes that alter what happens in a game** (rules, decisions, randomness) must bump
   `NET_VERSION` in `apps/client/src/net/protocol.ts`, so players on different builds are not put
   in the same online game.

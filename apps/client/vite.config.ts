@@ -16,6 +16,8 @@ function buildInfo() {
   return {
     branch: process.env.GITHUB_REF_NAME || git('git rev-parse --abbrev-ref HEAD') || 'local',
     sha: (process.env.GITHUB_SHA || git('git rev-parse HEAD') || 'unknown').slice(0, 7),
+    // How many commits the build has: a push counter for the UI Lab's New tab (0 when unknown).
+    n: Number(git('git rev-list --count HEAD')) || 0,
     time: new Date().toISOString(),
   };
 }

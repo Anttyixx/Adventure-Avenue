@@ -1544,7 +1544,7 @@ _Request: "Let builders set each district's starting price."_
 - [ ] Right motion (morph / pop / slide / rise); reduced motion handled.
 - [ ] Keyboard, touch and Escape work; visible focus; names don't wrap out of shape.
 - [ ] Looked at in a browser on desktop and 844 × 390; nothing cut off, no dead space.
-- [ ] UI Lab control added (a meaningful state, not one per tweak) and listed in `RECENT`.
+- [ ] UI Lab control added (a meaningful state, not one per tweak) and listed in a new `LAB_RECENT` entry.
 - [ ] If it introduced a new pattern, this guide is updated in the same commit.
 
 Problem entries in Board settings and tile info share inset cards with 14px body text, 1.45 line
@@ -1685,16 +1685,24 @@ doesn't cover the picture.
 
 The Lab's controls live in a pop-up (`.lab-panel`, glass, 14px radius, up to 580px wide, under
 the top-left chips, a 180ms pop-in from the top left) that the version chip opens and closes
-(`.lab-ver`: a gold "UI Lab" `.lab-ver-tag` and the build, gold outline while open; Escape and the
+(`.lab-ver`: a gold "UI Lab" `.lab-ver-tag` and the build in a 2px grey outline, gold with a soft
+gold glow while open; Escape and the
 pop-up's round × close it too; the open state is remembered on the device). It overlays the
 screen (it doesn't take room from the board or pop-ups). Inside: a header (Lilita gold "UI Lab",
 a pill search field, ×), the target player as pills in each player's color (filled when chosen),
-then two panes. Left, the categories (`.lab-rail`, `LAB_TABS`): **New** (only the glowing
-`RECENT` controls, from every section) first, then one per group of sections, each with its number
-of controls; the chosen one is gold on a gold 16% fill, and a gold dot marks categories with
-glowing controls. Right, the controls (only this pane scrolls): each section has a small muted
-uppercase heading and note, then its controls as even tiles in a grid (`.lab-row`, min 150px,
-left-aligned 12.5px bold text on white 6%, a gold outline on hover). Search looks through every
+then two panes. Left, the categories (`.lab-rail`, `LAB_TABS`): **New** (only the new controls, from every section: those in `LAB_RECENT` entries
+(`ui/lab-recent.ts`) that this device hasn't tapped and first saw no more than 5 pushes ago,
+counted with the build's commit count `BUILD.n`; remembered in `localStorage['aa-lab-new']`; a
+tapped control stops glowing at once and leaves New when the Lab next opens) first, then one per
+group of sections, each with its number of controls; the chosen one is gold on a gold 16% fill,
+and a gold dot marks categories with new controls. Right, the controls (only this pane scrolls):
+each section has a small muted uppercase heading and note; big sections split into sub-headers
+(`sub` in `lab.ts`: `.lab-group` with a light 12.5px bold `h5` over a thin rule), then the
+controls as even tiles in a grid (`.lab-row`, min 150px, left-aligned 12.5px bold text on white
+6%, a gold outline on hover). View switches (who is watching, card layout, log style, stock
+system, the Lab's board) are not tiles but toggle chips (`toggle`: `.lab-toggle`, its muted name
+then pill `.lab-chip`s, the current one gold) at the right of their sub-header; a new toggle
+glows and shows its sub-header in New. Search looks through every
 category; "No controls match." shows when nothing does.
 
 Board controls (the Board effects section, made with `boardBtn` in `lab.ts`, except the builder

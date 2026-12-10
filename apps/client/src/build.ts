@@ -1,4 +1,4 @@
-declare const __BUILD__: { branch: string; sha: string; time: string };
+declare const __BUILD__: { branch: string; sha: string; time: string; n?: number };
 
 /** Which build is running: set at build time by vite.config.ts. */
 export const BUILD = __BUILD__;
