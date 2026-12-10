@@ -8550,6 +8550,31 @@ input[type='range'] {
 .ab-chip .abc-ico.k-effect > img {
   animation: abc-tilt 1.6s ease-in-out infinite;
 }
+/* The painted three dots: one slice per dot, bouncing in turn like the status text's dots
+   (ab-dot). */
+.ab-chip .abc-ico.k-wait {
+  display: flex;
+}
+.ab-chip .abc-ico.k-wait > .abc-dot {
+  position: relative;
+  flex: 1 1 0;
+  width: auto;
+  overflow: hidden;
+  animation: ab-dot 1.2s ease-in-out infinite;
+}
+.ab-chip .abc-ico.k-wait > .abc-dot:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.ab-chip .abc-ico.k-wait > .abc-dot:nth-child(3) {
+  animation-delay: 0.4s;
+}
+.abc-dot > img {
+  position: absolute;
+  top: 0;
+  width: 300%;
+  height: 100%;
+  max-width: none;
+}
 /* The painted die is drawn leaning 14deg right: it rocks evenly either side of upright, so it
    looks centered in the chip. */
 .ab-chip .abc-ico.k-move > img {

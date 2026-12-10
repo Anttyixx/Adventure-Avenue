@@ -483,7 +483,8 @@ Each element: **purpose**, **placement**, **anatomy**, **spec**, **behavior**, t
   looping animation per kind (`abc-walk`, `abc-flip`, `abc-pop`, `abc-tilt`, `abc-rise`,
   `abc-spin`; painted arcade/effect icons rock with `abc-tilt` so their lighting stays put). Icon loops
   stay inside the chip (the icons fill about 23 of its 30px, so nothing grows past ~1.1x: the house
-  and star hop and squash at most 1.08x, `abc-pop`; the change pop reaches 1.08x; the painted die,
+  and star hop and squash at most 1.08x, `abc-pop`; the change pop reaches 1.08x; the painted three
+  dots are cut into one slice per dot that bounce in turn with the text's `ab-dot`; the painted die,
   drawn leaning 14°, rocks evenly around upright with `abc-roll`), turn around the icon's middle and never slide it sideways (a slide plus a tilt reads as swinging from
   a corner); the same kind keeps its icon element so the loop never restarts. The UI Lab's Action bar
   tab has every kind on the status line and in the question tab, as the active player or watching.

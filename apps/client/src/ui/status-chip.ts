@@ -122,6 +122,15 @@ export class StatusChip {
       icon.removeAttribute('style');
       icon.removeAttribute('title');
       icon.className = `abc-ico k-${kind}`;
+      // The painted three dots are cut into one slice per dot, so each can bounce in turn like
+      // the dots at the end of the status text.
+      const art = kind === 'wait' ? icon.querySelector('img') : null;
+      if (art)
+        icon.replaceChildren(
+          ...[0, 1, 2].map((i) =>
+            h('span', { class: 'abc-dot' }, h('img', { src: art.src, alt: '', style: `left:${-100 * i}%` })),
+          ),
+        );
       this.el.querySelector(':scope > .abc-ico')?.remove();
       this.el.prepend(icon);
     }
