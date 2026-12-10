@@ -105,6 +105,10 @@ button {
   background: linear-gradient(#ff6b6b, #e5484d);
   color: #fff;
 }
+/* A red main button's price line (e.g. a 5x buyout) stays light on the red. */
+.btn.no .bl > small {
+  color: rgba(255, 255, 255, 0.85);
+}
 .btn.no:hover:not(:disabled) {
   background: linear-gradient(#ff8585, #f05a5f);
 }
@@ -10977,6 +10981,20 @@ button.tx-s.on:hover img {
   }
   .prompt-center .tb-btns .bl > small {
     font-size: 10px;
+  }
+}
+/* An offer's Accept stacked over Decline, both as wide as the wider one. */
+.tb-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.prompt-center .tb-btns.row .tb-stack > .btn:not(.two) {
+  padding: 4px 16px;
+}
+@media (max-height: 500px), (max-width: 760px) {
+  .prompt-center .tb-btns.row .tb-stack > .btn:not(.two) {
+    padding: 3px 9px;
   }
 }
 /* Accept on top, Counter and Decline side by side below it. */

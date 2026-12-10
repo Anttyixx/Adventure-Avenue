@@ -349,7 +349,7 @@ export function buyoutPrompt(ctx: PickCtx, p: Player, sqId: number, price: numbe
     ]),
     [
       { label: 'No thanks', value: false, secondary: true },
-      { label: 'Buy out', sub: `Price ${fmt(price)}`, value: true, main: true },
+      { label: 'Buy out', sub: `Price ${fmt(price)}`, value: true, main: true, danger: true },
     ],
     p.color,
     'property',
@@ -897,15 +897,23 @@ export async function answerTradeOnBoard(
       h(
         'div',
         { class: 'tb-btns row' },
-        h('button', { class: 'btn no', onclick: () => hud.resolvePrompt('no') }, 'Decline'),
         canCounter
           ? h('button', { class: 'btn', onclick: () => hud.resolvePrompt('counter') }, 'Counter')
           : null,
-        // Accept shows what the deal is worth to you (what you get, less what you give).
+        // Accept stacked over Decline, the same width. Accept shows what the deal is worth to you
+        // (what you get, less what you give).
         h(
-          'button',
-          { class: 'btn main two', onclick: () => hud.resolvePrompt('yes') },
-          buttonLabel('Accept', gainText(sideWorth(G, o.give, o.cashGive) - sideWorth(G, o.get, o.cashGet))),
+          'div',
+          { class: 'tb-stack' },
+          h(
+            'button',
+            { class: 'btn main two', onclick: () => hud.resolvePrompt('yes') },
+            buttonLabel(
+              'Accept',
+              gainText(sideWorth(G, o.give, o.cashGive) - sideWorth(G, o.get, o.cashGet)),
+            ),
+          ),
+          h('button', { class: 'btn no', onclick: () => hud.resolvePrompt('no') }, 'Decline'),
         ),
       ),
     ),

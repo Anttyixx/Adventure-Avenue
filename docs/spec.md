@@ -957,8 +957,8 @@ and what the side is worth (cash plus property values), a cash stepper (−/+ in
 repeat), then the chosen properties as chips (picture, short name, value; tap one to take it out)
 or a dashed "Tap your shops on the board" hint. At the right end a small heading ("Trade", "Team
 trade", "Counter-offer", "Kai's offer") sits over the buttons, all in one row with the main one
-last: Cancel then Send, or Decline (red), Counter, then Accept with what the deal is worth to you
-under it ("You gain +200G", or "You lose 50G"). Offers show cash and properties as chips (a side with no properties shows no property row); team offers show the suit row (read-only).
+last: Cancel then Send, or Counter, then Accept with what the deal is worth to you
+under it ("You gain +200G", or "You lose 50G") stacked over a red Decline of the same width. Offers show cash and properties as chips (a side with no properties shows no property row); team offers show the suit row (read-only).
 
 **Team trade (Partners only).** In Teams with Team Style: Partners (`G.ownWallets`), a player may
 also trade with their own teammate, during the team's get-ready step before the roll. It is its own
@@ -1816,7 +1816,7 @@ button with a price shows it as a smaller second line under its name: Buy / "Pri
 "Price", Upgrade and Build / "Cost", Bid / "Your bid", Check in / "Fee", Auction it / "Starts at",
 Sell it / "You get". The one detail worth knowing sits in small text right beside the buttons
 ("Rivals will pay 85G here", "5x its value. Milo gets 240G", "Ends your turn. +3 spaces on your
-next roll"). In debt, a red "In debt" box comes first and the two ways out are equal plain buttons
+next roll"). A buyout's main button is red instead of gold, as a warning (it costs 5x the shop's value). In debt, a red "In debt" box comes first and the two ways out are equal plain buttons
 (neither gold): **Sell property** ("Pick on the board": the bar then asks to tap a property, with
 Back) and **Sell stock** (what all your stock is worth under it); tapping a lit property works at
 once too. Only when the buttons don't fit beside the question (they

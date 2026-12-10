@@ -265,16 +265,16 @@ the glow means "this is the one". A red main answer (`.btn.no`) glows red, a gre
 glows green, and disabled main buttons don't glow. Every main button (`.btn.main`, the action
 bar's, Ready `.sb-go.main`, Resume `.gm-resume`) uses it.
 
-| Class             | Look                                | Use                                        |
-| ----------------- | ----------------------------------- | ------------------------------------------ |
-| `.btn`            | Navy `#2c3a6b` (hover `#3a4b86`)    | Ordinary options                           |
-| `.btn.main`       | Gold gradient, dark text, gold glow | **The** main action (max one per group)    |
-| `.btn.main.nudge` | + a small hop every ~2.6s           | Main action outside the action bar         |
-| `.btn.ghost`      | Transparent, 1px `--glass-line`     | Cancel, Skip, Close, secondary             |
-| `.btn.no`         | Red gradient, white text            | Destructive answer (Delete, Discard)       |
-| `.btn.danger`     | Dark red                            | Destructive item in a menu (Quit game)     |
-| `.btn.small`      | `6px 10px`, 13px                    | Toolbars, panel heads, rows                |
-| `.btn.pic`        | Picture over a short name and price | Choosing pictured things in the action bar |
+| Class             | Look                                | Use                                            |
+| ----------------- | ----------------------------------- | ---------------------------------------------- |
+| `.btn`            | Navy `#2c3a6b` (hover `#3a4b86`)    | Ordinary options                               |
+| `.btn.main`       | Gold gradient, dark text, gold glow | **The** main action (max one per group)        |
+| `.btn.main.nudge` | + a small hop every ~2.6s           | Main action outside the action bar             |
+| `.btn.ghost`      | Transparent, 1px `--glass-line`     | Cancel, Skip, Close, secondary                 |
+| `.btn.no`         | Red gradient, white text            | Destructive or costly answer (Delete, Buy out) |
+| `.btn.danger`     | Dark red                            | Destructive item in a menu (Quit game)         |
+| `.btn.small`      | `6px 10px`, 13px                    | Toolbars, panel heads, rows                    |
+| `.btn.pic`        | Picture over a short name and price | Choosing pictured things in the action bar     |
 
 Order: main action **last in a row** (right) or **first in a stack**; Cancel/ghost before it. In
 the action bar `Hud.prompt` puts the main button last by itself (`mainLast`). A button with a price
@@ -917,7 +917,7 @@ Partners teams: under the owner chip (the buyer's face and name), `.tt-control` 
   the roof, hot-air balloon in the player's color, swap trails in both players' colors, venture
   gold stars). New rides follow the same pattern: a token pose plus short-lived world effects.
 
-Trade bar (`ui/pick.ts`, `.trade-bar`): two side cards (`.tx-side`: inset 5% white, radius 10, 4px left edge in `--pc`) with a 20px muted two-arrow line icon between them (`.tx-swap`), then `.tx-end`: a section heading (12px bold uppercase muted: "Trade", "Team trade", "Counter-offer", "Kai's offer") over `.tb-btns`. A side: head (30px face on a 40% `--pc` rounded square like the player glance, the label in Lilita 16px, the side's worth in Lilita 15px gold), a line with the shared stepper for cash (`ui/stepper.ts`, 50G steps; never a typed amount) (team trades put the suit row, `.tx-suits`, between the head and the cash line), then properties as chips (`.tx-chip`: 28px pill, 4px `--dc` left edge, property picture, bold 13px short name, gold Lilita value; editable ones hover `--bad` on the red tint), or a dashed hint (1px dashed, radius 10, 13px muted; only while building a trade: an offer with no properties on a side leaves the row out). Offers show cash as a gold-tinted chip; team offers show the same suit row, read-only. Steppers update only the worth and the main button (never redraw the bar, so holding keeps stepping). The buttons sit in one row, the main one last (`.tb-btns.row`): Cancel, Send; or Decline (red), Counter, Accept with "You gain +200G" (or "You lose") under it. Phones shrink everything (22px chips and stepper buttons, 11px text, 22px faces, 12px buttons). The Give/Get labels over squares on the board are bordered in the color of the square's current owner (`setChoices` `labelColors`).
+Trade bar (`ui/pick.ts`, `.trade-bar`): two side cards (`.tx-side`: inset 5% white, radius 10, 4px left edge in `--pc`) with a 20px muted two-arrow line icon between them (`.tx-swap`), then `.tx-end`: a section heading (12px bold uppercase muted: "Trade", "Team trade", "Counter-offer", "Kai's offer") over `.tb-btns`. A side: head (30px face on a 40% `--pc` rounded square like the player glance, the label in Lilita 16px, the side's worth in Lilita 15px gold), a line with the shared stepper for cash (`ui/stepper.ts`, 50G steps; never a typed amount) (team trades put the suit row, `.tx-suits`, between the head and the cash line), then properties as chips (`.tx-chip`: 28px pill, 4px `--dc` left edge, property picture, bold 13px short name, gold Lilita value; editable ones hover `--bad` on the red tint), or a dashed hint (1px dashed, radius 10, 13px muted; only while building a trade: an offer with no properties on a side leaves the row out). Offers show cash as a gold-tinted chip; team offers show the same suit row, read-only. Steppers update only the worth and the main button (never redraw the bar, so holding keeps stepping). The buttons sit in one row, the main one last (`.tb-btns.row`): Cancel, Send; or Counter, then Accept with "You gain +200G" (or "You lose") under it stacked over a red Decline of the same width (`.tb-stack`). Phones shrink everything (22px chips and stepper buttons, 11px text, 22px faces, 12px buttons). The Give/Get labels over squares on the board are bordered in the color of the square's current owner (`setChoices` `labelColors`).
 
 Checkpoint and suit arrivals skip the generic landing announcement and pause, so the effect takes priority immediately. Checkpoint payment and toll-rise effects run without pauses between them, matching a pass-through; subsequent decisions restore normal pacing.
 
