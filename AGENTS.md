@@ -42,7 +42,7 @@ When the spec and the code disagree, ask the owner which is right; then fix the 
   `/board-carousel/`), merged into `dev` only when the owner says so.
   `action-bar` is the test branch for the action bar redesign (main button last, prices as a
   second line on buttons; deploys to `/action-bar/`), merged into `dev` only when the owner says so.
-  `ui-refresh`, `teams`, `setup-bar`, `team-money`, `stock-layout`, `teams-plus` and `board-carousel` are already merged into `dev`. A new test branch is made from `dev` and added to the branch list
+  `ui-refresh`, `teams`, `setup-bar`, `team-money`, `stock-layout`, `teams-plus`, `board-carousel` and `action-bar` are already merged into `dev`. A new test branch is made from `dev` and added to the branch list
   in `.github/workflows/pages.yml` so it deploys to its own folder.
 - **End every reply that changes something with the playable link** for the branch updated, and
   say which build it is (the short commit hash, shown in the game's version chip):
