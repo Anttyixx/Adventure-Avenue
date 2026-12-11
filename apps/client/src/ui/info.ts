@@ -53,8 +53,8 @@ export class InfoPopup {
   /** The page drawn last, so a page change scrolls back to the top but a refresh keeps its place. */
   private drawn: InfoPage | null = null;
 
-  /** Back, in the pop-up's top right corner: closes the pop-up. */
-  private back = h('button', { class: 'btn small ghost info-close', title: 'Close the info pop-up' }, 'Back');
+  /** Close, in the pop-up's top right corner: closes the pop-up. */
+  private back = h('button', { class: 'btn small info-close', title: 'Close the info pop-up' }, 'Close');
   /** The page now shown (its content swaps with a slide when the page changes). */
   private pageEl: HTMLElement | null = null;
 

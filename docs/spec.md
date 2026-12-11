@@ -2129,8 +2129,10 @@ section shrinks and fades, one after another), then the pop-up morphs to the new
 then the new page's parts pop in one by one (growing from 82% with a slight overshoot); the top
 edge's color fades to the new page's. On a player page the columns keep at least 26px between
 them and sections 16px apart, and whatever sits in the top right corner (the shares or
-properties heading, or the player's name on narrow screens) stays clear of Back. On player pages the toolbar's View board chip works too. Any of these pop-ups covers
-any stock market, venture board or arcade game that is up while open. Escape or Back
+properties heading, or the player's name on narrow screens) stays clear of **Close** (a filled button with a soft halo in the pop-up's color around it). A
+player's or team's page scrolls right up to the pop-up's top and bottom edges and fades out there,
+so its parts slide in and out smoothly instead of being cut at a solid band. On player pages the toolbar's View board chip works too. Any of these pop-ups covers
+any stock market, venture board or arcade game that is up while open. Escape or Close
 closes it. It updates live as the game goes on.
 
 **Pop-up lock.** While any pop-up is on the screen (the info pop-ups, the stock market or venture

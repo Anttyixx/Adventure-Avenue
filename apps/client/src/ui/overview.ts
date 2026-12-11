@@ -325,7 +325,7 @@ export function playerOverview(G: GameState, p: Player, hooks: OverviewHooks): H
     'div',
     { class: 'pv-inner' },
     hooks.onClose
-      ? h('button', { class: 'btn small ghost pv-close', onclick: () => hooks.onClose!() }, 'Close')
+      ? h('button', { class: 'btn small pv-close', onclick: () => hooks.onClose!() }, 'Close')
       : null,
     root,
   );

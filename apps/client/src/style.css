@@ -11869,14 +11869,6 @@ div.sl-inline label {
   flex-direction: column;
   min-height: 0;
 }
-/* The close button sits in the top right corner while the rest scrolls under it. */
-.pv-close {
-  position: absolute;
-  top: 8px;
-  right: 10px;
-  z-index: 2;
-  background: rgba(16, 26, 51, 0.92);
-}
 /* Keep the top right column's heading clear of it. */
 .pv-col-b > .pv-sec:first-child .pv-sec-head {
   margin-right: 66px;
@@ -15539,6 +15531,16 @@ div.sl-inline label {
 .info-pop.player {
   height: min(100%, 400px);
 }
+/* A player's (or team's) page scrolls right to the pop-up's top and bottom edges and fades out
+   there, so what scrolls in and out does so smoothly instead of being cut at a solid band. The
+   extra padding keeps the columns where they were. */
+.info-pop.player .pv-body {
+  margin: calc(-1 * var(--pad-y)) 0;
+  padding-top: calc(var(--pad-y) + 14px);
+  padding-bottom: calc(var(--pad-y) + 16px);
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 26px, #000 calc(100% - 26px), transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 26px, #000 calc(100% - 26px), transparent);
+}
 /* The stocks page fills a set height and never scrolls: the market fits itself into it. */
 .info-pop.stocks {
   height: min(100%, 600px);
@@ -15562,13 +15564,21 @@ div.sl-inline label {
 .info-pop .modal-head {
   padding-right: 80px;
 }
-/* Back, top right of the pop-up (it stays put while the page scrolls or slides). */
-.info-close {
+/* Close, top right of the pop-up (it stays put while the page scrolls or slides): a filled
+   button like the others, with a soft halo in the pop-up's color around it, so what scrolls
+   under it fades out instead of running into its edge. */
+.info-close,
+.pv-close {
   position: absolute;
   top: 10px;
   right: 12px;
   z-index: 3;
-  background: rgba(16, 26, 51, 0.92);
+  padding: 7px 14px;
+  font-size: 14px;
+  box-shadow:
+    0 0 14px 10px rgba(26, 38, 70, 0.95),
+    0 2px 6px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 .prompt-center.info-bar.morphing {
   overflow: hidden;

@@ -840,8 +840,11 @@ if (!(await ask(`Delete ${d.name}?`, 'Its 4 properties will be removed from the 
   phones fill the free area; with three columns the properties list `.pv-props` scrolls inside
   its column, scroll bar hidden) so flipping between players never resizes it; page changes ease the
   height (320ms); pages scroll inside. 5px top
-  edge (gold; the player's `--pc` on a player page, fading between). Ghost **Back** button in the
-  top right (`.info-close`). Lined up with the action bar (centered, or on the left), and never moved to dodge the cards:
+  edge (gold; the player's `--pc` on a player page, fading between). Filled **Close** button (`.btn
+small`, 14px) in the top right (`.info-close`; `.pv-close` elsewhere), with a soft halo in the
+  pop-up's color (`box-shadow: 0 0 14px 10px`) so content scrolling under it fades out. Player and
+  team pages scroll right to the pop-up's top and bottom edges (`.pv-body` negative margins) and
+  fade out over 26px there (`mask-image`), instead of being cut at the padding. Lined up with the action bar (centered, or on the left), and never moved to dodge the cards:
   covering them blurs the screen behind (`blurOverCards`);
   non-dimming, only the box catches clicks; opening/closing motion as for the stock market. Page
   changes pop: the old page's parts (`popParts`: head, sections, map, shop cards, table) shrink
