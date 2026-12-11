@@ -31,7 +31,7 @@ export class VentureView {
     const layer = h('div', { class: 'venture-layer' }, box);
     hud.root.append(layer);
     // The toolbar's View board chip can hide the venture board to look at the game board.
-    const release = hud.offerViewBoard(layer);
+    const release = hud.offerViewBoard(layer, undefined, 'Back to card');
     // Over the player cards (centered with a centered action bar): blur the screen behind.
     const unblur = blurOverCards(hud, box);
     this.m = {

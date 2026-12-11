@@ -377,7 +377,8 @@ export class Hud {
    */
   viewChip = h('button', { class: 'view-chip', hidden: true }, 'View board');
   /** Pop-ups offering the chip, newest last (the info pop-up can open over the stock market). */
-  private peekTargets: { el: HTMLElement; onChange?: (peeking: boolean) => void }[] = [];
+  /** `back`: the Back chip's words on small screens, or null when the pop-up's bar has its own. */
+  private peekTargets: { el: HTMLElement; onChange?: (peeking: boolean) => void; back: string | null }[] = [];
   private get peekTarget() {
     return this.peekTargets.at(-1) ?? null;
   }
@@ -394,13 +395,18 @@ export class Hud {
     { class: 'ab-grow', 'aria-hidden': 'true' },
     h('div', { class: 'ab-grow-box' }),
   );
-  /** View board while the bar is grown: a gold button on the end of the bar's tab. */
+  /** View board while the bar is grown: a chip on the end of the bar's tab. */
   private growView = h(
     'button',
     { class: 'ab-view', title: 'Hide the pop-up and look at the board' },
     h('span', { class: 'ab-view-eye', 'aria-hidden': 'true' }),
     'View board',
   );
+  /**
+   * Back while looking at the board from a grown pop-up: a gold chip on the end of the bar's tab,
+   * where View board was (the toolbar's Back chip stays hidden on those screens).
+   */
+  private growBack = h('button', { class: 'ab-view back', title: 'Bring the pop-up back' });
   /** True while the action bar is grown into a full-screen pop-up. */
   grown = false;
   /** The Game log button in the toolbar, before Music and Menu; it opens the log panel. */
@@ -668,6 +674,7 @@ export class Hud {
     this.logBtn.onclick = () => this.toggleLog();
     this.chip = new StatusChip(this.ask, this.root);
     this.growView.onclick = () => this.setPeek(true);
+    this.growBack.onclick = () => this.setPeek(false);
     this.root.append(
       // First, so the pop-up layers (added later, at the same level) draw over its frame.
       this.growWrap,
@@ -676,6 +683,7 @@ export class Hud {
       this.ask,
       this.chip.el,
       this.growView,
+      this.growBack,
       this.cardsWrap,
       this.logPanel,
       this.tooltip,
@@ -3927,9 +3935,13 @@ export class Hud {
    * Offer the View board chip while the pop-up `el` is on screen. `onChange` hears when the player
    * hides or brings it back. Returns the function to call when the pop-up closes.
    */
-  offerViewBoard(el: HTMLElement, onChange?: (peeking: boolean) => void): () => void {
+  offerViewBoard(
+    el: HTMLElement,
+    onChange?: (peeking: boolean) => void,
+    back: string | null = 'Back',
+  ): () => void {
     if (this.peeking) this.setPeek(false);
-    const target = { el, onChange };
+    const target = { el, onChange, back };
     this.peekTargets.push(target);
     if (this.viewChip.hidden) {
       this.viewChip.hidden = false;
@@ -3951,7 +3963,32 @@ export class Hud {
       this.peekTargets.splice(i, 1);
       if (!this.peekTargets.length) this.viewChip.hidden = true;
       this.updateGrow();
+      this.syncPeekBack();
     };
+  }
+
+  /**
+   * The Back chip on the bar's tab while looking at the board from a grown pop-up (small
+   * screens), or none. A pop-up with its own Back in the bar (the stock market) gets none.
+   */
+  private peekBack(): HTMLElement | null {
+    const t = this.peekTarget;
+    const W = document.documentElement.clientWidth || window.innerWidth;
+    const H = document.documentElement.clientHeight || window.innerHeight;
+    const on = !!t && this.peeking && growScreen(W, H) && !this.root.classList.contains('upright');
+    // The toolbar's Back chip hides: Back is in the action bar instead.
+    this.root.classList.toggle('peek-tab', on);
+    if (!on || !t?.back) return null;
+    const b = this.growBack;
+    b.replaceChildren(h('span', { class: 'ab-view-arrow', 'aria-hidden': 'true' }), t.back);
+    return b;
+  }
+
+  /** Put the Back chip on the tab (or take it off), unless the frame is grown or shrinking. */
+  private syncPeekBack() {
+    const back = this.peekBack();
+    if (this.grown || this.growWrap.classList.contains('ungrowing')) return;
+    this.chip.grow(null, back);
   }
 
   /** Hide the offered pop-up to look at the whole board (an auto zoom), or bring it back. */
@@ -3960,7 +3997,10 @@ export class Hud {
     if (!t || on === this.peeking) return;
     this.peeking = on;
     this.updateLock();
+    // Hide the toolbar's Back chip before the toolbar slides back in (small screens).
+    this.peekBack();
     this.updateGrow();
+    this.syncPeekBack();
     this.board.overviewHold = on;
     this.popAnim(t.el, on);
     this.morphViewChip(on);
@@ -4032,7 +4072,7 @@ export class Hud {
     this.updateInsets();
     this.updateLock();
     if (still) {
-      this.chip.grow(null, null);
+      this.chip.grow(null, this.peekBack());
       return;
     }
     // Shrinking: the frame stays up (`.ungrowing`) while it closes into the bar, and the tab
@@ -4050,7 +4090,7 @@ export class Hud {
     );
     anim.onfinish = () => {
       wrap.classList.remove('ungrowing');
-      if (!this.grown) this.chip.grow(null, null);
+      if (!this.grown) this.chip.grow(null, this.peekBack());
     };
     anim.oncancel = () => wrap.classList.remove('ungrowing');
     this.chip.grow(box, null);

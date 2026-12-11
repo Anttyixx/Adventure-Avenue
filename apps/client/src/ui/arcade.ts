@@ -173,9 +173,13 @@ export class ArcadeStage {
     // need the device's time); looking at it with View board brings it back to full speed.
     hud.board.backdropMs = BACKDROP_MS;
     // The toolbar's View board chip can hide the game to look at the board.
-    this.releaseView = hud.offerViewBoard(this.layer, (peeking) => {
-      if (!this.closed) hud.board.backdropMs = peeking ? 0 : BACKDROP_MS;
-    });
+    this.releaseView = hud.offerViewBoard(
+      this.layer,
+      (peeking) => {
+        if (!this.closed) hud.board.backdropMs = peeking ? 0 : BACKDROP_MS;
+      },
+      'Back to game',
+    );
     // Small screens: the whole game shrinks to fit rather than scrolling.
     // Bigger in the grown action bar (small screens), where the game has the whole frame.
     this.unfit = fitInLayer(this.box, 0.55, 1.8);

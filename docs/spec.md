@@ -729,10 +729,13 @@ top edge. The views spread out to use the room: Coin Derby's lanes run the frame
 Wheel's wheel and bet buttons are bigger, Lucky Reels shows its prize list beside the reels, the
 venture board is as tall as the frame, and a player's page fills it with Close at the bottom right
 beside the player tabs. The toolbar and the info chip slide up out
-of the way while it is grown. **View board** is a gold button on the end of the tab: tapping it
-shrinks the frame back into the bar, the pop-up goes, and the toolbar slides back (with **Back** in
-it, and zoom working) while the player looks at the board; Back grows the bar again. When the
-pop-up closes, the frame shrinks back into the bar. The arcade games grow (up to 1.6 times) to fill
+of the way while it is grown. **View board** is a chip on the end of the tab: tapping it
+shrinks the frame back into the bar, the pop-up goes, and the toolbar slides back (zoom working)
+while the player looks at the board. Back stays in the action bar, not the toolbar: a gold **Back
+to card** / **Back to game** / **Back to info** chip on the end of the tab where View board was
+(the stock market's bar has its own **Back to stocks**); Back grows the bar again. The player
+cards never show over the grown frame. When the
+pop-up closes, the frame shrinks back into the bar. The arcade games grow (up to 1.8 times) to fill
 the frame. Bigger screens (laptops, 1024x768 tablets and up) keep the pop-up and the bar apart, as
 below. Choices made on the board (trades, auctions, renovating) keep the small bar.
 

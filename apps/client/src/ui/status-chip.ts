@@ -77,6 +77,9 @@ export class StatusChip {
   /**
    * The growing action bar (`Hud.updateGrow`): while `frame` is set, the tab sits on its top edge
    * instead of the bar's, and `side` (View board) rides on the tab's end, which widens to hold it.
+   * Without a frame, `side` (Back, while looking at the board) rides on the bar's tab the same way.
+   * While a frame is set the tab tracks the frame's edge exactly as it grows or shrinks (only its
+   * width eases), so it never lags behind the frame.
    */
   private frameEl: HTMLElement | null = null;
   private side: HTMLElement | null = null;
@@ -333,7 +336,7 @@ export class StatusChip {
   /** Put View board on the end of the tab (or on the frame's top edge when there is no tab). */
   private placeSide(r: Rect) {
     const s = this.side;
-    if (!s || !this.frameEl) return;
+    if (!s) return;
     const sh = s.offsetHeight || 26;
     let l: number;
     let t: number;
@@ -341,8 +344,9 @@ export class StatusChip {
       l = r.l + r.w - this.sideW - 5;
       t = r.t + (r.h - sh) / 2;
     } else {
+      // No tab: on the frame's top edge at its left (or the bar's).
       const base = this.root.getBoundingClientRect();
-      const f = this.frameEl.getBoundingClientRect();
+      const f = (this.frameEl ?? this.coverBar ?? this.bar).getBoundingClientRect();
       l = f.left - base.left + 14;
       t = f.top - base.top - sh / 2;
     }
@@ -371,6 +375,8 @@ export class StatusChip {
       )
         this.anim = { from: { ...at }, t0: now, up: false };
       const a = this.anim;
+      // On a growing or shrinking frame: stay on its edge, only the width eases.
+      if (a && this.frameEl) a.from = { ...a.from, l: goal.l, t: goal.t };
       if (a) {
         const k = Math.min(1, (now - a.t0) / (a.up ? UP_MS : DOWN_MS));
         // Up: eases out and rises a little past the tab before settling. Down: the same easing

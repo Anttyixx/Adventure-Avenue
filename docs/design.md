@@ -640,14 +640,21 @@ const yes = await hud.prompt(
   pop-up layer fills the frame above the bar (`--top-free` 38px, `--ask-free` from the bar) with
   its own box made transparent (no background, border or shadow); the stock pop-up drops its
   heading (the tab names it). The tab (`StatusChip.grow`) straddles the frame's top edge at the
-  left (half above), widened to hold **View board** (`.ab-view`): a 26px gold pill (accent fill,
-  `#b07c00` 2px border, bold 13px, an eye icon) on its right end; with no tab it sits alone on the
-  frame's top edge.
+  left (half above), widened to hold **View board** (`.ab-view`): a 26px chip like the toolbar's (navy glass pill
+  over the tab, 2px light rim that turns gold on hover, white bold 12px words, a gold eye icon) on
+  its right end; with no tab it sits alone on the frame's top edge. Looking at the board from the
+  grown frame, the toolbar's Back chip hides (`.hud.peek-tab`) and Back sits on the bar's tab
+  instead (`.ab-view.back`, `Hud.peekBack`): the same chip in gold (accent fill, dark words, a
+  back arrow) saying where it goes (`offerViewBoard`'s `back`: "Back to card", "Back to game",
+  "Back to info"; null when the bar has its own Back, as the stock market's does). The player
+  cards keep their stack's z-index inside `.cards-wrap` (`isolation: isolate`), so a front card
+  never rises over the frame or a pop-up.
 - **Motion:** growing, the frame animates from the bar's rect to its own (480ms,
   `cubic-bezier(0.2, 0.9, 0.25, 1)`) while the tab follows it; the bar's content and the pop-up
   fade up 6px after 240ms (`.hud.growing`); the toolbar and the info chip slide up 70px and fade.
   Shrinking (View board, or the pop-up closing) is the same backwards in 380ms (`.ungrowing` keeps
-  the frame up), fading to 60%, and the toolbar slides back after 120ms. View board pops in with a
+  the frame up), fading to 60%, and the toolbar slides back after 120ms. While the frame grows or
+  shrinks the tab tracks its top edge every frame (only its width eases), so it never lags. View board pops in with a
   spring after 300ms. Reduced motion: no animations.
 - **Fitting:** `fitInLayer(box, min, grow)` may zoom a box _up_ to `grow` in the grown frame (the
   arcade games use 1.8); it watches the layer's size so it refits when the bar grows or shrinks.

@@ -173,7 +173,8 @@ export function stockPopup(hud: Hud, title: string, content: Node, cls = 'wide x
     },
     /** Offer the toolbar's View board chip for this pop-up; `onPeek` hears it hide and return. */
     offer: (onPeek: (on: boolean) => void) => {
-      release = hud.offerViewBoard(layer, onPeek);
+      // Its bar has its own Back to stocks, so no Back chip on the tab.
+      release = hud.offerViewBoard(layer, onPeek, null);
     },
     close: () => {
       small.removeEventListener('change', fill);

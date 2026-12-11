@@ -116,7 +116,7 @@ export class InfoPopup {
     }
     this.syncTab(page);
     if (player && !this.offered) {
-      this.release = hud.offerViewBoard(this.layer);
+      this.release = hud.offerViewBoard(this.layer, undefined, 'Back to info');
       this.offered = true;
     } else if (!player && this.offered) {
       this.dropViewBoard();
