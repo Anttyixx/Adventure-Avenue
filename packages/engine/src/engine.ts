@@ -939,7 +939,12 @@ export class Game {
     await this.log(`${p.name} stayed free at ${owner.name}'s place.`, p.id, 'effect', [owner.id], {
       sq: sq.id,
     });
-    if (this.G.ownWallets) await this.investFlow(p, ownedShops(this.G, p.id));
+    if (!this.G.ownWallets) return;
+    // Partners: the team's buildings that do something for their user (a balloon ride, the
+    // agency's shop purchase, calling everyone home) work for the teammate too.
+    if (sq.t === 'plot' && (sq.b === 'balloon' || sq.b === 'agency' || sq.b === 'home'))
+      return this.ownPlot(p, sq);
+    await this.investFlow(p, ownedShops(this.G, p.id));
   }
 
   async rivalShop(p: Player, sq: Square) {
@@ -1164,7 +1169,7 @@ export class Game {
       }
       case 'balloon': {
         const options = G.nodes
-          .filter((s) => !(s.t === 'plot' && s.b === 'balloon' && owns(G, s.owner, p.id)))
+          .filter((s) => !(s.t === 'plot' && s.b === 'balloon' && s.owner >= 0 && allies(G, s.owner, p)))
           .map((s) => s.id);
         const to = await this.ask({
           kind: 'pickSquare',

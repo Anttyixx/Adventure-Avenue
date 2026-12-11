@@ -45,6 +45,11 @@ export const CHANGELOG: ChangelogEntry[] = [
         text: 'While picking the team’s die, your landing squares glow under big pins with your face and a “You” tag, and your teammate’s get small pins with their face, so you can tell them apart at a glance. Each die also says who takes it.',
       },
       {
+        tag: 'fix',
+        title: 'Partners: team shops close together',
+        text: 'In Partners, anything that closes a player’s shops now closes every shop their team controls. Landing on a teammate’s Balloonport, Estate Agency or Home lets you use it like your own.',
+      },
+      {
         tag: 'better',
         title: 'Partners stock columns stay together',
         text: 'In Partners, each teammate still has their own stock column, but teammates now sit next to each other in the stock table, under one joined header in their team’s color.',

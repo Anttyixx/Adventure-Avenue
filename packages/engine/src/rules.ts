@@ -311,11 +311,11 @@ export function feeBoost(G: GameState, owner: Player): number {
 }
 
 /**
- * Whether `owner`'s shops are closed: their own break or closure, or in teams games sharing a
- * wallet their teammate's (the team's shops are one set).
+ * Whether `owner`'s shops are closed: their own break or closure, or in teams games their
+ * teammate's (a closure shuts every shop the team controls, Partners included).
  */
 export function shopsClosed(G: GameState, owner: Player): boolean {
-  return wallet(G, owner).some(isClosed);
+  return turnMates(G, owner).some(isClosed);
 }
 
 /** Add (or with a negative `n`, take away) shares for a player and anyone sharing their wallet. */

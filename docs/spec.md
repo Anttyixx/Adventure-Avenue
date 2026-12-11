@@ -1518,9 +1518,12 @@ counts toward that district for both (`districtCounts` in `rules.ts`): district 
 values and expansion, so teammates holding a district between them **dominate** it together (the
 banner names both: "Rosa and Milo dominate the Docks!"). **Landing on a teammate's property** is
 free ("stayed free at Milo's place"), and then the player may invest in **their own** shops (never
-the teammate's), as on their own shop. Cards that name the other teams use own-money wording
-(`Card.ownText`, e.g. "Give every player on the other teams 30G."). Fee raises and closed shops
-are each player's own (a break closes only that player's shops).
+the teammate's), as on their own shop. A teammate's **Balloonport, Estate Agency or Home** works for
+the player as if it were their own (a balloon ride, buying an empty shop, calling everyone home);
+the Tax Office rebate and circus upgrades stay the owner's. Cards that name the other teams use
+own-money wording (`Card.ownText`, e.g. "Give every player on the other teams 30G."). Fee raises are
+each player's own, but **closed shops are the team's**: a closure or break on either teammate
+closes every shop the team controls (`shopsClosed` checks both teammates).
 
 **Shared effects.** "Until your next turn" effects are the team's: closed shops and breaks close
 every shop the team shares, a fee raise covers them all (the highest raise on the team counts, and

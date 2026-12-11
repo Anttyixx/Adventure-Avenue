@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { K } from '../src/constants';
 import { cpuSeats } from '../src/headless';
-import { dominated, goalWorth, netWorth, ownedCount, ownedShops, owns, shopFee } from '../src/rules';
+import {
+  dominated,
+  goalWorth,
+  netWorth,
+  ownedCount,
+  ownedShops,
+  owns,
+  shopFee,
+  shopsClosed,
+} from '../src/rules';
 import { CARDS, cardText } from '../src/cards';
 import { newGame } from '../src/setup';
 import { Game } from '../src/engine';
@@ -81,6 +90,44 @@ describe('teams with own money', () => {
     expect(p.cash).toBe(cash);
     const inv = asked.find((r) => r.kind === 'invest');
     expect(inv && inv.kind === 'invest' && inv.shops.map((o) => o.sq)).toEqual([shops[1].id]);
+  });
+
+  it('closing one teammate’s shops closes every shop the team controls', async () => {
+    const { G, game } = makeGame('standard', () => null, 7, own);
+    const [p, rival, mate] = G.players;
+    const shop = G.nodes.find((s) => s.t === 'shop')!;
+    shop.owner = mate.id;
+    p.closed = true;
+    expect(shopsClosed(G, mate)).toBe(true);
+    expect(shopsClosed(G, rival)).toBe(false);
+    const cash = rival.cash;
+    await game.landShop(rival, shop);
+    expect(rival.cash).toBe(cash);
+  });
+
+  it('a Partners teammate can ride the team’s balloon', async () => {
+    const asked: DecisionRequest[] = [];
+    const { G, game } = makeGame(
+      'standard',
+      (req) => {
+        asked.push(req);
+        // Fly to an empty shop (and pass on buying it).
+        if (req.kind === 'pickSquare')
+          return req.options.find((id) => G.nodes[id].t === 'shop' && G.nodes[id].owner < 0);
+        return null;
+      },
+      7,
+      own,
+    );
+    const [p, , mate] = G.players;
+    const plot = G.nodes.find((s) => s.t === 'plot')!;
+    Object.assign(plot, { owner: mate.id, b: 'balloon', value: K.plotCost, lv: 0 });
+    p.node = plot.id;
+    await game.landPlot(p, plot);
+    const ride = asked.find((r) => r.kind === 'pickSquare');
+    expect(ride && ride.kind === 'pickSquare' && ride.purpose).toBe('balloon');
+    expect(ride && ride.kind === 'pickSquare' && ride.options).not.toContain(plot.id);
+    expect(G.log.some((l) => l.text.includes('took the balloon'))).toBe(true);
   });
 
   it('a rival pays the fee to the teammate who bought the shop, in the team’s color', async () => {
