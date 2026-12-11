@@ -6393,8 +6393,19 @@ input[type='range'] {
     opacity: 0;
   }
 }
-.nudge {
+/* A gold main button outside the action bar (a pop-up's answer, the results' Play again) gives a
+   small hop every 2.6s; the action bar's float instead (ab-float). */
+.nudge,
+.modal .btn.main:not(.no):not(:disabled),
+.results .btn.main:not(:disabled) {
   animation: nudge 2.6s ease-in-out 1s infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nudge,
+  .modal .btn.main:not(.no):not(:disabled),
+  .results .btn.main:not(:disabled) {
+    animation: none;
+  }
 }
 @keyframes nudge {
   0%,
@@ -9061,8 +9072,10 @@ input[type='range'] {
   justify-content: center;
   gap: 8px;
 }
-/* The main button floats gently up and down while it waits (instead of a hop). */
-.prompt-center .btn.main.ab-float:not(:disabled) {
+/* The main (gold) button floats gently up and down while it waits (instead of a hop). Every gold
+   button in an action bar does, also the ones a bar builds itself (Build, Propose, Invest, Buy /
+   Sell shares, Continue...), not only those from Hud.prompt (which still add .ab-float). */
+.prompt-center .btn.main:not(.no):not(:disabled) {
   animation: ab-float 2.4s ease-in-out infinite;
 }
 @keyframes ab-float {
@@ -9075,7 +9088,7 @@ input[type='range'] {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .prompt-center .btn.main.ab-float {
+  .prompt-center .btn.main:not(.no):not(:disabled) {
     animation: none;
   }
 }
@@ -13816,11 +13829,19 @@ div.sl-inline label {
   gap: 10px;
   min-width: 0;
 }
+/* The details sit in a box (the m-card look) that floats gently, like the active player's card,
+   so the panel reads as one thing to look at above Skip / Build. */
 .bp-det {
   flex: 1;
   display: grid;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--glass-line);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
   font-size: 14px;
   line-height: 1.35;
+  animation: pc-float 3s ease-in-out infinite;
 }
 /* Every building's details sit invisibly in the same cell, so the panel is as tall as the longest
    from the start and the bar never grows when a building is picked. */
@@ -13846,10 +13867,12 @@ div.sl-inline label {
   justify-content: center;
   text-align: center;
 }
+/* Its lines are balanced (no lone word on the last line) and centered. */
 .bp-live.empty .bp-hint {
   margin: 0;
   font-size: 20px;
   line-height: 1.3;
+  text-wrap: balance;
 }
 .bp-det-title {
   display: flex;
@@ -13959,6 +13982,8 @@ div.sl-inline label {
     height: 4px;
   }
   .bp-det {
+    padding: 6px 9px;
+    border-radius: 10px;
     font-size: 11px;
     line-height: 1.3;
   }
@@ -13993,7 +14018,8 @@ div.sl-inline label {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bp-live.fresh {
+  .bp-live.fresh,
+  .bp-det {
     animation: none;
   }
 }

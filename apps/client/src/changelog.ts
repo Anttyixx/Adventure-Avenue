@@ -60,6 +60,11 @@ export const CHANGELOG: ChangelogEntry[] = [
         text: 'The team dice are a little smaller than Go, pointing at a die no longer changes the board, and tapping the picked die again no longer confirms it: pick a die, then tap Go. The pins on the board now show your whole character.',
       },
       {
+        tag: 'better',
+        title: 'Every gold button floats',
+        text: 'All gold buttons in the action bar now float gently, like Roll: Build, Propose, Accept, Buy and Sell shares, Invest, Continue and more. Red buttons keep their nervous shake, and gold answers in pop-ups give a small hop. When building, the picked building’s details sit in their own floating box, and the hint before you pick is centered and split evenly over its lines.',
+      },
+      {
         tag: 'fix',
         title: 'Smoother on phones and tablets',
         text: 'Pop-ups no longer cover the action bar, and the board stands still behind a pop-up and its blur, so games lag less. The on-screen keyboard now slides over the game instead of squeezing it, so closing it no longer leaves a blank band. Trades and auctions show the board bigger, in the roomiest free space on screen.',

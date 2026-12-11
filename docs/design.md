@@ -265,16 +265,16 @@ the glow means "this is the one". A red main answer (`.btn.no`) glows red, a gre
 glows green, and disabled main buttons don't glow. Every main button (`.btn.main`, the action
 bar's, Ready `.sb-go.main`, Resume `.gm-resume`) uses it.
 
-| Class             | Look                                | Use                                            |
-| ----------------- | ----------------------------------- | ---------------------------------------------- |
-| `.btn`            | Navy `#2c3a6b` (hover `#3a4b86`)    | Ordinary options                               |
-| `.btn.main`       | Gold gradient, dark text, gold glow | **The** main action (max one per group)        |
-| `.btn.main.nudge` | + a small hop every ~2.6s           | Main action outside the action bar             |
-| `.btn.ghost`      | Transparent, 1px `--glass-line`     | Cancel, Skip, Close, secondary                 |
-| `.btn.no`         | Red gradient, white text            | Destructive or costly answer (Delete, Buy out) |
-| `.btn.danger`     | Dark red                            | Destructive item in a menu (Quit game)         |
-| `.btn.small`      | `6px 10px`, 13px                    | Toolbars, panel heads, rows                    |
-| `.btn.pic`        | Picture over a short name and price | Choosing pictured things in the action bar     |
+| Class             | Look                                | Use                                                                       |
+| ----------------- | ----------------------------------- | ------------------------------------------------------------------------- |
+| `.btn`            | Navy `#2c3a6b` (hover `#3a4b86`)    | Ordinary options                                                          |
+| `.btn.main`       | Gold gradient, dark text, gold glow | **The** main action (max one per group)                                   |
+| `.btn.main.nudge` | + a small hop every ~2.6s           | Main action outside the action bar (automatic in `.modal` and `.results`) |
+| `.btn.ghost`      | Transparent, 1px `--glass-line`     | Cancel, Skip, Close, secondary                                            |
+| `.btn.no`         | Red gradient, white text            | Destructive or costly answer (Delete, Buy out)                            |
+| `.btn.danger`     | Dark red                            | Destructive item in a menu (Quit game)                                    |
+| `.btn.small`      | `6px 10px`, 13px                    | Toolbars, panel heads, rows                                               |
+| `.btn.pic`        | Picture over a short name and price | Choosing pictured things in the action bar                                |
 
 Order: main action **last in a row** (right) or **first in a stack**; Cancel/ghost before it. In
 the action bar `Hud.prompt` puts the main button last by itself (`mainLast`). A button with a price
@@ -556,8 +556,11 @@ Each element: **purpose**, **placement**, **anatomy**, **spec**, **behavior**, t
   (`turnStatus`) until the next real message replaces it. The fit check (`askOverflows`) measures pieces by layout, ignoring transforms, so a
   bounce or hop never counts as not fitting (which would blur the board and stack the buttons).
 - **Pieces:** the main button is flat gold with the main button glow (see 4.1; 12px corners, a
-  light sweeping across every 3.2s) and floats 4px up and down every 2.4s (`.ab-float`, in place
-  of the hop; off with reduced motion). Every option sits in one row, side by side, with the main
+  light sweeping across every 3.2s) and floats 4px up and down every 2.4s (`ab-float`, in place
+  of the hop; off with reduced motion). Every gold button in any action bar does this by its CSS
+  (`.prompt-center .btn.main:not(.no)`), so buttons a bar builds itself (Build, Propose, Accept,
+  Buy / Sell shares, Invest, Continue, the info bar's Close) match the ones from `Hud.prompt`.
+  Outside the action bar gold answers in pop-ups (`.modal`, `.results`) hop (`nudge`) instead. Every option sits in one row, side by side, with the main
   one last at the right end, and nothing divides them (space groups them). The price sits on the
   button as a second line (`sub`: "Price", "Cost", "Your bid", "Fee", "Starts at", "You gain");
   the one detail worth knowing goes in a small muted hint right beside the buttons (`ask(title,
@@ -588,7 +591,9 @@ hint)` in `ui/pick.ts`, `.q-hint`; bold parts with `bold()`, never HTML strings)
   use a two-column grid (`auto 260px`, gap 16; phones `auto 180px`). The question is a
   `.bp-title`, so it moves into the bar's tab. Left: the cards (`.bp-cards`) four across in
   same-size 80px columns (52px on phones, picture + price only). Right: the details panel
-  (`.bp-panel`) with the picked or hovered card's details on top (`.bp-det`, `aria-live`:
+  (`.bp-panel`) with the picked or hovered card's details on top in a box (`.bp-det`: the `.m-card`
+  look, 12px corners, a soft drop shadow, floating 3px up and down every 3s with `pc-float`, off
+  with reduced motion; phones 6px 9px padding; `aria-live`:
   Lilita 18px name + gold price, then 14px "Rivals:"/"You:" lines with gold labels; renovating adds
   the cost's breakdown as a slim inset strip, `.bp-break`: "Price 200G + Swap 150G = 350G", the sum
   in gold; then a muted note, red when it can't be built) and Skip (ghost, 15px) / Build (gold, 19px,
@@ -596,7 +601,8 @@ hint)` in `ui/pick.ts`, `.q-hint`; bold parts with `bold()`, never HTML strings)
   (`grid-template-columns: 1fr 1.5fr`). The details area keeps one size: an invisible copy of every buildable building's details
   (`.bp-ghost`) sits in the same grid cell as the live details (`.bp-live`), so the bar is sized
   for the longest one and never grows when a card is picked. Before a pick it shows a muted hint,
-  20px (phones 15px), centered in that area (`.bp-live.empty`). New
+  20px (phones 15px), centered in that area (`.bp-live.empty`), its lines balanced
+  (`text-wrap: balance`, never one word alone on the last line). New
   details fade up in 0.2s (`.fresh`, off with reduced motion) and skip the bar's wave. Cards:
   14px inset tiles with an even 1px hairline (selected: gold tint, 2px inset gold ring, a soft
   gold glow, lifted 3px; unavailable = greyscale picture and muted text, still selectable to read
