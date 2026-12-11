@@ -56,11 +56,10 @@ export const CHANGELOG: ChangelogEntry[] = [
       },
     ],
     extras: [
+      'Brighter sparkles in your color whenever an effect is on you',
       'Player and team pages fade at the edges and have a clearer Close button',
       'A gold crown on the status line when someone wins',
-      'The player info pop-up scrolls anywhere on it',
-      'Nothing behind a darkened screen reacts to taps or hover',
-      'A smaller “Take 20 shares” button',
+      'Info pop-ups scroll anywhere; nothing behind a darkened screen reacts',
     ],
   },
   {

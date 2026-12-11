@@ -52,7 +52,7 @@ import { TIMING as T } from '../timing';
 import { liveTurnKey, logView, namesInColor, turnKeys, type IconKind } from './log';
 import { InfoPopup, type InfoPage } from './info';
 import { miniDie } from './teamdice';
-import { boonSparkles, playerEffects } from './effects';
+import { playerEffects, statusLines, statusSparkles } from './effects';
 import { StatusChip } from './status-chip';
 
 export interface PromptButton<T> {
@@ -1463,6 +1463,11 @@ export class Hud {
       lead,
       acting,
       members.map((id) => [G.players[id].boon, G.players[id].motelMoves ?? 0]),
+      // Any effect that lights the sparkles (raised fees, closed shops...).
+      statusLines(
+        G,
+        members.map((id) => G.players[id]),
+      ),
       // Partners: every teammate's own row.
       split
         ? members.map((id) => [
@@ -1690,22 +1695,24 @@ export class Hud {
    * when the lead changes (a new round) one grows as the other shrinks (a CSS transition).
    */
   /**
-   * Effects shown around the character on a player card: sparkles rising around it while a
-   * Boon (green) or Boom (gold) commission lasts, and a mini die with the motel spaces saved for
-   * the next roll at its bottom right. On a team card the sparkles go around both teammates (the
-   * strongest commission between them: the wallet is shared) and each saved roll gets a die.
+   * Effects shown around the character on a player card: sparkles in the player's color rising
+   * around it while any effect is on them (`statusSparkles`: Boon or Boom, raised fees, closed
+   * shops, saved motel spaces, promotion ready), and a mini die with the motel spaces saved for
+   * the next roll at its bottom right. On a team card the sparkles go around both teammates (an
+   * effect on either) and each saved roll gets a die.
    * Left alone when unchanged, so the sparkles don't restart whenever the card redraws.
    */
   private cardEffects(side: HTMLElement, members: number[]) {
     const G = this.G;
-    const boon = Math.max(0, ...members.map((id) => (G.players[id].bankrupt ? 0 : G.players[id].boon)));
-    const kind = boon <= 0 ? '' : boon >= K.boom ? 'boom' : 'boon';
+    const people = members.map((id) => G.players[id]);
+    const lines = statusLines(G, people);
     const fx = side.querySelector<HTMLElement>(':scope > .pc-fx');
-    if ((fx?.dataset.kind ?? '') !== kind) {
-      fx?.remove();
-      const spark = boonSparkles(boon, 'until their next turn');
-      if (spark) side.append(spark);
-    } else if (fx) fx.title = boonSparkles(boon, 'until their next turn')!.title;
+    if (!lines.length) fx?.remove();
+    else if (!fx) side.append(statusSparkles(G, people)!);
+    else {
+      fx.title = lines.join('\n');
+      fx.setAttribute('aria-label', lines.join('. '));
+    }
     const saved = members
       .map((id) => G.players[id])
       .filter((q) => (q.motelMoves ?? 0) > 0 && !q.bankrupt)

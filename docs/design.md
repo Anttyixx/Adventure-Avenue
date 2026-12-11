@@ -314,9 +314,13 @@ list of cards; disappears when the list is full.
 
 - **Tag** (`.tag`): 10px, `1px 6px`, gold on gold tint ("Auto play"); red on red tint for bad.
 - **Card effects** (`.pc-fx`, `.pc-motel`, on `.pc-side`): short-lived effects sit on the
-  character, never in a row of the card. A commission is a soft radial glow behind the character
-  plus seven 3-4px sparkles rising 30px and fading (green `#5ee68a` Boon dots, gold `#ffc23d`
-  Boom diamonds; reduced motion: still dots, no glow pulse). Saved motel spaces are a mini copy of the board's die (`miniDie` from `ui/teamdice.ts`: an SVG with the painted die sprite and round pips; navy pips, a larger red 1), 18px at the character's bottom right; it pops in. Use `miniDie` for any die smaller than about 30px; the HTML `dieFace` rounds its pips to whole pixels and stretches them when small.
+  character, never in a row of the card. Any effect on the player (`statusSparkles`: Boon or
+  Boom, raised fees, closed shops, saved motel spaces, promotion ready; on a team card, on either
+  teammate) is a soft radial glow behind the character (45% to 70%) plus nine 6px/4px sparkles
+  rising 36px and fading, in the player's color (`--fx`): a near-white core (30% color) with a
+  1.5px color ring and a color glow, so they show even on a card of the same color. They only say
+  "something is on them"; the tooltip, glance and player page say what (reduced motion: still
+  dots, no glow pulse). Saved motel spaces are a mini copy of the board's die (`miniDie` from `ui/teamdice.ts`: an SVG with the painted die sprite and round pips; navy pips, a larger red 1), 18px at the character's bottom right; it pops in. Use `miniDie` for any die smaller than about 30px; the HTML `dieFace` rounds its pips to whole pixels and stretches them when small.
 - **Player glance** (`.pc-glance.glass`, `Hud.showGlance`): a 230px glass pop-up beside a player card, vertically centered on it on the left (above it when there is no room), with a 5px top border in the player's color. Head: a 34px face on a tinted rounded square, the name in Lilita 17px, "Lv 3 · Player" muted 12px. Rows: a 20px icon (board symbols for Boon/Boom, the mini die, 24px line icons otherwise) and 13px text, colored `--good`/`--bad` by whether the effect helps. Team cards (`.pc-glance.team`, 250px): two 30px faces side by side (4px apart, never overlapping) in the head with the team name and "Rosa & Milo", then a box per teammate (`.pg-mate`: 10px radius, 4% white; the one pointed at `--pc` 18%) with a 20px face, the name in Lilita 14px, the muted level line (one line, ellipsis) and that teammate's rows. Footer: a thin divider and "Click to view more info" (team: "Click a character to view more info") in gold Lilita 13px, centered. It is `pointer-events: none`, fades and slides 6px in (160ms; no motion when reduced). The character it belongs to brightens on hover with a drop-shadow in `--pc` and has a pointer cursor; only the character opens the player page.
 - **Raised-fee mark:** on the board a green (`#1fa856`) up arrow with a white outline after the
   fee; in the tooltip a `.tt-up` pill ("▲ Increased", `--good` on a green tint) between the fee
@@ -878,7 +882,7 @@ small`, 14px) in the top right (`.info-close`; `.pv-close` elsewhere), with a so
   a player (`playerOverview`: three columns. First: the head (sprite, name + CPU tag,
   level/rank/suits, net worth in Lilita 26px at the right; the head wraps, so on a narrow page
   the net worth drops below the name instead of squeezing it; the sprite sits in `.pv-avatar`, which
-  carries the player card's Boon/Boom sparkles `.pc-fx` bigger: 6px/4px particles rising 50px via
+  carries the player card's effect sparkles `.pc-fx` bigger: 7px/5px particles rising 56px via
   `--rise`), the effect tiles (`.pv-effects`: a grid of tiles min 150px, 6px apart; `.pv-effect`:
   12px radius, white 5% with a 1px inset hairline, a 30px icon square (9px radius) on `--tone` 18%
   in `--tone` (`--good`, `--bad`, gold `#ffc23d` for Boom, else `--pc`), the name in Lilita 14px

@@ -1005,16 +1005,15 @@ input[type='range'] {
   align-self: center;
   isolation: isolate;
 }
-/* Boon / Boom on a player card: a soft glow behind the character and small sparkles rising
-   around it (green Boon, gold Boom) until the player's next turn. Never takes layout room. */
+/* Any effect on a player (Boon or Boom, raised fees, closed shops, saved motel spaces, promotion
+   ready; effects.ts statusSparkles): a soft glow behind the character and sparkles rising around
+   it in the player's color (`--fx`, set inline), with a light core so dark colors still show.
+   Never takes layout room. */
 .pc-fx {
   --fx: #5ee68a;
   position: absolute;
   inset: -4px -6px 0;
   pointer-events: none;
-}
-.pc-fx.boom {
-  --fx: #ffc23d;
 }
 .pc-fx::before {
   content: '';
@@ -1023,31 +1022,30 @@ input[type='range'] {
   z-index: -1;
   border-radius: 50%;
   background: radial-gradient(closest-side, var(--fx), transparent);
-  opacity: 0.32;
+  opacity: 0.45;
   animation: pc-fx-glow 2.4s ease-in-out infinite;
 }
 .pc-fx i {
   position: absolute;
-  bottom: 12%;
-  left: calc(8% + var(--i) * 13.5%);
-  width: 4px;
-  height: 4px;
+  bottom: 10%;
+  left: calc(4% + var(--i) * 11.5%);
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: var(--fx);
-  box-shadow: 0 0 5px var(--fx);
+  background: color-mix(in srgb, var(--fx) 30%, #fff);
+  box-shadow:
+    0 0 0 1.5px var(--fx),
+    0 0 6px 2px var(--fx),
+    0 0 3px rgba(255, 255, 255, 0.8);
   opacity: 0;
-  animation: pc-fx-rise 2.8s ease-out infinite;
-  animation-delay: calc(var(--i) * -0.83s);
-}
-.pc-fx.boom i {
-  border-radius: 1px;
-  transform: rotate(45deg);
+  animation: pc-fx-rise 2.6s ease-out infinite;
+  animation-delay: calc(var(--i) * -0.71s);
 }
 .pc-fx i:nth-child(even) {
-  width: 3px;
-  height: 3px;
+  width: 4px;
+  height: 4px;
   bottom: 30%;
-  animation-duration: 3.4s;
+  animation-duration: 3.2s;
 }
 @keyframes pc-fx-rise {
   0% {
@@ -1056,17 +1054,17 @@ input[type='range'] {
     opacity: 0;
   }
   25% {
-    opacity: 0.9;
+    opacity: 1;
   }
   100% {
-    translate: 0 var(--rise, -30px);
+    translate: 0 var(--rise, -36px);
     scale: 1;
     opacity: 0;
   }
 }
 @keyframes pc-fx-glow {
   50% {
-    opacity: 0.5;
+    opacity: 0.7;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -12031,23 +12029,23 @@ div.sl-inline label {
   width: auto;
   flex: none;
 }
-/* The character(s) with Boon / Boom sparkles rising round them (the player cards' `.pc-fx`, bigger). */
+/* The character(s) with effect sparkles rising round them (the player cards' `.pc-fx`, bigger). */
 .pv-avatar {
   position: relative;
   flex: none;
   isolation: isolate;
 }
 .pv-avatar .pc-fx {
-  --rise: -50px;
+  --rise: -56px;
   inset: -6px -12px 0;
 }
 .pv-avatar .pc-fx i {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
 }
 .pv-avatar .pc-fx i:nth-child(even) {
-  width: 4px;
-  height: 4px;
+  width: 5px;
+  height: 5px;
 }
 /* Teams: both teammates side by side, the second a step behind. */
 .pv-sprites {

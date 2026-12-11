@@ -2,6 +2,7 @@
 // described once for every place that shows it: the player glance, the player cards' sparkles
 // and the info pop-up's player page.
 import {
+  PLAYER_COLORS,
   K,
   canPromote,
   feeBoost,
@@ -131,24 +132,44 @@ export function playerEffects(G: GameState, p: Player, opts: { auto?: boolean; n
   return out;
 }
 
+/** The effects that light up a character's sparkles: everything but Bankrupt and Auto play. */
+const SPARKLE_KEYS: PlayerEffect['key'][] = ['boon', 'boom', 'fees', 'closed', 'motel', 'promote'];
+
 /**
- * Sparkles rising round a character while a Boon (green) or Boom (gold) commission lasts: a
- * soft glow behind it and small particles. Sits in a positioned box round the character and
- * never takes layout room. Null when there is no commission.
+ * Sparkles rising round a character while any effect is on them (Boon or Boom, raised fees,
+ * closed shops, saved motel spaces, promotion ready; on a team, on either teammate): a soft glow
+ * behind it and particles in the player's (team's) color. They only say "something is going on";
+ * the glance pop-up and the player page say what (so does the tooltip). Sits in a positioned box
+ * round the character and never takes layout room. Null when nothing is on them.
  */
-export function boonSparkles(boon: number, label: string): HTMLElement | null {
-  if (boon <= 0) return null;
-  const kind = boon >= K.boom ? 'boom' : 'boon';
-  const name = kind === 'boom' ? 'Boom' : 'Boon';
+export function statusSparkles(G: GameState, members: Player[]): HTMLElement | null {
+  const lines = statusLines(G, members);
+  if (!lines.length) return null;
+  const color = PLAYER_COLORS[members[0].color];
   return h(
     'span',
     {
-      class: `pc-fx ${kind}`,
-      'data-kind': kind,
+      class: 'pc-fx',
+      'data-kind': 'on',
+      style: `--fx:${color}`,
       role: 'img',
-      'aria-label': `${name}: ${Math.round(boon * 100)}% commission ${label}`,
-      title: `${name}: ${Math.round(boon * 100)}% commission on every fee paid ${label}`,
+      'aria-label': lines.join('. '),
+      title: lines.join('\n'),
     },
-    ...Array.from({ length: 7 }, (_, i) => h('i', { style: `--i:${i}` })),
+    ...Array.from({ length: 9 }, (_, i) => h('i', { style: `--i:${i}` })),
   );
+}
+
+/** The sentences of the effects that light a character's sparkles (see `statusSparkles`). */
+export function statusLines(G: GameState, members: Player[]): string[] {
+  const out: string[] = [];
+  for (const q of members) {
+    if (q.bankrupt) continue;
+    for (const e of playerEffects(G, q)) {
+      if (!SPARKLE_KEYS.includes(e.key)) continue;
+      const line = e.key === 'motel' && members.length > 1 ? `${q.name}: ${e.line}` : e.line;
+      if (!out.includes(line)) out.push(line);
+    }
+  }
+  return out;
 }

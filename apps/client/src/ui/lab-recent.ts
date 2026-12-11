@@ -13,6 +13,17 @@
  * Entries more than `LAB_RECENT_WINDOW` commits old are ignored, so they can be trimmed freely.
  */
 export const LAB_RECENT: { at: number; labels: string[] }[] = [
+  {
+    at: 552,
+    labels: [
+      'Toggle Boon',
+      'Toggle Boom',
+      'Toggle raised fees',
+      'Toggle Closed',
+      'Motel saved movement',
+      'Info: player page',
+    ],
+  },
   { at: 551, labels: ['Info: player page'] },
   {
     at: 550,

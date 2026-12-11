@@ -2166,9 +2166,9 @@ nothing behind the tint reacts at all: no taps, no hover effects on the board or
 - **A player** (`ui/overview.ts`): every property the player does not own is greyed out on the
   board while it is open, and the page has a 5px top edge in their color. Its columns (stacked
   on narrow screens, with more room from the screen edges on phones): (1) the whole sprite, name,
-  level, rank and suits, with the **net worth** big on the right of the head (an active Boon or
-  Boom shows as the player card's soft glow and rising sparkles round the sprite, both teammates
-  on a team page); under the head, a tile per **effect** on them now (`ui/effects.ts`
+  level, rank and suits, with the **net worth** big on the right of the head (any effect on them
+  shows as the player card's soft glow and rising sparkles in their color round the sprite, both
+  teammates on a team page); under the head, a tile per **effect** on them now (`ui/effects.ts`
   `playerEffects`, the same list as the player glance: Bankrupt, Boon/Boom, raised fees, closed
   shops, saved motel spaces (each teammate's, named), promotion ready), each with its icon on a
   tint of its tone (green good, red bad, gold Boom), a short name ("Boom 50%") and what it does
@@ -2276,9 +2276,10 @@ API where available.
   icons at its top right (they drop below a very long name; collected suits in their own color:
   spades blue, hearts red, diamonds yellow, clubs green; missing ones faint grey; a full set hops
   until the player levels up); a player who has reached the target gets a pulsing golden glow on
-  their net worth and portrait instead of a tag; an active Boon or Boom shows as a soft glow and small
-  sparkles rising around the character (green Boon, gold Boom; the tooltip gives the commission; on a
-  team card around both teammates, the strongest commission between them); motel spaces saved for
+  their net worth and portrait instead of a tag; any effect on the player (Boon or Boom, raised
+  fees, closed shops, saved motel spaces, promotion ready) shows as a soft glow and sparkles in
+  their color rising around the character: they only say something is on them (the tooltip lists
+  what; on a team card around both teammates, for an effect on either); motel spaces saved for
   the next roll show as a mini copy of the board's die (pips, a red 1) at the character's bottom right (one per
   teammate on a team card); status tags (Bankrupt, Auto play). Raised fees and closed shops show on
   the board, not on the card; a progress bar toward the target

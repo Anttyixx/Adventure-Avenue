@@ -21,7 +21,6 @@ import {
   wallet,
   ranking,
   promotionPay,
-  teamBoon,
   squareFee,
   stockPrice,
   propertyValue,
@@ -36,7 +35,7 @@ import { propIconURL, type PropKey } from '../props';
 import { bodyURL, portraitURL } from '../sprites';
 import { motelFee, shortName, teamColorName } from '../names';
 import { fmt, h } from './dom';
-import { boonSparkles, lineIcon, playerEffects } from './effects';
+import { lineIcon, playerEffects, statusSparkles } from './effects';
 
 /** Net worth parts, in a fixed order and color (validated dataviz palette, on the dark glass). */
 const PARTS = [
@@ -121,9 +120,8 @@ export function playerOverview(G: GameState, p: Player, hooks: OverviewHooks): H
         ),
       )
     : null;
-  // Boon / Boom: sparkles rise round the character(s), as on the player card.
-  const boon = p.bankrupt ? 0 : team ? teamBoon(G, p) : p.boon;
-  const sparkles = boonSparkles(boon, until.toLowerCase());
+  // Any effect on them: sparkles in their color rise round the character(s), as on the player card.
+  const sparkles = statusSparkles(G, mates);
   colA.append(
     h(
       'div',
