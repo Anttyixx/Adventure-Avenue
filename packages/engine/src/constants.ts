@@ -279,8 +279,6 @@ export const K = {
     /** Swapping places (Master): how much the other player's better or worse spot counts
      * (a teammate's gain is good, a rival's bad). */
     swapOther: 0.5,
-    /** Taxi rides (Hard and up): the smallest jackpot pot worth riding to. */
-    taxiJackpot: 120,
     /** Motel check-ins (Hard and up): how much a careful style leans to stopping, in gold. */
     motelStyle: 60,
   },

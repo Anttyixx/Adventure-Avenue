@@ -35,6 +35,34 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-11-taxi-trades',
+    date: 'Dec 11, 2026',
+    title: 'Teammates, easier to follow',
+    features: [
+      {
+        tag: 'rules',
+        title: 'A new kind of taxi ride',
+        text: 'The taxi now drives straight to where you pick, so it works on every board, even ones in separate pieces. You can ride to any property someone owns, or to the bank, and nothing happens when you get there (no fee to pay). If nobody owns a property yet, it takes you straight to the bank.',
+      },
+      {
+        tag: 'better',
+        title: 'Trades feel better',
+        text: 'Accepting a trade now plays a sound: a punchy “deal done” for rivals and a warm chime for teammates. Propose sits above a smaller Cancel, and Accept and Decline are a bit bigger with more room between them.',
+      },
+      {
+        tag: 'better',
+        title: 'Calmer team dice',
+        text: 'The team dice are a little smaller than Go, pointing at a die no longer changes the board, and tapping the picked die again no longer confirms it: pick a die, then tap Go. The pins on the board now show your whole character.',
+      },
+    ],
+    extras: [
+      'A gold crown on the status line when someone wins',
+      'The player info pop-up scrolls anywhere on it',
+      'Nothing behind a darkened screen reacts to taps or hover',
+      'A smaller “Take 20 shares” button',
+    ],
+  },
+  {
     id: '2026-12-11-partner-stocks',
     date: 'Dec 11, 2026',
     title: 'Teammates, easier to follow',

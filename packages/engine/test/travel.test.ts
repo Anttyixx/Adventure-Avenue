@@ -76,21 +76,21 @@ describe('every transport arrival collects suits', () => {
   });
 });
 
-it('a taxi skips suits along the road but collects its destination suit', async () => {
+it('a taxi drives straight over, collecting no suit on the way', async () => {
   const { G, game } = makeGame('standard', (r) => (r.kind === 'pickSquare' ? 2 : undefined));
   G.nodes = G.nodes.slice(0, 3);
   const [start, passing, dest] = G.nodes;
   start.t = 'taxi';
   passing.t = 'heart';
-  dest.t = 'club';
+  dest.t = 'shop';
+  dest.owner = 1;
   start.nb = [1];
   passing.nb = [0, 2];
   dest.nb = [1];
   const p = G.players[0];
   p.node = start.id;
   p.suits.fill(false);
-  game.venture = async () => {};
   await game.taxi(p);
   expect(p.node).toBe(dest.id);
-  expect(p.suits).toEqual([false, false, false, true]);
+  expect(p.suits).toEqual([false, false, false, false]);
 });

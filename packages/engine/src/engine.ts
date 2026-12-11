@@ -878,22 +878,40 @@ export class Game {
     if (dest.t === 'bank') await this.bankVisit(p, true);
   }
 
-  /** The squares a taxi can take you to: every special square except the bank, taxis and portals. */
+  /** The squares a taxi can take you to: every property someone owns, and the bank. */
   taxiStops(): number[] {
-    const skip = ['shop', 'plot', 'bank', 'taxi', 'portal', 'warp'];
-    return this.G.nodes.filter((s) => !skip.includes(s.t)).map((s) => s.id);
+    return this.G.nodes.filter((s) => (isProperty(s) && s.owner >= 0) || s.t === 'bank').map((s) => s.id);
   }
 
-  /** Taxi: ride to any special square and land there (its effect applies). */
+  /**
+   * Taxi: ride straight to any owned property or the bank, without its landing effect (a property
+   * charges nothing and offers nothing; the bank counts as passing it: the win check and a
+   * promotion). With no owned property anywhere, it goes straight to the bank without asking.
+   */
   async taxi(p: Player): Promise<void> {
     const G = this.G;
     const options = this.taxiStops();
+    const banks = options.filter((id) => G.nodes[id].t === 'bank');
     if (!options.length) return;
-    let to = await this.ask({ kind: 'pickSquare', pid: p.id, purpose: 'taxi', options, optional: false });
-    if (to == null || !options.includes(to)) to = options[0];
-    await this.log(`${p.name} took a taxi.`, p.id, 'move');
+    let to: number;
+    if (options.length === banks.length) to = banks[0];
+    else {
+      const pick = await this.ask({
+        kind: 'pickSquare',
+        pid: p.id,
+        purpose: 'taxi',
+        options,
+        optional: false,
+      });
+      to = pick != null && options.includes(pick) ? pick : (banks[0] ?? options[0]);
+    }
+    await this.log(
+      G.nodes[to].t === 'bank' ? `${p.name} took a taxi to the bank.` : `${p.name} took a taxi.`,
+      p.id,
+      'move',
+    );
     await this.warp(p, to, 'taxi');
-    return this.land(p, G.nodes[to], true);
+    if (G.nodes[to].t === 'bank') await this.bankVisit(p, false);
   }
 
   /** Swap: trade places with another player. */

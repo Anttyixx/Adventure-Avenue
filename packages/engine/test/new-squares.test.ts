@@ -21,21 +21,46 @@ describe('Price Up, Taxi and Swap squares', () => {
     expect(shopFee(G, shop)).toBeGreaterThan(before);
   });
 
-  it('Taxi rides to the chosen special square and uses it', async () => {
+  it('Taxi rides to a chosen owned property without its landing effect', async () => {
     const { G, game, asked } = makeGame('standard', (r) =>
-      r.kind === 'pickSquare' ? G.nodes.find((s) => s.t === 'break')!.id : undefined,
+      r.kind === 'pickSquare' ? G.nodes.find((s) => s.t === 'shop' && s.owner === 1)!.id : undefined,
     );
-    const p = G.players[0];
+    const [p, q] = G.players;
+    const shops = G.nodes.filter((s) => s.t === 'shop');
+    shops[0].owner = 1;
+    shops[1].owner = 0;
     const sq = at(G, 4, 0);
     sq.t = 'taxi';
+    const cash = p.cash;
+    const theirs = q.cash;
     await game.land(p, sq);
     const req = asked.find((r) => r.kind === 'pickSquare');
     expect(req && req.kind === 'pickSquare' && req.purpose).toBe('taxi');
-    // Only special squares: no shops, plots, bank or other taxis.
-    if (req?.kind === 'pickSquare')
-      for (const id of req.options) expect(['shop', 'plot', 'bank', 'taxi']).not.toContain(G.nodes[id].t);
-    expect(G.nodes[p.node].t).toBe('break');
-    expect(p.onBreak).toBe(true);
+    // Only owned properties and the bank.
+    if (req?.kind === 'pickSquare') {
+      for (const id of req.options) {
+        const s = G.nodes[id];
+        expect(s.t === 'bank' || ((s.t === 'shop' || s.t === 'plot') && s.owner >= 0)).toBe(true);
+      }
+      expect(req.options).toContain(shops[0].id);
+      expect(req.options).toContain(shops[1].id);
+      expect(req.options).toContain(G.nodes.find((s) => s.t === 'bank')!.id);
+    }
+    // There, but no fee paid.
+    expect(p.node).toBe(shops[0].id);
+    expect(p.cash).toBe(cash);
+    expect(q.cash).toBe(theirs);
+  });
+
+  it('Taxi goes straight to the bank when nobody owns a property', async () => {
+    const { G, game, asked } = makeGame('standard');
+    const p = G.players[0];
+    for (const s of G.nodes) s.owner = -1;
+    const sq = at(G, 4, 0);
+    sq.t = 'taxi';
+    await game.land(p, sq);
+    expect(asked.some((r) => r.kind === 'pickSquare')).toBe(false);
+    expect(G.nodes[p.node].t).toBe('bank');
   });
 
   it('Swap trades places with the chosen player', async () => {

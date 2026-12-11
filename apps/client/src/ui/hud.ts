@@ -592,7 +592,7 @@ export class Hud {
       'pointermove',
       (e) => {
         if (!this.locked || e.pointerType !== 'mouse') return;
-        if (over(this.cards, e) && !onPopup(e.target)) this.openStack('hover');
+        if (over(this.cards, e) && !onPopup(e.target) && !this.tinted()) this.openStack('hover');
         else if (this.opened === 'hover') this.closeStack();
       },
       { capture: true, signal: this.lockPointerEvents.signal },
@@ -1948,6 +1948,17 @@ export class Hud {
       this.tooltip.classList.remove('show');
       this.hideGlance();
     }
+  }
+
+  /**
+   * Whether the screen behind a pop-up is darkened (a dialog's backdrop, or a pop-up's wash over
+   * the cards): nothing behind it reacts then, not even to hover.
+   */
+  private tinted(): boolean {
+    return (
+      this.modalLayer.querySelector('.modal-wrap:not(.closing)') != null ||
+      this.root.querySelector(':scope > .over-cards:not([hidden])') != null
+    );
   }
 
   /** A property clicked in the info pop-up: show it on the board (see `InfoPopup.showOnBoard`). */

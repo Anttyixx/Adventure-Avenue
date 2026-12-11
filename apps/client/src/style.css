@@ -5421,6 +5421,23 @@ input[type='range'] {
 .prompt-center .stock-bar .tb-btns .btn.ghost {
   flex: 1;
 }
+/* A lone button (Gift shares' Take): its natural size, centered, a little bigger than usual,
+   rather than filling the bar's height. */
+.stock-bar .tb-btns:has(> .btn:only-child) {
+  align-self: center;
+  min-width: 0;
+}
+.prompt-center .stock-bar .tb-btns > .btn.main:only-child {
+  flex: none;
+  font-size: 18px;
+  padding: 10px 22px;
+}
+@media (max-height: 500px), (max-width: 760px) {
+  .prompt-center .stock-bar .tb-btns > .btn.main:only-child {
+    font-size: 15px;
+    padding: 7px 16px;
+  }
+}
 @media (max-height: 500px), (max-width: 760px) {
   .hud > .stock-layer {
     padding: calc(var(--top-free, 40px) + 2px) 8px var(--ask-free, 120px);
@@ -8760,7 +8777,8 @@ input[type='range'] {
   animation: abc-flip 2.4s ease-in-out infinite;
 }
 .ab-chip .abc-ico.k-property > *,
-.ab-chip .abc-ico.k-suit > * {
+.ab-chip .abc-ico.k-suit > *,
+.ab-chip .abc-ico.k-crown > * {
   animation: abc-pop 2s ease-in-out infinite;
   /* Squash from the feet, so the icon lands on the spot it left from. */
   transform-origin: 50% 100%;
@@ -11326,6 +11344,57 @@ button.tx-s.on:hover img {
     padding: 3px 9px;
   }
 }
+/* An offer's Accept and Decline: a little bigger, with room between them so their glows don't
+   touch. */
+.tb-stack.answer {
+  gap: 9px;
+}
+.prompt-center .tb-btns.row .tb-stack.answer > .btn.two {
+  min-height: 52px;
+  padding: 6px 22px;
+  font-size: 18px;
+}
+.prompt-center .tb-btns.row .tb-stack.answer > .btn:not(.two) {
+  padding: 7px 22px;
+  font-size: 17px;
+}
+/* Proposing a trade: Propose (or Send) over Cancel, the main one a little bigger. */
+.tb-stack.propose {
+  gap: 7px;
+}
+.prompt-center .tb-btns.row .tb-stack.propose > .btn.main {
+  padding: 10px 24px;
+  font-size: 18px;
+}
+.prompt-center .tb-btns.row .tb-stack.propose > .btn.ghost {
+  padding: 5px 18px;
+  font-size: 14px;
+}
+@media (max-height: 500px), (max-width: 760px) {
+  .tb-stack.answer {
+    gap: 6px;
+  }
+  .prompt-center .tb-btns.row .tb-stack.answer > .btn.two {
+    min-height: 42px;
+    padding: 4px 14px;
+    font-size: 15px;
+  }
+  .prompt-center .tb-btns.row .tb-stack.answer > .btn:not(.two) {
+    padding: 4px 14px;
+    font-size: 13px;
+  }
+  .tb-stack.propose {
+    gap: 5px;
+  }
+  .prompt-center .tb-btns.row .tb-stack.propose > .btn.main {
+    padding: 7px 16px;
+    font-size: 15px;
+  }
+  .prompt-center .tb-btns.row .tb-stack.propose > .btn.ghost {
+    padding: 3px 12px;
+    font-size: 12px;
+  }
+}
 /* Accept on top, Counter and Decline side by side below it. */
 .tb-btns.three {
   display: grid;
@@ -11874,7 +11943,7 @@ div.sl-inline label {
     min-height: 0;
     overflow-y: auto;
     align-content: flex-start;
-    overscroll-behavior: contain;
+    /* No overscroll-behavior here: a short list must pass the wheel on so the pop-up scrolls. */
   }
 }
 /* No scroll bar on the owned properties (they still scroll). */
@@ -15390,8 +15459,9 @@ div.sl-inline label {
 
 /* While a pop-up is up (hud.ts updateLock), only the action bar and the toolbar's View board,
    Game log, sound and Menu buttons work: the info chip, the zoom chip, the player cards and the
-   chips under them stop taking taps. HUD pointer coordinates still allow read-only stack expansion
-   on hover through a backdrop. The board ignores taps itself (board.ts locked). */
+   chips under them stop taking taps. Without a dark tint, HUD pointer coordinates still allow
+   read-only stack expansion on hover; behind a tint (a dialog's backdrop, a pop-up's wash over the
+   cards) nothing reacts at all. The board ignores taps itself (board.ts locked). */
 .hud.locked .top-left,
 .hud.locked .top-left > *,
 .hud.locked .cards-wrap,
@@ -17010,7 +17080,9 @@ button.char-btn:hover img {
 .hud > .over-wide > .stock-pop {
   max-width: none !important;
 }
+/* The wash catches the pointer, so nothing behind it (board, cards) takes taps or shows hover. */
 .hud > .over-cards:not([hidden]) {
+  pointer-events: auto;
   background: rgba(16, 26, 51, 0.25);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
@@ -17672,7 +17744,7 @@ button.team-chip:active {
   align-items: center;
   gap: 18px;
 }
-/* Go is big, matching the dice beside it. */
+/* Go is big, a little bigger than the dice beside it. */
 .prompt-center:has(.team-pick) .btn-row > .btn.main {
   font-size: 26px;
   padding: 18px 42px;
@@ -17684,8 +17756,8 @@ button.team-chip:active {
   padding: 6px 10px;
 }
 .team-tray .rolled-die {
-  width: 66px;
-  height: 69px;
+  width: 54px;
+  height: 56px;
 }
 @media (max-height: 500px), (max-width: 760px) {
   .prompt-center:has(.team-pick) .btn-row > .btn.main {
@@ -17697,8 +17769,8 @@ button.team-chip:active {
     padding: 2px 6px;
   }
   .team-tray .rolled-die {
-    width: 50px;
-    height: 52px;
+    width: 40px;
+    height: 42px;
   }
 }
 .team-die {
@@ -17750,8 +17822,11 @@ button.team-chip:active {
     transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
     filter 0.2s;
 }
-/* The selected (or pointed-at) die stands out: a little bigger than the other. */
-.team-die:hover .rolled-die,
+/* The selected die stands out: a little bigger than the other. Pointing at one only nudges it
+   (it is not selected until it is tapped). */
+.team-die:hover:not(.on) .rolled-die {
+  transform: scale(1.06);
+}
 .team-die.on .rolled-die {
   transform: scale(1.2);
 }
@@ -18646,4 +18721,11 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
   .seat-edit .se-actions {
     margin-top: 6px;
   }
+}
+
+/* UI Lab's trade cycle: a button pressing itself before the next step. */
+.btn.lab-tap {
+  transform: scale(0.93);
+  filter: brightness(1.15);
+  transition: transform 0.12s ease;
 }

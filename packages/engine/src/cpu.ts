@@ -104,7 +104,7 @@ export interface CpuSkill {
   arcadeSense: boolean;
   /**
    * Reads the newer squares: counts the suits Change and Random Suit squares hand out on its
-   * way, weighs a motel check-in against the rest of its move, and rides a taxi to a big jackpot.
+   * way, and weighs a motel check-in against the rest of its move.
    */
   specials: boolean;
   /**
@@ -1339,18 +1339,17 @@ function decide(G: GameState, req: DecisionRequest): unknown {
         return targets.sort((a, c) => d[a] - d[c])[0];
       }
       if (req.purpose === 'taxi') {
-        // A missing suit first, then a venture card, else anywhere.
-        const want = goals(G, p).filter((id) => req.options.includes(id) && G.nodes[id].t !== 'bank');
-        if (want.length) return pick(G, want);
-        // A sharp CPU takes a big jackpot next.
-        if (b.s.specials) {
-          const pot = req.options
-            .filter((id) => G.nodes[id].t === 'jackpot' && (G.nodes[id].pot ?? 0) >= C.taxiJackpot)
-            .sort((a, c) => (G.nodes[c].pot ?? 0) - (G.nodes[a].pot ?? 0));
-          if (pot.length) return pot[0];
-        }
-        const venture = req.options.filter((id) => G.nodes[id].t === 'venture');
-        return pick(G, venture.length ? venture : req.options);
+        // The bank when it is the goal (a promotion or the win); else (if it plans ahead) the stop
+        // nearest its next goal (a missing suit), so the next roll gets there sooner.
+        const want = goals(G, p).filter((id) => req.options.includes(id));
+        if (want.length) return want[0];
+        const target = goals(G, p);
+        const near = (id: number) => {
+          const d = distances(G, id);
+          return Math.min(...target.map((g) => d[g]));
+        };
+        const best = req.options.map((id) => ({ id, d: near(id) })).sort((a, c) => a.d - c.d);
+        return b.s.plansAhead && best.length ? best[0].id : pick(G, req.options);
       }
       if (req.purpose === 'agency') {
         // Buy a shop from anywhere: the one worth most to it that it can afford.

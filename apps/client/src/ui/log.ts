@@ -7,8 +7,11 @@ import { bodyURL, portraitURL } from '../sprites';
 import { h } from './dom';
 import { teamColorName } from '../names';
 
-/** Log kinds plus `wait`: three dots for a player making up their mind. */
-export type IconKind = LogKind | 'wait';
+/**
+ * Log kinds plus `wait` (three dots for a player making up their mind) and `crown` (only for the
+ * status line when someone wins).
+ */
+export type IconKind = LogKind | 'wait' | 'crown';
 
 const ICON_PATHS: Record<IconKind, string> = {
   wait: '<circle cx="6.5" cy="12" r="1.9" fill="#fff" stroke="none"/><circle cx="12" cy="12" r="1.9" fill="#fff" stroke="none"/><circle cx="17.5" cy="12" r="1.9" fill="#fff" stroke="none"/>',
@@ -22,6 +25,7 @@ const ICON_PATHS: Record<IconKind, string> = {
     '<rect x="4" y="13" width="16" height="6" rx="2"/><path d="M12 13V7"/><circle cx="12" cy="6" r="2.2"/>',
   effect: '<path d="M18.5 14.5A7 7 0 0 1 9.5 5.5a7 7 0 1 0 9 9z"/>',
   alert: '<path d="M12 4 21 19.5H3z"/><path d="M12 10v4.5"/><circle cx="12" cy="17" r=".6" fill="#fff"/>',
+  crown: '<path d="M4.5 18 3.5 8l4.5 4L12 6l4 6 4.5-4-1 10z"/><path d="M5 20.5h14"/>',
 };
 
 const ICON_BG: Record<IconKind, string> = {
@@ -35,6 +39,7 @@ const ICON_BG: Record<IconKind, string> = {
   arcade: '#d6409f',
   effect: '#5b6478',
   alert: '#e8590c',
+  crown: '#d4a017',
 };
 
 /** `painted`: the glossy white sprites in `status-icons-v24/`; `previous`: the line icons above. */

@@ -44,15 +44,7 @@ import { paintGround, warmGround, type GroundPainter } from './ground';
 import { paintFoliage } from './foliage';
 import { DIE_PIPS, drawDieFace } from './dice-art';
 import { drawBoonIcon, drawCoin, drawSparkle, SUIT_CHARS, SUIT_COLORS } from './icons';
-import {
-  Facing,
-  FRAME_H,
-  FRAME_W,
-  drawCharacter,
-  drawCharacterGlow,
-  facingFor,
-  portraitCanvas,
-} from './sprites';
+import { bodyCanvas, Facing, FRAME_H, FRAME_W, drawCharacter, drawCharacterGlow, facingFor } from './sprites';
 import { TIMING as T } from './timing';
 
 /** The board keeps drawing every frame for this long after anything last moved... */
@@ -64,7 +56,6 @@ const SLOW_FRAME_MS = 28;
 const SPEED_WINDOW = 120;
 import { openingPlayerPose } from './game-opening';
 import { portalFlows, portalPartner } from './portal-links';
-import { taxiRoute } from './taxi-route';
 import { drawLink } from './portal-link-art';
 import { portalTravelPose } from './portal-travel';
 import { drawBalloon, drawBeam, drawPuff, drawStar, drawTaxi, drawVortex } from './travel-art';
@@ -783,7 +774,7 @@ export class BoardView {
   /**
    * Carry a player straight to a square, each ride its own way (`how`, from the engine's warp
    * event): a warp beams them up and down, a portal tile swirls them through a vortex, the cannon
-   * fires them on a high tumbling arc through smoke, a taxi drives them over, a balloon floats
+   * fires them on a high tumbling arc through smoke, a taxi drives them straight over, a balloon floats
    * them across, a venture card lifts them on a trail of stars, and a swap flies both players
    * past each other at once (`other`: the swapped player and where they go). `from` is the
    * square left (for the warp's or portal's color).
@@ -934,26 +925,14 @@ export class BoardView {
     }
 
     if (how === 'taxi') {
-      // A taxi pulls up and drives the rider along the roads to the stop, tile by tile, through
-      // portal links too (the car shrinks into a portal and pops out of its partner). With no way
-      // there by road it drives straight across. The rider climbs out at the end.
-      const legs = taxiLegs(G, opts.from, to, start, dest);
-      const timed = legs.map((l) => ({
-        ...l,
-        ms: l.kind === 'drive' ? Math.hypot(l.b.x - l.a.x, l.b.y - l.a.y) : 0,
-      }));
-      const road = timed.reduce((n, l) => n + l.ms, 0);
+      // A taxi pulls up and drives the rider in a straight line to the stop, across the grass if
+      // need be (so it works on boards in separate pieces too). The rider climbs out at the end.
+      const road = Math.hypot(dest.x - start.x, dest.y - start.y);
       // About a quarter second a tile, faster on long rides so no drive takes over travelTaxiMax.
       const speed = Math.max(0.42, road / T.travelTaxiMax);
-      for (const l of timed) l.ms = l.kind === 'drive' ? l.ms / speed : T.taxiPortal;
-      const total = Math.max(
-        T.travelTaxiMin,
-        timed.reduce((n, l) => n + l.ms, 0),
-      );
-      const dur = ms(total);
-      let left = dest.x < start.x;
+      const dur = ms(Math.max(T.travelTaxiMin, road / speed));
+      const left = dest.x < start.x;
       let bounce = 0;
-      let scale = 1;
       let lastDust = 0;
       const car = { x: start.x, y: start.y };
       this.fx.push({
@@ -961,48 +940,27 @@ export class BoardView {
         dur: dur + ms(260),
         draw: (ctx, k) => {
           const fade = k > 0.93 ? (1 - k) / 0.07 : 1;
-          if (scale <= 0.02) return;
           ctx.save();
           ctx.globalAlpha = fade;
           ctx.translate(car.x, car.y + 26);
-          ctx.scale(scale, scale);
           drawTaxi(ctx, 0, 0, left, bounce, color);
           ctx.restore();
         },
       });
       await run(dur, (k, now) => {
-        // Ease in and out over the whole ride, then find the leg it has reached.
+        // Ease in and out over the whole ride.
         const e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
-        let at = e * total;
-        let leg = timed[timed.length - 1];
-        let q = 1;
-        for (const l of timed) {
-          if (at <= l.ms) {
-            leg = l;
-            q = l.ms ? at / l.ms : 1;
-            break;
-          }
-          at -= l.ms;
-        }
-        car.x = lerp(leg.a.x, leg.b.x, q);
-        car.y = lerp(leg.a.y, leg.b.y, q);
-        scale = leg.kind === 'into' ? 1 - q : leg.kind === 'out' ? q : 1;
-        if (leg.kind === 'drive' && Math.abs(leg.b.x - leg.a.x) > 4) left = leg.b.x < leg.a.x;
+        car.x = lerp(start.x, dest.x, e);
+        car.y = lerp(start.y, dest.y, e);
         t.x = car.x;
         t.y = car.y;
-        bounce = leg.kind === 'drive' ? Math.abs(Math.sin(now / 70)) * 2.5 : 0;
+        bounce = Math.abs(Math.sin(now / 70)) * 2.5;
         // The rider is inside: hidden until they climb out at the end.
         pose(k > 0.94 ? (k - 0.94) / 0.06 : 0);
-        if (leg.kind === 'drive' && k > 0.04 && k < 0.94 && now - lastDust > 70) {
+        if (k > 0.04 && k < 0.94 && now - lastDust > 70) {
           lastDust = now;
           const dust = { x: car.x + (left ? 30 : -30), y: car.y + 22 };
           fx(450, (ctx, f) => drawPuff(ctx, dust.x, dust.y - 8 * f, 7 + 9 * f, 0.6 * (1 - f), '214,190,140'));
-        }
-        if (leg.kind === 'into' && q > 0.5 && !leg.done) {
-          leg.done = true;
-          this.portalBurst({ x: leg.b.x, y: leg.b.y + 12 }, leg.color ?? '#a78bfa');
-          const out = timed[timed.indexOf(leg) + 1];
-          if (out) this.portalBurst({ x: out.a.x, y: out.a.y + 12 }, leg.color ?? '#a78bfa');
         }
       });
       return finish();
@@ -2775,7 +2733,7 @@ export class BoardView {
       const c = this.center(G.nodes[id]);
       // Sharing a square with one of mine: step aside so both faces show.
       const dx = this.glow.includes(id) ? 32 : 0;
-      this.facePin(ctx, c.x + dx, c.y - TILE / 2 - 6, 17, pins.theirs, '#ffffff', null);
+      this.facePin(ctx, c.x + dx, c.y - TILE / 2 - 6, 19, pins.theirs, '#ffffff', null);
     }
     for (const id of this.glow) {
       const c = this.center(G.nodes[id]);
@@ -2785,7 +2743,7 @@ export class BoardView {
         ctx,
         c.x + dx,
         c.y - TILE / 2 - 8 - bob,
-        22,
+        25,
         pins.mine,
         pins.ring,
         pins.you ? 'You' : null,
@@ -2793,7 +2751,7 @@ export class BoardView {
     }
   }
 
-  /** A round pin holding a character's face, its point at (x, tip). */
+  /** A round pin holding a whole character, its point at (x, tip). */
   private facePin(
     ctx: CanvasRenderingContext2D,
     x: number,
@@ -2824,9 +2782,12 @@ export class BoardView {
     ctx.fill();
     ctx.clip();
     ctx.imageSmoothingEnabled = false;
-    // Zoomed in on the head (it sits about a third of the way down the portrait).
-    const d = r * 3.2;
-    ctx.drawImage(portraitCanvas(ch), x - d / 2, hy - d * 0.34, d, d);
+    // The whole character, head to feet, standing in the circle.
+    const body = bodyCanvas(ch);
+    const bh = r * 1.54;
+    const bw = Math.min(r * 1.5, (body.width / Math.max(1, body.height)) * bh);
+    const fh = (bw / Math.max(1, body.width)) * body.height;
+    ctx.drawImage(body, x - bw / 2, hy - fh / 2 + r * 0.06, bw, fh);
     ctx.restore();
     if (!tag) return;
     ctx.save();
@@ -3599,51 +3560,6 @@ export function paintTileTypes(ctx: CanvasRenderingContext2D, G: GameState) {
     }
     ctx.restore();
   }
-}
-
-/** One leg of a taxi ride: driving between two points, or shrinking into / out of a portal. */
-interface TaxiLeg {
-  kind: 'drive' | 'into' | 'out';
-  a: { x: number; y: number };
-  b: { x: number; y: number };
-  color?: string;
-  done?: boolean;
-}
-
-/** The legs of a taxi ride (see `BoardView.travel`): along the route, else straight across. */
-function taxiLegs(
-  G: GameState,
-  from: number | undefined,
-  to: number,
-  start: { x: number; y: number },
-  dest: { x: number; y: number },
-): TaxiLeg[] {
-  const route = from != null ? taxiRoute(G, from, to) : null;
-  if (!route || route.length < 2) return [{ kind: 'drive', a: start, b: dest }];
-  const legs: TaxiLeg[] = [];
-  let at = start;
-  const driveTo = (b: { x: number; y: number }) => {
-    legs.push({ kind: 'drive', a: at, b });
-    at = b;
-  };
-  for (let i = 1; i < route.length; i++) {
-    const a = route[i - 1],
-      b = route[i];
-    const gate = G.nodes[a].portals?.find((p) => p.to === b && p.way !== 'out');
-    const exit = gate && portalPartner(G, a, gate);
-    if (gate && exit) {
-      // Through a portal link: drive to the portal, shrink into it, pop out of the partner.
-      const entrance = portalPoint(G, G.nodes[a], gate.side);
-      const out = portalPoint(G, G.nodes[b], exit.side);
-      const color = portalGates(G).find((g) => g.node === a && g.side === gate.side)?.color;
-      driveTo(entrance);
-      legs.push({ kind: 'into', a: entrance, b: entrance, color });
-      legs.push({ kind: 'out', a: out, b: out, color });
-      at = out;
-    }
-    driveTo(i === route.length - 1 ? dest : squareCenter(G.nodes[b], G.layout));
-  }
-  return legs;
 }
 
 /**

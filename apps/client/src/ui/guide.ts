@@ -551,7 +551,7 @@ function specialSquares(easy: boolean): HTMLElement {
       [
         sq('warp', 'Warp', 'Jump to its partner (gold ones: the bank).'),
         sq('portal', 'Portal', 'Step through to the matching portal.'),
-        sq('taxi', 'Taxi', 'Ride to any special square.'),
+        sq('taxi', 'Taxi', 'Ride to any owned property or the bank.'),
         sq('cannon', 'Cannon', 'Fire yourself to another player.'),
         sq('swap', 'Swap', 'Trade places with any player.'),
       ],

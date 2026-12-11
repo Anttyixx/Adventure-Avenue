@@ -1354,6 +1354,7 @@ export async function openLab(app: HTMLElement, section?: string) {
         ['arcade', 'is playing at the arcade...', 'Play the arcade game?'],
         ['effect', 'is getting a boon...', 'Use the boon?'],
         ['alert', "can't pay and must sell a shop!", 'Sell a shop to pay?'],
+        ['crown', 'wins!', 'Play again?'],
       ];
       let watching = false;
       /** Whose turn it is: the picked player, or (watching) the next player after them. */
@@ -2044,6 +2045,71 @@ export async function openLab(app: HTMLElement, section?: string) {
         result('Answer trade', await asPartners(q, cur(), () => answerTradeOnBoard(pick, offer, true)));
       }),
     );
+    /**
+     * A whole trade played out on its own: choosing who to trade with, the offer being put
+     * together and proposed, then the other player receiving and accepting it (with its sound).
+     * Each button "taps" itself before the next step.
+     */
+    const tradeCycle = async (team: boolean) => {
+      const p = cur();
+      const q = G.players[(target + 1) % G.players.length];
+      const tap = async (text: string) => {
+        await wait(1500);
+        const b = [...hud.root.querySelectorAll<HTMLButtonElement>('.prompt-center button')].find((x) =>
+          x.textContent?.trim().startsWith(text),
+        );
+        b?.classList.add('lab-tap');
+        await wait(260);
+      };
+      const offer: TradeOffer = {
+        from: p.id,
+        to: q.id,
+        give: ownedShops(G, p.id)
+          .slice(0, 1)
+          .map((sq) => sq.id),
+        get: team
+          ? []
+          : ownedShops(G, q.id)
+              .slice(0, 1)
+              .map((sq) => sq.id),
+        cashGive: team ? 100 : 0,
+        cashGet: team ? 0 : 150,
+        ...(team ? { suitsGive: [0] } : {}),
+      };
+      const run = async () => {
+        if (!team) {
+          const pickWho = hud.prompt<number | null>(
+            'Trade with who?',
+            [
+              ...G.players.filter((x) => x.id !== p.id).map((x) => ({ label: x.name, value: x.id })),
+              { label: 'Cancel', value: null, secondary: true },
+            ],
+            p.color,
+          );
+          await tap(q.name);
+          hud.resolvePrompt(q.id);
+          await pickWho;
+          await wait(300);
+        }
+        const proposing = tradeOnBoard(pick, p, offer, false, team);
+        await tap(team ? 'Send' : 'Propose');
+        hud.resolvePrompt(offer);
+        await proposing;
+        await wait(500);
+        const answering = answerTradeOnBoard(pick, offer, true);
+        await tap('Accept');
+        hud.resolvePrompt('yes');
+        await answering;
+        sound.play(team ? 'tradeTeam' : 'tradeDeal');
+        hud.tick(`${q.name} accepted ${p.name}'s ${team ? 'team ' : ''}trade.`, 'property');
+      };
+      await (team ? asPartners(p, q, run) : run());
+    };
+    row(
+      s,
+      btn('Full trade cycle', () => tradeCycle(false)),
+      btn('Full team trade cycle', () => tradeCycle(true)),
+    );
     /** A team dice choice for the Lab: the current player picks, the next player is their teammate. */
     const teamDiceReq = () => {
       const p = cur();
@@ -2148,14 +2214,12 @@ export async function openLab(app: HTMLElement, section?: string) {
         result('Motel', await motelPrompt(pick, cur(), plot.id, K.motelFee, 3));
       }),
       btn('Taxi / fly anywhere (no highlights)', async () => {
-        const ids = G.nodes.filter((n) => !['shop', 'plot', 'bank'].includes(n.t)).map((n) => n.id);
-        const all = G.nodes.map((n) => n.id);
-        const list = ids.length > G.nodes.length * 0.6 ? ids : all;
+        const list = G.nodes.map((n) => n.id);
         board.setChoices(list, PLAYER_COLORS[cur().color], (id) => hud.resolvePrompt(id), undefined, {
           plain: true,
         });
         const id = await hud.prompt<number | null>(
-          'Ride to any special square and use it.',
+          'Ride to any owned property or the bank.',
           [{ label: 'Skip', value: null, secondary: true }],
           cur().color,
           'move',

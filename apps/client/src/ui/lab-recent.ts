@@ -13,6 +13,27 @@
  * Entries more than `LAB_RECENT_WINDOW` commits old are ignored, so they can be trimmed freely.
  */
 export const LAB_RECENT: { at: number; labels: string[] }[] = [
+  {
+    at: 550,
+    labels: [
+      'Gift shares (venture card)',
+      'Status icon: crown',
+      'Question tab: crown',
+      'Trade offer received',
+      'Propose trade',
+      'Propose team trade',
+      'Full trade cycle',
+      'Full team trade cycle',
+      'Debt',
+      'Team dice tray',
+      'Team dice tray (teammate watching)',
+      'Info: player page',
+      'Ride: taxi',
+      'Taxi / fly anywhere (no highlights)',
+      'tradeDeal',
+      'tradeTeam',
+    ],
+  },
   { at: 549, labels: ['Lucky Reels', 'Memory Blocks', 'Coin Derby', 'Lucky Wheel', 'Treasure Split'] },
   { at: 547, labels: ['Team dice tray', 'Team dice tray (teammate watching)'] },
   { at: 546, labels: ['Stocks: Partners'] },

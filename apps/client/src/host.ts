@@ -1243,7 +1243,7 @@ export class HotSeat implements GameIO {
         if (req.optional) buttons.push({ label: 'Skip', value: null, secondary: true });
         // What the pick is for in the tab; what to do in the bar, beside the buttons.
         const id = await hud.prompt(
-          req.purpose === 'taxi' ? 'Ride to any special square and use it.' : 'Pick the square to go to.',
+          req.purpose === 'taxi' ? 'Ride to any owned property or the bank.' : 'Pick the square to go to.',
           buttons,
           color,
           'move',
@@ -1758,6 +1758,8 @@ export class HotSeat implements GameIO {
         break;
       }
       case 'trade':
+        // A deal done: a teammate's acceptance sounds friendlier than a rival's.
+        if (e.accepted) sound.play(allies(G, e.offer.from, e.offer.to) ? 'tradeTeam' : 'tradeDeal');
         this.tradeAnimating = false;
         this.refresh();
         break;
@@ -1788,7 +1790,7 @@ export class HotSeat implements GameIO {
         break;
       }
       case 'gameOver': {
-        hud.action('game-over', `${G.players[e.winner].name} wins!`, 'alert');
+        hud.action('game-over', `${G.players[e.winner].name} wins!`, 'crown');
         if (this.saving) clearSave();
         sound.music(null);
         sound.play('win');

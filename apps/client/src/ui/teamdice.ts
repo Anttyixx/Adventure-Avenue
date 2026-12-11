@@ -2,7 +2,7 @@
  * Teams mode: the dice tray in the action bar. At the start of a team's turn both teammates
  * roll; the dice pop away from over their heads and pop into the picker's action bar (and their
  * teammate's, to watch, when the picker is a CPU or a friend elsewhere). The picker taps the die
- * they want (the board lights up where each teammate could go: the squares of whoever is looking
+ * they want (the board lights up where the selected die takes each teammate: the squares of whoever is looking
  * pulse with gold rings under big bobbing "You" face pins, the other teammate's get a soft white
  * outline and small still face pins; each die is labelled with who takes it) and taps Go. Their teammate gets the other die:
  * both dice pop out of the bar and back in beside their holders' heads. The dice over the
@@ -86,8 +86,8 @@ function dieGraphic(value: number, cls: string, shadow: boolean): HTMLElement {
 
 /**
  * The two dice in the action bar, each on its own (no box), floating gently; the selected one
- * glows with a slow pulse. Hovering a die lights the board where it would take each teammate.
- * `pick`: what tapping a die does (the picker's tray); without it the tray is only watched.
+ * glows with a slow pulse, and the board lights up where it takes each teammate (hovering a die
+ * changes nothing: only selecting one does). `pick`: what tapping a die does (the picker's tray); without it the tray is only watched.
  */
 function diceTray(
   board: BoardView,
@@ -150,10 +150,6 @@ function diceTray(
           style: `--i:${i}`,
           'aria-label': `${G.players[d.pid].name}'s roll: ${d.value}`,
           onclick: () => pick?.(i),
-          onmouseenter: () => preview(i),
-          onmouseleave: () => preview(sel),
-          onfocus: () => preview(i),
-          onblur: () => preview(sel),
         },
         h('span', { class: 'team-die-float' }, rolledDie(d.value)),
         (whos[i] = h('span', { class: 'team-die-who', 'aria-hidden': 'true' })),
@@ -187,7 +183,7 @@ async function popOut(buttons: HTMLElement[]) {
 
 /**
  * The picker's choice. Starts on the die they rolled themselves; tapping a die selects it (and
- * tapping the selected one again, or Go, confirms). Hovering a die previews it too. `onSelect`
+ * lights the board for it) and only Go confirms. `onSelect`
  * hears every change of selection (online, so their teammate sees it).
  */
 export async function chooseTeamDie(
@@ -203,11 +199,9 @@ export async function chooseTeamDie(
     req.dice.findIndex((d) => d.pid === picker.id),
   );
   const t = diceTray(board, G, req, first, picker.id, (i) => {
-    if (t.sel === i) hud.resolvePrompt(i);
-    else {
-      t.select(i);
-      onSelect?.(i);
-    }
+    if (t.sel === i) return;
+    t.select(i);
+    onSelect?.(i);
   });
   const text = h('div', { class: 'team-pick' }, t.tray);
   // The dice over the teammates' heads pop away; these copies pop into the bar (CSS).
@@ -215,7 +209,7 @@ export async function chooseTeamDie(
   t.select(first);
   onSelect?.(first);
   // The question in the tab; the bar holds just the dice and Go.
-  const ans = await hud.prompt<number | 'go'>(
+  await hud.prompt<'go'>(
     text,
     [{ label: 'Go', value: 'go', main: true }],
     picker.color,
@@ -225,13 +219,13 @@ export async function chooseTeamDie(
   board.clearChoices();
   board.frameIds = null;
   await popOut(t.buttons);
-  return ans === 'go' ? t.sel : ans;
+  return t.sel;
 }
 
 /**
  * The teammate's view while the other teammate (a CPU, or a friend online) picks the team's die:
- * the same dice in their action bar, the picker's current choice glowing. They can hover either
- * die to see where it takes each of them, but only the picker chooses. `done` closes it once the
+ * the same dice in their action bar, the picker's current choice glowing and lit on the board.
+ * Only the picker chooses. `done` closes it once the
  * pick is made.
  */
 export function watchTeamDice(hud: Hud, board: BoardView, G: GameState, req: TeamDiceReq) {

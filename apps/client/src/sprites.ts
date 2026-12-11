@@ -278,12 +278,26 @@ export function bodyURL(ch: unknown, scale = 4): string {
   const key = `${def.id}|${scale}`;
   const hit = bodies.get(key);
   if (hit) return hit;
+  const cv = bodyCanvas(ch, scale);
+  if (!sheets.get(def.id)) return cv.toDataURL();
+  const url = cv.toDataURL();
+  bodies.set(key, url);
+  return url;
+}
+
+const bodyCanvases = new Map<string, HTMLCanvasElement>();
+/** The same trimmed whole character as `bodyURL`, as a canvas (the Teams dice tray's board pins). */
+export function bodyCanvas(ch: unknown, scale = 4): HTMLCanvasElement {
+  const def = charDef(ch);
+  const key = `${def.id}|${scale}`;
+  const hit = bodyCanvases.get(key);
+  if (hit) return hit;
   const s = sheets.get(def.id);
   const cv = document.createElement('canvas');
   if (!s) {
     cv.width = FRAME_W * scale;
     cv.height = FRAME_H * scale;
-    return cv.toDataURL();
+    return cv;
   }
   // Find the drawn pixels of the frame.
   const probe = document.createElement('canvas');
@@ -312,9 +326,8 @@ export function bodyURL(ch: unknown, scale = 4): string {
   const ctx = cv.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(s.idle, x0, y0, w, hgt, 0, 0, w * scale, hgt * scale);
-  const url = cv.toDataURL();
-  bodies.set(key, url);
-  return url;
+  bodyCanvases.set(key, cv);
+  return cv;
 }
 
 /** The whole first idle frame (facing down) as a data URL, for the character picker. */

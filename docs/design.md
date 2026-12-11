@@ -483,7 +483,8 @@ Each element: **purpose**, **placement**, **anatomy**, **spec**, **behavior**, t
   clips while it morphs) that follows it each frame. On the status line it is a 30px circle in
   `--pc` (the current player's color) over the line's `.ab-slot`, holding the event's white icon
   (`kindIcon` kinds: glossy white painted sprites from `status-icons-v24/small/`, 72px copies of the
-  256px source art; `ICON_SET = 'previous'` in `ui/log.ts` restores the line icons) with a small
+  256px source art; `ICON_SET = 'previous'` in `ui/log.ts` restores the line icons; the `crown`
+  kind, gold `#d4a017`, is only for the win) with a small
   looping animation per kind (`abc-walk`, `abc-flip`, `abc-pop`, `abc-tilt`, `abc-rise`,
   `abc-spin`; painted arcade/effect icons rock with `abc-tilt` so their lighting stays put). Icon loops
   stay inside the chip (the icons fill about 23 of its 30px, so nothing grows past ~1.1x: the house
@@ -833,7 +834,7 @@ if (!(await ask(`Delete ${d.name}?`, 'Its 4 properties will be removed from the 
   `pointer-events: none` on the top-left chips, the zoom chip and the player cards with their chips,
   and the board ignores hover, taps, wheel and pinches (glowing squares of a choice stay
   pickable). The action bar and the toolbar's View board, Game log, Music and Menu stay live. Use
-  this for every new pop-up: put it in one of those layers so the lock follows it. Mouse movement over the visible card region can still unfold the stack through the backdrop. It never highlights board tokens or enables card/chip clicks or keyboard activation; moving away folds it. Clicks on locked cards must not dismiss the pop-up behind them.
+  this for every new pop-up: put it in one of those layers so the lock follows it. Mouse movement over the visible card region can still unfold the stack through the backdrop, except behind a dark tint (`Hud.tinted`: a `.modal-wrap` dialog or an `.over-cards` layer, whose wash takes `pointer-events: auto`), where nothing behind reacts, not even hover. It never highlights board tokens or enables card/chip clicks or keyboard activation; moving away folds it. Clicks on locked cards must not dismiss the pop-up behind them.
 - **Pop-up** (`.info-layer > .modal.info-pop`): one width (up to 1,000px). Game and Stocks take
   the height they need (max 640px); player pages (`.player`) all share one fixed height (400px;
   phones fill the free area; with three columns the properties list `.pv-props` scrolls inside
@@ -934,7 +935,7 @@ Partners teams: under the owner chip (the buyer's face and name), `.tt-control` 
   the roof, hot-air balloon in the player's color, swap trails in both players' colors, venture
   gold stars). New rides follow the same pattern: a token pose plus short-lived world effects.
 
-Trade bar (`ui/pick.ts`, `.trade-bar`): two side cards (`.tx-side`: inset 5% white, radius 10, 4px left edge in `--pc`) with a 20px muted two-arrow line icon between them (`.tx-swap`), then `.tx-end`: a section heading (12px bold uppercase muted: "Trade", "Team trade", "Counter-offer", "Kai's offer") over `.tb-btns`. A side: head (30px face on a 40% `--pc` rounded square like the player glance, the label in Lilita 16px, the side's worth in Lilita 15px gold), a line with the shared stepper for cash (`ui/stepper.ts`, 50G steps; never a typed amount) (team trades put the suit row, `.tx-suits`, between the head and the cash line), then properties as chips (`.tx-chip`: 28px pill, 4px `--dc` left edge, property picture, bold 13px short name, gold Lilita value; editable ones hover `--bad` on the red tint), or a dashed hint (1px dashed, radius 10, 13px muted; only while building a trade: an offer with no properties on a side leaves the row out). Offers show cash as a gold-tinted chip; team offers show the same suit row, read-only. Steppers update only the worth and the main button (never redraw the bar, so holding keeps stepping). The buttons sit in one row, the main one last (`.tb-btns.row`): Cancel, Send; or Counter, then Accept with "You gain +200G" (or "You lose") under it stacked over a red Decline of the same width (`.tb-stack`). Phones shrink everything (22px chips and stepper buttons, 11px text, 22px faces, 12px buttons). The Give/Get labels over squares on the board are bordered in the color of the square's current owner (`setChoices` `labelColors`).
+Trade bar (`ui/pick.ts`, `.trade-bar`): two side cards (`.tx-side`: inset 5% white, radius 10, 4px left edge in `--pc`) with a 20px muted two-arrow line icon between them (`.tx-swap`), then `.tx-end`: a section heading (12px bold uppercase muted: "Trade", "Team trade", "Counter-offer", "Kai's offer") over `.tb-btns`. A side: head (30px face on a 40% `--pc` rounded square like the player glance, the label in Lilita 16px, the side's worth in Lilita 15px gold), a line with the shared stepper for cash (`ui/stepper.ts`, 50G steps; never a typed amount) (team trades put the suit row, `.tx-suits`, between the head and the cash line), then properties as chips (`.tx-chip`: 28px pill, 4px `--dc` left edge, property picture, bold 13px short name, gold Lilita value; editable ones hover `--bad` on the red tint), or a dashed hint (1px dashed, radius 10, 13px muted; only while building a trade: an offer with no properties on a side leaves the row out). Offers show cash as a gold-tinted chip; team offers show the same suit row, read-only. Steppers update only the worth and the main button (never redraw the bar, so holding keeps stepping). The buttons sit in one row, the main one last (`.tb-btns.row`): building a trade, Propose (or Send) stacked over a smaller ghost Cancel (`.tb-stack.propose`: 18px over 14px, 7px apart); answering one, Counter, then Accept with "You gain +200G" (or "You lose") under it stacked over a red Decline of the same width (`.tb-stack.answer`: both a little bigger, 18px / 17px, and 9px apart so their glows don't touch). A lone main button (Gift shares' "Take 20 shares") is not stretched: it keeps its own size (18px, 10px 22px padding), centered. Phones shrink everything (22px chips and stepper buttons, 11px text, 22px faces, 12px buttons). The Give/Get labels over squares on the board are bordered in the color of the square's current owner (`setChoices` `labelColors`).
 
 Checkpoint and suit arrivals skip the generic landing announcement and pause, so the effect takes priority immediately. Checkpoint payment and toll-rise effects run without pauses between them, matching a pass-through; subsequent decisions restore normal pacing.
 
@@ -987,17 +988,18 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
   box, border or label; 26px apart), each holding the board's die as a 66px vector image (phones
   50px) (`rolledDie`, `.rolled-die`: the same shape,
   outline, shadow and pips as `BoardView.paintDie`). Each die floats (`.team-die-float`: 5px up
-  and down over 2.6s, the two half a cycle apart); the selected or hovered die grows to 1.2x
-  (springy 0.25s, so it stands bigger than the other), a press 1.08. The selected die glows with a slow gold pulse (drop shadow 3px to 9px of `#ffd166`, 1.6s); reduced
+  and down over 2.6s, the two half a cycle apart); the selected die grows to 1.2x
+  (springy 0.25s, so it stands bigger than the other), a hovered one only 1.06, a press 1.08. The selected die glows with a slow gold pulse (drop shadow 3px to 9px of `#ffd166`, 1.6s); reduced
   motion stops the float and keeps a steady glow. The gold **Go** button sits beside the tray, bigger than other main buttons (26px, 18px 42px
-  padding; phones 20px, 11px 28px) to match the dice.
-  The teammate watching (`.team-tray.watch`, `watchTeamDice`) gets the same dice with no Go: they
-  can point at the dice, and the picker's selection glows.
+  padding; phones 20px, 11px 28px), a little taller than the dice (54x56px; phones 40x42px). Hovering a
+  die never changes the board: only tapping selects (and lights the board), and only Go confirms.
+  The teammate watching (`.team-tray.watch`, `watchTeamDice`) gets the same dice with no Go: the
+  picker's selection glows and is lit on the board.
 - **Board while choosing**: teammates share a color, so their squares are told apart by
-  **face pins** (`BoardView.teamPins`, drawn by `drawTeamPins` / `facePin` with `portraitCanvas`).
+  **face pins** (`BoardView.teamPins`, drawn by `drawTeamPins` / `facePin` with `bodyCanvas`: the whole character).
   The looking teammate's squares ("You") glow as usual (tint and outline glow in the team color,
   `setChoices`) with gold outline and spreading rings (`TEAM_PICK_RING`, `#ffd166`), under a big
-  bobbing round pin with a gold rim, their face and a gold "You" tag. The other teammate's squares
+  bobbing round pin (radius 25) with a gold rim, their whole character and a gold "You" tag. The other teammate's squares
   (`BoardView.secondGlow`) get a soft outline without rings and a small still pin with a white rim.
   Each tray die carries a `.team-die-who` tag below it (gold "You" / white name) for who takes it.
 - **Dice hand-off**: once both teammates rolled, the dice over their heads pop away

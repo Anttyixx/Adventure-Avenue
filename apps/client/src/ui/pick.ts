@@ -317,7 +317,7 @@ export async function debtOnBoard(
         ctx,
         ids,
         p.color,
-        ask('Pay off your debt', ['Get back to 0G'], owed()),
+        ask('Pay off your debt', [], owed()),
         [
           ...(trade.length ? [{ label: 'Trade', sub: 'Ask a player', value: 'trade' as const }] : []),
           ...(stocks.length
@@ -830,12 +830,17 @@ export async function tradeOnBoard(
           cardPicker(q, p, suitsGet, wildGet, (n) => (wildGet = n)),
         ),
       ),
+      // Propose (or Send) over Cancel, the main one a little bigger.
       tradeEnd(
         h(
           'div',
           { class: 'tb-btns row' },
-          h('button', { class: 'btn ghost', onclick: () => hud.resolvePrompt(null) }, 'Cancel'),
-          send,
+          h(
+            'div',
+            { class: 'tb-stack propose' },
+            send,
+            h('button', { class: 'btn ghost', onclick: () => hud.resolvePrompt(null) }, 'Cancel'),
+          ),
         ),
       ),
     );
@@ -950,7 +955,7 @@ export async function answerTradeOnBoard(
         // (what you get, less what you give).
         h(
           'div',
-          { class: 'tb-stack' },
+          { class: 'tb-stack answer' },
           h(
             'button',
             { class: 'btn main two', onclick: () => hud.resolvePrompt('yes') },

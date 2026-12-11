@@ -32,7 +32,7 @@ export type SquareType =
   | 'cannon'
   /** Price Up: the lander's fees are K.hike times higher until their next turn. */
   | 'hike'
-  /** Taxi: ride to any special square and use it. */
+  /** Taxi: ride straight to any owned property or the bank, with no landing effect. */
   | 'taxi'
   /** Swap: trade places with any other player. */
   | 'swap'

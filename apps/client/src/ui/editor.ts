@@ -144,7 +144,7 @@ const PALETTE: { group: string; items: { tool: Tool; label: string; hint: string
     items: [
       { tool: 'warp', label: 'Warp', hint: 'Landing here warps you to its partner. Use them in pairs.' },
       { tool: 'cannon', label: 'Cannon', hint: 'Fires you to another player.' },
-      { tool: 'taxi', label: 'Taxi', hint: 'Ride to any special square and use it.' },
+      { tool: 'taxi', label: 'Taxi', hint: 'Ride to any owned property or the bank.' },
     ],
   },
 ];

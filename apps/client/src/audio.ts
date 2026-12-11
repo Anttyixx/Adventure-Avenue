@@ -51,7 +51,9 @@ export type Sfx =
   | 'whoosh'
   | 'gameStart'
   | 'join'
-  | 'leave';
+  | 'leave'
+  | 'tradeDeal'
+  | 'tradeTeam';
 
 /**
  * Which money sounds play: `classic` (the default) keeps the original chiptune pair for money in
@@ -118,6 +120,8 @@ export const SFX_NAMES: Sfx[] = [
   'gameStart',
   'join',
   'leave',
+  'tradeDeal',
+  'tradeTeam',
 ];
 
 export type Track =
@@ -1106,6 +1110,24 @@ class AudioEngine {
           this.tone(bus, 'triangle', freq(note) * 2, t + i * 0.12, 0.28, 0.035);
         });
         this.tone(bus, 'sine', freq('C3'), t + 0.06, 0.65, 0.12);
+        break;
+      case 'tradeDeal':
+        // An opponent accepts a trade: two firm "shake" thumps, then a bright deal-done chord and a
+        // little register ring.
+        this.tone(bus, 'sine', 170, t, 0.09, 0.4, { to: 90 });
+        this.tone(bus, 'sine', 170, t + 0.13, 0.09, 0.4, { to: 90 });
+        this.notes(['G4', 'C5', 'E5'], t + 0.28, 0.05, 'square', 0.12, 0.3);
+        this.tone(bus, 'square', freq('G5'), t + 0.43, 0.32, 0.13, { cutoff: 4500 });
+        this.tone(bus, 'square', freq('C7'), t + 0.5, 0.25, 0.06, { cutoff: 7000 });
+        this.hiss(bus, t + 0.5, 0.12, 0.05, 7000, 3);
+        break;
+      case 'tradeTeam':
+        // A teammate accepts: a warm, friendly "high five" clap and a soft rising chime.
+        this.hiss(bus, t, 0.05, 0.28, 2500, 2);
+        this.tone(bus, 'triangle', freq('E5'), t + 0.06, 0.14, 0.2);
+        this.tone(bus, 'triangle', freq('A5'), t + 0.16, 0.14, 0.2);
+        this.tone(bus, 'triangle', freq('C#6'), t + 0.26, 0.4, 0.2, { vibrato: 5 });
+        this.tone(bus, 'sine', freq('E6'), t + 0.3, 0.35, 0.06);
         break;
       case 'join':
         // Someone takes a seat in game setup: a bright little pop up a fifth, with a sparkle.
