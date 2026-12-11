@@ -16906,15 +16906,17 @@ button.char-btn:hover img {
   }
 }
 /* Small screens: the stock market and the auction fill the room between the toolbar and the
-   action bar (over the player cards), with the board behind under a dark wash (no blur: a blur
-   over the moving board is redone every frame and makes games lag) so the focus is on the
-   pop-up. The toolbar (View board) and the action bar stay above the wash. The district
+   action bar (over the player cards), with the board blurred behind (frozen still, so the blur
+   is worked out once: see .over-cards) so the focus is on the pop-up. The toolbar (View board)
+   and the action bar stay above it. The district
    table shows as many rows as fit (market.ts). */
 .hud > .stock-layer.fill {
   padding: calc(var(--top-free, 40px) + 2px) 8px calc(var(--ask-free, 120px) + 4px);
   place-items: stretch;
   justify-items: stretch;
-  background: rgba(16, 26, 51, 0.55);
+  background: rgba(16, 26, 51, 0.3);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
 }
 .hud > .stock-layer.fill > .stock-pop {
   width: 100% !important;
@@ -17081,14 +17083,22 @@ button.char-btn:hover img {
 .hud > .over-wide > .stock-pop {
   max-width: none !important;
 }
-/* A pop-up over the cards: a plain navy wash behind it, never a blur. The board and the player
-   cards keep moving behind it, so a full-screen blur had to be redone every frame and took most
-   of the device's time (about half the frame rate on slower devices; first seen in the arcade
-   games, and far more common on phones, where most pop-ups cover the cards). The wash catches the
-   pointer, so nothing behind it (board, cards) takes taps or shows hover. */
+/* A pop-up over the cards: the board and the cards blur under a light navy wash. A blur over
+   moving content is redone every frame (it halved the frame rate on slower devices), so behind
+   it everything is frozen (.hud.frozen, `BoardView.frozen`, set by hud.ts updateLock): the board
+   stops drawing and the HUD's animations under the wash pause, and the blur is worked out once.
+   The wash catches the pointer, so nothing behind it (board, cards) takes taps or shows hover. */
 .hud > .over-cards:not([hidden]) {
   pointer-events: auto;
-  background: rgba(16, 26, 51, 0.55);
+  background: rgba(16, 26, 51, 0.3);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+/* Frozen behind a blurred pop-up: nothing under the wash moves. */
+.hud.frozen > :is(.cards-wrap, .top-left) *,
+.hud.frozen > :is(.cards-wrap, .top-left) *::before,
+.hud.frozen > :is(.cards-wrap, .top-left) *::after {
+  animation-play-state: paused !important;
 }
 /* While an arcade game is up, the player cards' idle motion under the wash pauses. */
 .hud.arcade-open .pcard,

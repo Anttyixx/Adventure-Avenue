@@ -132,12 +132,16 @@ export function playerEffects(G: GameState, p: Player, opts: { auto?: boolean; n
   return out;
 }
 
-/** The effects that light up a character's sparkles: everything but Bankrupt and Auto play. */
-const SPARKLE_KEYS: PlayerEffect['key'][] = ['boon', 'boom', 'fees', 'closed', 'motel', 'promote'];
+/**
+ * The effects that light up a character's sparkles: only the hidden ones, that nothing else on
+ * the screen shows (closed shops show on the board, saved motel spaces as a die on the card, a
+ * promotion as the card's hopping suits).
+ */
+const SPARKLE_KEYS: PlayerEffect['key'][] = ['boon', 'boom', 'fees'];
 
 /**
- * Sparkles rising round a character while any effect is on them (Boon or Boom, raised fees,
- * closed shops, saved motel spaces, promotion ready; on a team, on either teammate): a soft glow
+ * Sparkles rising round a character while a hidden status effect is on them (Boon or Boom,
+ * raised fees; on a team, on either teammate): a soft glow
  * behind it and particles in the player's (team's) color. They only say "something is going on";
  * the glance pop-up and the player page say what (so does the tooltip). Sits in a positioned box
  * round the character and never takes layout room. Null when nothing is on them.

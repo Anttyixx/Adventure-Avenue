@@ -75,7 +75,7 @@ import { editSeat } from './seatedit';
 import { AuctionView, LiveAuction } from './auction';
 import { confettiRain } from './confetti';
 import { TIMING as T } from '../timing';
-import { BUILD, VERSION_LABEL } from '../build';
+import { BUILD, IS_DEV_BUILD, VERSION_LABEL } from '../build';
 import { inviteURL } from '../net/protocol';
 import {
   answerTradeOnBoard,
@@ -331,6 +331,8 @@ export async function openLab(app: HTMLElement, section?: string) {
   const boardHost = h('div', { class: 'board-host' });
   root.append(boardHost);
   const board = new BoardView(boardHost);
+  // Test scripts can reach the Lab's board (e.g. to measure frame rates).
+  if (IS_DEV_BUILD) (window as unknown as { __aaLabBoard?: BoardView }).__aaLabBoard = board;
   board.onGate = (opening) => sound.play(opening ? 'shutterUp' : 'shutterDown');
   const hud = new Hud(root, board, {
     onToggleFast: () => hud.tick('Fast CPU only affects real games.'),

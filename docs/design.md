@@ -314,9 +314,10 @@ list of cards; disappears when the list is full.
 
 - **Tag** (`.tag`): 10px, `1px 6px`, gold on gold tint ("Auto play"); red on red tint for bad.
 - **Card effects** (`.pc-fx`, `.pc-motel`, on `.pc-side`): short-lived effects sit on the
-  character, never in a row of the card. Any effect on the player (`statusSparkles`: Boon or
-  Boom, raised fees, closed shops, saved motel spaces, promotion ready; on a team card, on either
-  teammate) is a soft radial glow behind the character (45% to 70%) plus nine 6px/4px sparkles
+  character, never in a row of the card. A hidden status effect on the player
+  (`statusSparkles`: Boon or Boom, raised fees; on a team card, on either teammate; not closed
+  shops, saved motel spaces or a promotion, which the board, the mini die and the hopping suits
+  already show) is a soft radial glow behind the character (45% to 70%) plus nine 6px/4px sparkles
   rising 36px and fading, in the player's color (`--fx`): a near-white core (30% color) with a
   1.5px color ring and a color glow, so they show even on a card of the same color. They only say
   "something is on them"; the tooltip, glance and player page say what (reduced motion: still
@@ -1268,9 +1269,13 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
   (screen center, the stock pop-up no wider than `100vw - 2 * (max(--free-left, --free-right) +
 14px)`, the info pop-up `max(720px, that)` up to 1000px) or, with `.ab-left`, from the left in
   the room up to the cards. `blurOverCards` (stock, info, venture, arcade) marks a layer whose
-  pop-up overlaps the player cards (`.over-cards`): a full-screen plain navy 55% wash (never a
-  backdrop blur: the board and cards keep moving behind it and a full-screen blur over moving
-  content is redrawn every frame; it halved the frame rate), which catches the pointer. The action
+  pop-up overlaps the player cards (`.over-cards`): a full-screen navy 30% wash with a 6px
+  backdrop blur, which catches the pointer. A blur over moving content is redrawn every frame (it
+  halved the frame rate), so everything behind it is frozen while it is up (`.hud.frozen`,
+  `BoardView.frozen`, set in `Hud.updateLock`): the board draws one last frame and stops, and the
+  HUD's animations under the wash pause; the blur is then worked out once (measured with the CPU
+  slowed 4x on a phone-sized stock market: about 52 frames a second frozen, against about 22 for a
+  plain wash or a blur over the live board). The action
   bar, its tab and the toolbar always sit above every pop-up layer (`z-index: 7` while any
   stock, venture, arcade or info layer is up), under tooltips, banners and dialogs.
 
@@ -1680,8 +1685,8 @@ with `.ab-left`) and never slides to dodge the cards (covering them darkens the 
 `blurOverCards`), and it never scrolls: `overflow: hidden`, `fitInLayer` zooms it down to fit). On
 small screens (`FILL_SCREENS`: 500px tall or less, or 760px wide or less) the layer gets `.fill`:
 the pop-up fills the room (2px under the toolbar, 8px from the sides, over the player cards, 4px
-above the action bar) and the layer behind it is a plain 55% navy wash (no blur); the
-toolbar and the action bar stay above it (`z-index: 7`). **Fitted market**
+above the action bar) and the layer behind it is a 30% navy wash with a 6px backdrop blur over the frozen board
+(see `.over-cards`); the toolbar and the action bar stay above it (`z-index: 7`). **Fitted market**
 (`.stock-layer.fill` and `.info-pop`, which gives the stocks page a set height: `.info-pop.stocks`,
 600px at most, the whole room on small screens): rows `minmax(0, 1fr) auto`, the map canvas
 `object-fit: contain` up to its natural size (`--map-w`/`--map-h`), and `fitMap` adds `.no-map` when

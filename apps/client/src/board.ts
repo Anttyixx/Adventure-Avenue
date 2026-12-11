@@ -2281,6 +2281,21 @@ export class BoardView {
    * stage; a View board peek sets it back to 0. Weaker devices otherwise lag in the arcade.
    */
   backdropMs = 0;
+  /**
+   * A pop-up's blurred backdrop covers the board (set by the HUD, `Hud.updateLock`): the board
+   * draws once more, then stops until it is unfrozen, so the blur over it stays still and the
+   * browser never has to redo it (a blur over a moving board is redone every frame).
+   */
+  get frozen() {
+    return this.frozenAt > 0;
+  }
+  set frozen(on: boolean) {
+    if (on === this.frozen) return;
+    this.frozenAt = on ? 1 : 0;
+    this.dirty = true;
+  }
+  /** 0: not frozen; 1: frozen, last frame still to draw; 2: frozen and drawn. */
+  private frozenAt = 0;
   /** Until when the board draws every frame (something moved a moment ago). */
   private busyUntil = 0;
   private lastDraw = 0;
@@ -2314,6 +2329,13 @@ export class BoardView {
       this.gates.size > 0 ||
       this.openingActive;
     this.lastScene = scene;
+    if (this.frozenAt) {
+      // One last frame with everything where it is now, then nothing until unfrozen.
+      if (this.frozenAt === 2) return false;
+      this.frozenAt = 2;
+      this.lastDraw = now;
+      return true;
+    }
     if (this.backdropMs > 0) {
       if (now - this.lastDraw < this.backdropMs - 4) return false;
       this.lastDraw = now;

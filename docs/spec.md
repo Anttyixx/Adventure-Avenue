@@ -750,12 +750,13 @@ still for players who turn motion down. **It never scrolls.** It sits between th
 lined up with the action bar: centered on the screen when the bar is centered, on the left when
 the bar sits bottom left. Centered, it is no wider than leaves the same gap to the player cards on
 both sides; when it is too big for its room it shrinks to fit, and when it would have to shrink a
-lot it spreads over the player cards instead, with the screen darkened behind it.
+lot it spreads over the player cards instead, with the screen blurred behind it.
 **Small screens** (phones, windows 760px wide or less): the pop-up fills the room between the
 toolbar (so **View board** stays in reach) and the action bar, over the player cards, and the board
-behind it goes under a plain dark wash so the focus is on the pop-up (the toolbar and the action
-bar stay on top and usable). No pop-up blurs the board behind it: a blur over the moving board had
-to be redone every frame and made games lag, especially on phones.
+behind it is blurred so the focus is on the pop-up (the toolbar and the action bar stay on top and
+usable). While a pop-up blurs the screen, everything behind it stands still (the board stops
+drawing, the player cards' animations pause), so the blur costs almost nothing: a blur over the
+moving board had to be redone every frame and made games lag.
 It keeps the same layout: the shop list and the district table side by side (both a little
 tighter), and the mini map above the shop list, drawn as big as the room left allows; when less
 than about 70px are left (buying or selling on a phone) the map is left out rather than cut off.
@@ -1998,8 +1999,9 @@ more lines instead of scrolling, and a soft dark wash fades in from the bottom o
 little above the bar (fading out at its top edge), so the cards under it read as background
 while the rest of the board stays sharp. A pop-up (the stock market, the auction, the venture
 board, an arcade game, the info pop-up) never moves to dodge the cards: when, lined up with the
-action bar, it covers them, the whole screen behind it goes under a navy wash (no blur; the
-toolbar and the action bar stay on top and usable). As soon as things fit again, the wash goes away.
+action bar, it covers them, the whole screen behind it blurs under a light navy wash and stands
+still (the toolbar and the action bar stay on top and usable). As soon as things fit again, the
+blur goes away and the board moves again.
 
 **Layout.** Scrolling panels hide their scrollbars (they still scroll). The board fills the whole game screen edge to edge, and everything else floats over it
 as dark glass overlays. Top right: the zoom chip, the Game log button and the Menu button (the menu
@@ -2168,8 +2170,8 @@ nothing behind the tint reacts at all: no taps, no hover effects on the board or
 - **A player** (`ui/overview.ts`): every property the player does not own is greyed out on the
   board while it is open, and the page has a 5px top edge in their color. Its columns (stacked
   on narrow screens, with more room from the screen edges on phones): (1) the whole sprite, name,
-  level, rank and suits, with the **net worth** big on the right of the head (any effect on them
-  shows as the player card's soft glow and rising sparkles in their color round the sprite, both
+  level, rank and suits, with the **net worth** big on the right of the head (a hidden status
+  effect, Boon, Boom or raised fees, shows as the player card's soft glow and rising sparkles in their color round the sprite, both
   teammates on a team page); under the head, a tile per **effect** on them now (`ui/effects.ts`
   `playerEffects`, the same list as the player glance: Bankrupt, Boon/Boom, raised fees, closed
   shops, saved motel spaces (each teammate's, named), promotion ready), each with its icon on a
@@ -2278,9 +2280,10 @@ API where available.
   icons at its top right (they drop below a very long name; collected suits in their own color:
   spades blue, hearts red, diamonds yellow, clubs green; missing ones faint grey; a full set hops
   until the player levels up); a player who has reached the target gets a pulsing golden glow on
-  their net worth and portrait instead of a tag; any effect on the player (Boon or Boom, raised
-  fees, closed shops, saved motel spaces, promotion ready) shows as a soft glow and sparkles in
-  their color rising around the character: they only say something is on them (the tooltip lists
+  their net worth and portrait instead of a tag; a hidden status effect on the player (Boon or
+  Boom, raised fees: things nothing else on the screen shows; closed shops show on the board, saved
+  motel spaces as the mini die, a promotion as the hopping suits) shows as a soft glow and sparkles
+  in their color rising around the character: they only say something is on them (the tooltip lists
   what; on a team card around both teammates, for an effect on either); motel spaces saved for
   the next roll show as a mini copy of the board's die (pips, a red 1) at the character's bottom right (one per
   teammate on a team card); status tags (Bankrupt, Auto play). Raised fees and closed shops show on

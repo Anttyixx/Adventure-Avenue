@@ -120,7 +120,7 @@ export function playerOverview(G: GameState, p: Player, hooks: OverviewHooks): H
         ),
       )
     : null;
-  // Any effect on them: sparkles in their color rise round the character(s), as on the player card.
+  // A hidden status effect: sparkles in their color rise round the character(s), as on the player card.
   const sparkles = statusSparkles(G, mates);
   colA.append(
     h(

@@ -1696,8 +1696,8 @@ export class Hud {
    */
   /**
    * Effects shown around the character on a player card: sparkles in the player's color rising
-   * around it while any effect is on them (`statusSparkles`: Boon or Boom, raised fees, closed
-   * shops, saved motel spaces, promotion ready), and a mini die with the motel spaces saved for
+   * around it while a hidden status effect is on them (`statusSparkles`: Boon or Boom, raised
+   * fees), and a mini die with the motel spaces saved for
    * the next roll at its bottom right. On a team card the sparkles go around both teammates (an
    * effect on either) and each saved roll gets a die.
    * Left alone when unchanged, so the sparkles don't restart whenever the card redraws.
@@ -1945,6 +1945,11 @@ export class Hud {
       !this.peeking &&
       ([...layers].some((l) => !l.hidden && l.childElementCount > 0) ||
         this.modalLayer.querySelector('.modal-wrap:not(.closing)') != null);
+    // Behind a blurred backdrop everything stands still, so the blur is worked out once and not
+    // every frame: the board stops drawing and the HUD's animations under it pause (.hud.frozen).
+    const frozen = up && this.root.querySelector(':scope > .over-cards:not([hidden])') != null;
+    this.root.classList.toggle('frozen', frozen);
+    this.board.frozen = frozen;
     if (up === this.locked) return;
     this.locked = up;
     this.root.classList.toggle('locked', up);

@@ -57,11 +57,11 @@ export const CHANGELOG: ChangelogEntry[] = [
       {
         tag: 'fix',
         title: 'Smoother on phones and tablets',
-        text: 'Pop-ups no longer cover the action bar, and the board behind them gets a plain dark wash instead of a blur, so games lag less. The on-screen keyboard now slides over the game instead of squeezing it, so closing it no longer leaves a blank band.',
+        text: 'Pop-ups no longer cover the action bar, and the board stands still behind a pop-up and its blur, so games lag less. The on-screen keyboard now slides over the game instead of squeezing it, so closing it no longer leaves a blank band.',
       },
     ],
     extras: [
-      'Brighter sparkles in your color whenever an effect is on you',
+      'Brighter sparkles in your color for hidden effects: Boon, Boom, raised fees',
       'Player and team pages fade at the edges and have a clearer Close button',
       'A gold crown on the status line when someone wins',
       'Info pop-ups scroll anywhere; nothing behind a darkened screen reacts',
