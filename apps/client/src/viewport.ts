@@ -1,10 +1,13 @@
 /**
- * Keeps the game filling the screen around the on-screen keyboard. On iPhones and iPads, closing
- * the keyboard can leave the screen's height stuck at its short, keyboard-open size: everything
- * squeezed into the top with a big empty band below. While stuck, Safari also reports the short
- * height as the screen's size, so this remembers the full height (per screen width, so turning
- * the device or split view gets its own) whenever no keyboard is up, and when the keyboard goes
- * away and the screen is still far shorter than that, sizes `#app` to the remembered height.
+ * Keeps the game at the full screen height while the on-screen keyboard comes and goes: the
+ * keyboard slides up over the game instead of squeezing it. On iPhones and iPads the browser
+ * shrinks the page while the keyboard is up and can leave it stuck at that short size once the
+ * keyboard closes (everything squeezed into the top, a big empty band below), and for a while it
+ * even reports the short height as the screen's size. So `#app` is never sized by the browser's
+ * "fill the screen" (`inset: 0`) but always given a height in pixels: the full height measured
+ * while no text box was being typed in (remembered per screen width, so turning the device or
+ * split view gets its own). Around typing, a shorter screen is ignored; only a screen that
+ * changes size well away from any typing (a real window resize) is followed.
  */
 
 /** A text box that brings up the keyboard. */
@@ -23,13 +26,13 @@ function typing() {
   return isField(document.activeElement);
 }
 
-/** Shorter than the remembered height by more than this: a keyboard's gap, not a toolbar's. */
-const GAP = 120;
+/** How long after a text box gains or loses focus a shorter screen still counts as the keyboard. */
+const KEYBOARD_SETTLE_MS = 2500;
 
 /** The full height for each screen width, measured while no keyboard was up. */
 const full = new Map<number, number>();
-/** The visible height at the last check, to notice the keyboard sliding away while typing. */
-let last = 0;
+/** When a text box last gained or lost focus. */
+let fieldAt = 0;
 let timers: number[] = [];
 
 function measure() {
@@ -37,47 +40,52 @@ function measure() {
   return Math.round(Math.max(window.innerHeight, vv ? vv.height * vv.scale : 0));
 }
 
-/** Compares the screen with its remembered full height and fixes `#app` if it is stuck short. */
-function check() {
+/**
+ * Sizes `#app` to the full height (never the keyboard-shortened one). `resized`: the window
+ * itself reported a new size; only then, well away from typing, may the game get shorter (Safari
+ * can keep reporting the stuck short height long after the keyboard closed).
+ */
+function check(resized = false) {
   const app = document.getElementById('app');
   if (!app) return;
   const w = window.innerWidth;
   const h = measure();
   const best = full.get(w) ?? 0;
-  // The visible area grew a lot while a text box kept focus: the keyboard was hidden (iPad).
-  const hidden = typing() && last > 0 && h > last + GAP;
-  last = h;
-  if (h >= best - GAP && (!typing() || h >= best)) {
-    // Not stuck (or a small real change, like Safari's toolbar): remember it and follow the screen.
-    if (!typing() || h > best) full.set(w, h);
-    app.style.height = '';
-  } else if (!typing() || hidden) {
-    // The keyboard is gone but the screen stayed short.
-    app.style.height = `${best}px`;
-  } else {
-    // Typing with the keyboard up: let the game fit above it.
-    app.style.height = '';
-  }
+  const nearTyping = typing() || performance.now() - fieldAt < KEYBOARD_SETTLE_MS;
+  // A real resize away from typing is the truth (it can shrink the game too); otherwise the
+  // height can only grow (the keyboard shrinks the screen, or leaves it stuck short).
+  const height = resized && !nearTyping ? h : Math.max(best, h);
+  full.set(w, height);
+  app.style.height = `${height}px`;
+  app.style.bottom = 'auto';
   if (!typing()) {
+    // The browser may have slid the page up to show the text box: put it back.
     window.scrollTo(0, 0);
     document.documentElement.scrollTop = document.body.scrollTop = 0;
   }
 }
 
 /** Checks now and a few more times while the keyboard slides away and Safari settles. */
-function settle() {
+function settle(resized = false) {
   timers.forEach(clearTimeout);
-  check();
-  timers = [80, 350, 800, 1500].map((t) => window.setTimeout(check, t));
+  check(resized);
+  timers = [80, 350, 800, 1500].map((t) => window.setTimeout(() => check(), t));
+}
+
+/** A text box gained or lost focus: the keyboard is coming or going. */
+function onField(e: Event) {
+  if (!isField(e.target)) return;
+  fieldAt = performance.now();
+  settle();
 }
 
 /** Starts watching for the keyboard opening and closing (once, at start-up). */
 export function keepViewportFull() {
   full.set(window.innerWidth, measure());
-  last = measure();
-  document.addEventListener('focusout', (e) => isField(e.target) && settle());
-  document.addEventListener('focusin', (e) => isField(e.target) && settle());
-  window.visualViewport?.addEventListener('resize', settle);
-  window.addEventListener('resize', settle);
-  window.addEventListener('orientationchange', settle);
+  check(true);
+  document.addEventListener('focusin', onField);
+  document.addEventListener('focusout', onField);
+  window.visualViewport?.addEventListener('resize', () => settle(true));
+  window.addEventListener('resize', () => settle(true));
+  window.addEventListener('orientationchange', () => settle(true));
 }

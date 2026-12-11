@@ -60,6 +60,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Player and team pages fade at the edges and have a clearer Close button',
       'A gold crown on the status line when someone wins',
       'Info pop-ups scroll anywhere; nothing behind a darkened screen reacts',
+      'The on-screen keyboard covers the game instead of squeezing it (no blank band after typing)',
     ],
   },
   {
