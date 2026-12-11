@@ -967,6 +967,17 @@ export async function openLab(app: HTMLElement, section?: string) {
         cur().name = 'Maximilian';
         refresh();
       }),
+      // Every card takes the width the longest name needs, between a minimum and a maximum.
+      btn('Card width: short names', () => {
+        ['Al', 'Bo', 'Cy', 'Di', 'Ed', 'Fy'].forEach((n, i) => G.players[i] && (G.players[i].name = n));
+        refresh();
+        hud.tick('Short names: the cards shrink to their minimum width.');
+      }),
+      btn('Card width: 12-letter names', () => {
+        G.players.forEach((p, i) => (p.name = i % 2 ? 'Bartholomeus' : 'Wilhelmina'));
+        refresh();
+        hud.tick('Long names: the cards grow to their maximum; longer names slide.');
+      }),
       btn('Cards: mixed card heights', () => {
         G.players.forEach((p, i) => {
           p.boost = i % 2 ? 1.3 : 1;

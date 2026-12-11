@@ -67,7 +67,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     ],
     extras: [
       'Brighter sparkles in your color for hidden effects: Boon, Boom, raised fees',
-      'Player and team pages fade at the edges and have a clearer Close button',
+      'Player and team pages fade at the edges and have a clearer Close button; player cards are as wide as the longest name needs',
       'A gold crown on the status line when someone wins',
       'Info pop-ups scroll anywhere; nothing behind a darkened screen reacts',
     ],

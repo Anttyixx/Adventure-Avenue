@@ -14,6 +14,16 @@
  */
 export const LAB_RECENT: { at: number; labels: string[] }[] = [
   {
+    at: 560,
+    labels: [
+      'Card width: short names',
+      'Card width: 12-letter names',
+      'Longest name (10 letters)',
+      'Team cards (Partners)',
+      'Team cards (teams mode)',
+    ],
+  },
+  {
     at: 559,
     labels: [
       'Info: stocks page',

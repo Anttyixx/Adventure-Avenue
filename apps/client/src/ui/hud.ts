@@ -742,6 +742,10 @@ export class Hud {
     });
     this.resize.observe(this.root);
     this.resize.observe(this.cardsWrap);
+    // Names measured before the game's fonts arrive are measured again with them.
+    void document.fonts?.ready.then(() => {
+      if (this.G) this.fitCardWidth();
+    });
     this.askChanges = new MutationObserver((records) => {
       // Prices, coin icons and form details can change after prompt() has returned.
       // Ignore our own shell/wrapper moves so they cannot trigger an animation loop.
@@ -1166,6 +1170,41 @@ export class Hud {
       this.popPending = false;
       this.glide(() => this.stackCards());
     } else this.stackCards();
+    this.fitCardWidth();
+  }
+
+  /**
+   * One width for every card: what the card with the most to show needs, between the minimum and
+   * maximum set in CSS (`--cards-min`, `--cards-max`; `--cards-fit` is set here). Everything on a
+   * card has a fixed size except the names, so this measures each top row (level, name, suits;
+   * Partners: a row per teammate) and the money row at their natural width: the name's full
+   * text, the rest as drawn, plus the row's gaps. A name too long for the maximum slides back and
+   * forth in its room (marquee.ts). Sizes are layout pixels (`offsetWidth`: before the cards'
+   * zoom and transforms), so stacked and zoomed cards measure the same.
+   */
+  private fitCardWidth() {
+    const wrap = this.cardsWrap;
+    let need = 0;
+    for (const card of wrap.querySelectorAll<HTMLElement>('.pcard')) {
+      const cw = card.offsetWidth;
+      if (!cw) continue;
+      for (const row of card.querySelectorAll<HTMLElement>('.pc-top, .pc-row.money')) {
+        const kids = [...row.children] as HTMLElement[];
+        if (!kids.length || !row.clientWidth) continue;
+        // The gaps, and a little air between the left group and what sits at the right end.
+        let sum = (parseFloat(getComputedStyle(row).columnGap) || 0) * (kids.length - 1) + 8;
+        for (const k of kids) {
+          const run = k.classList.contains('name-fit') ? k.querySelector<HTMLElement>('.name-run') : null;
+          sum += run
+            ? Math.max(run.offsetWidth + 1, parseFloat(getComputedStyle(k).minWidth) || 0)
+            : k.offsetWidth;
+        }
+        need = Math.max(need, cw - row.clientWidth + sum);
+      }
+    }
+    if (!need) return;
+    const fit = `${Math.ceil(need + wrap.offsetWidth - (wrap.querySelector<HTMLElement>('.pcard')?.offsetWidth ?? 0))}px`;
+    if (wrap.style.getPropertyValue('--cards-fit') !== fit) wrap.style.setProperty('--cards-fit', fit);
   }
 
   /**

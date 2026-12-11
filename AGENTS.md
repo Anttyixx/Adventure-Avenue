@@ -152,7 +152,9 @@ Requests refer to parts of the game by these names:
     offers View board is up, the bar grows into one full-screen frame with the pop-up above its
     controls, the toolbar slides away and **View board** rides on the end of the bar's tab. `ui/status-messages.ts` gives new action phases priority over old results, protects brief in-phase overlays and debounces idle activity; actual choices interrupt stale announcements.
   - **player cards** (`.pcard`): bottom right, shown as a **List** or a **Stack** (the stack also
-    keeps an internal saved `smart` mode). Pointing at a card's character shows the **player glance** (`.pc-glance`, `Hud.showGlance`: their effects at a glance); clicking the character opens that player's page (drawn by
+    keeps an internal saved `smart` mode). All cards share one width: what the longest name
+    needs (`Hud.fitCardWidth`), between `--cards-min` and `--cards-max`; only names may vary in
+    size on a card, so keep every other part fixed. Pointing at a card's character shows the **player glance** (`.pc-glance`, `Hud.showGlance`: their effects at a glance); clicking the character opens that player's page (drawn by
     `ui/overview.ts`), with a button per player in the action bar. Hidden stack cards use size
     containment and stretch to the front card’s row; their extra status content must not size the
     stack. `Hud.glide` uses a generation guard and intended depth transforms so interrupted

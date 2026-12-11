@@ -916,9 +916,12 @@ input[type='range'] {
   position: absolute;
   right: 10px;
   bottom: calc(10px + var(--badge-h, 0px));
-  /* Wide enough that a 10-letter name fits on every card (Partners rows included, see
-     .pc-mate .mate-name); phones use a narrower card that still fits 6 letters. */
-  width: 336px;
+  /* Every card is one width: what the card with the longest name (or biggest numbers) needs
+     (--cards-fit, hud.ts fitCardWidth), kept between a minimum and a maximum (phones: below).
+     A name too long for the maximum slides back and forth in its room. */
+  --cards-min: 252px;
+  --cards-max: 336px;
+  width: clamp(var(--cards-min), var(--cards-fit, var(--cards-max)), var(--cards-max));
   /* 10% bigger on computer screens (phones keep the compact size below). */
   zoom: 1.1;
   display: flex;
@@ -1500,9 +1503,13 @@ input[type='range'] {
   flex-wrap: wrap;
 }
 .pc-top {
-  /* The suits drop below the name only when a very long name needs the room. */
-  flex-wrap: wrap;
-  row-gap: 2px;
+  /* One line: the card is as wide as the longest name needs (up to a maximum); a longer name
+     slides back and forth in its room (.name-fit) instead of pushing the suits down. */
+  flex-wrap: nowrap;
+}
+.pc-top > .pname {
+  flex: 0 1 auto;
+  min-width: 0;
 }
 .money {
   flex-wrap: nowrap;
@@ -1578,10 +1585,10 @@ input[type='range'] {
   opacity: 0.62;
 }
 .pc-mate .mate-name {
-  /* The name takes the free room, so both rows' cash and suits line up in columns. */
+  /* The name takes the free room, so both rows' cash and suits line up in columns. The card is as
+     wide as the longest name needs (hud.ts fitCardWidth, up to a maximum); longer names slide. */
   flex: 1 1 0;
-  /* Always room for 10 letters ("Maximilian", 74px; phones 6); longer names slide into view. */
-  min-width: 76px;
+  min-width: 0;
   font-family: var(--head);
   font-size: 15px;
 }
@@ -6456,16 +6463,14 @@ input[type='range'] {
   .cards-wrap {
     --card-zoom: 0.72;
     zoom: var(--card-zoom);
-    /* Narrower than on computers: names still get 6 letters (.mate-name below). */
-    width: 312px;
+    /* Narrower than on computers at most (a 6-letter name and more fit at the maximum). */
+    --cards-min: 236px;
+    --cards-max: 312px;
     right: 14px;
     bottom: calc(14px + var(--badge-h, 0px));
   }
   .cards-bar {
     zoom: calc(1 / var(--card-zoom));
-  }
-  .pc-mate .mate-name {
-    min-width: 46px;
   }
   .prompt-text {
     font-size: 13px;
