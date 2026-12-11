@@ -993,10 +993,13 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
   padding; phones 20px, 11px 28px) to match the dice.
   The teammate watching (`.team-tray.watch`, `watchTeamDice`) gets the same dice with no Go: they
   can point at the dice, and the picker's selection glows.
-- **Board while choosing**: the picker's squares glow as usual (tint, pins and outline glow in
-  their color, `setChoices`) but their pulsing outline and spreading rings are gold
-  (`TEAM_PICK_RING`, `#ffd166`, `setChoices` `ring`); the teammate's squares keep the classic
-  white rings, with no pins (`BoardView.secondGlow`).
+- **Board while choosing**: teammates share a color, so their squares are told apart by
+  **face pins** (`BoardView.teamPins`, drawn by `drawTeamPins` / `facePin` with `portraitCanvas`).
+  The looking teammate's squares ("You") glow as usual (tint and outline glow in the team color,
+  `setChoices`) with gold outline and spreading rings (`TEAM_PICK_RING`, `#ffd166`), under a big
+  bobbing round pin with a gold rim, their face and a gold "You" tag. The other teammate's squares
+  (`BoardView.secondGlow`) get a soft outline without rings and a small still pin with a white rim.
+  Each tray die carries a `.team-die-who` tag below it (gold "You" / white name) for who takes it.
 - **Dice hand-off**: once both teammates rolled, the dice over their heads pop away
   (`BoardView.popTeamDice`: swell to 1.2x in the first 30%, then shrink to nothing and fade,
   `T.teamDiePop` 360ms) and the tray's dice pop in (scale 0 to 1, a springy overshoot, 420ms, the

@@ -2,8 +2,9 @@
  * Teams mode: the dice tray in the action bar. At the start of a team's turn both teammates
  * roll; the dice pop away from over their heads and pop into the picker's action bar (and their
  * teammate's, to watch, when the picker is a CPU or a friend elsewhere). The picker taps the die
- * they want (the board lights up where each teammate could go: the picker's squares pulse with
- * gold rings, the teammate's with white ones) and taps Go. Their teammate gets the other die:
+ * they want (the board lights up where each teammate could go: the squares of whoever is looking
+ * pulse with gold rings under big bobbing "You" face pins, the other teammate's get a soft white
+ * outline and small still face pins; each die is labelled with who takes it) and taps Go. Their teammate gets the other die:
  * both dice pop out of the bar and back in beside their holders' heads. The dice over the
  * players' heads are drawn by the board (`BoardView.teamDice`).
  */
@@ -88,33 +89,50 @@ function dieGraphic(value: number, cls: string, shadow: boolean): HTMLElement {
  * glows with a slow pulse. Hovering a die lights the board where it would take each teammate.
  * `pick`: what tapping a die does (the picker's tray); without it the tray is only watched.
  */
-function diceTray(board: BoardView, G: GameState, req: TeamDiceReq, sel: number, pick?: (i: number) => void) {
+function diceTray(
+  board: BoardView,
+  G: GameState,
+  req: TeamDiceReq,
+  sel: number,
+  viewer: number,
+  pick?: (i: number) => void,
+) {
   const picker = G.players[req.pid];
   const mate = G.players[req.mate];
+  // The teammate looking ("You") gets the glowing squares and big pins; the other small ones.
+  const me = viewer === mate.id ? mate : picker;
+  const other = me === picker ? mate : picker;
   const buttons: HTMLButtonElement[] = [];
+  const whos: HTMLElement[] = [];
   const preview = (i: number) => {
     const r = req.reach.find((x) => x.pick === i);
     if (!r) return;
-    const mine = r.moves.find((m) => m.pid === picker.id);
-    const theirs = r.moves.find((m) => m.pid === mate.id);
+    const mine = r.moves.find((m) => m.pid === me.id);
+    const theirs = r.moves.find((m) => m.pid === other.id);
     board.setChoices(
       (mine?.dests ?? []).map((d) => d.node),
-      PLAYER_COLORS[picker.color],
+      PLAYER_COLORS[me.color],
       () => {},
       new Map((mine?.dests ?? []).map((d) => [d.node, d.path])),
       { ring: TEAM_PICK_RING },
     );
-    const other = (theirs?.dests ?? []).map((d) => d.node);
-    board.secondGlow = { ids: other, color: PLAYER_COLORS[mate.color] };
+    const ids = (theirs?.dests ?? []).map((d) => d.node);
+    board.secondGlow = { ids, color: PLAYER_COLORS[other.color] };
+    board.teamPins = { mine: me.ch, theirs: other.ch, you: true, ring: TEAM_PICK_RING };
     // Frame both teammates and everywhere either could go.
-    board.fitIds = [...board.fitIds, ...other];
+    board.fitIds = [...board.fitIds, ...ids];
     board.frameIds = [picker.node, mate.node];
   };
+  /** Who takes each die with the current pick: the picker the selected one, the teammate the other. */
+  const label = (p: typeof picker) => (p === me ? 'You' : p.name);
   const mark = (i: number) => {
     sel = i;
     buttons.forEach((b, k) => {
       b.classList.toggle('on', k === i);
       b.setAttribute('aria-pressed', String(k === i));
+      const taker = k === i ? picker : mate;
+      whos[k].textContent = label(taker);
+      whos[k].classList.toggle('you', taker === me);
     });
   };
   const tray = h(
@@ -138,6 +156,7 @@ function diceTray(board: BoardView, G: GameState, req: TeamDiceReq, sel: number,
           onblur: () => preview(sel),
         },
         h('span', { class: 'team-die-float' }, rolledDie(d.value)),
+        (whos[i] = h('span', { class: 'team-die-who', 'aria-hidden': 'true' })),
       ) as HTMLButtonElement;
       buttons.push(b);
       return b;
@@ -183,7 +202,7 @@ export async function chooseTeamDie(
     0,
     req.dice.findIndex((d) => d.pid === picker.id),
   );
-  const t = diceTray(board, G, req, first, (i) => {
+  const t = diceTray(board, G, req, first, picker.id, (i) => {
     if (t.sel === i) hud.resolvePrompt(i);
     else {
       t.select(i);
@@ -222,7 +241,7 @@ export function watchTeamDice(hud: Hud, board: BoardView, G: GameState, req: Tea
     0,
     req.dice.findIndex((d) => d.pid === picker.id),
   );
-  const t = diceTray(board, G, req, first);
+  const t = diceTray(board, G, req, first, mate.id);
   const text = h('div', { class: 'team-pick' }, t.tray);
   let open = true;
   void board.popTeamDice().then(() => {

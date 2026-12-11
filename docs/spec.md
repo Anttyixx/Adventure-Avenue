@@ -1590,7 +1590,14 @@ or a friend on another device, their teammate sees the same dice in their own ac
 picking a die", text "Milo, point at one to see your moves."), with the picker's current selection
 glowing (online it follows the picker's taps as they make them); they can point at either die to
 light the board for it, but only the picker chooses. Tapping (or hovering) a die lights the board: where the picker could stop
-glows as usual (pins in their color) with gold pulsing rings, where the teammate could stop glows with the classic white rings (without pins), and the
+and where the teammate could stop are told apart by **face pins**. The squares of the teammate
+looking at the tray (the picker, or the teammate watching) glow with gold pulsing rings, each under
+a big bobbing pin holding their face with a gold "You" tag above it; the other teammate's squares get
+a soft outline in the team color (no rings) and a small, still white pin with that teammate's face
+(when both could stop on one square, the two pins stand side by side). When nobody on this device is
+on the team, the picker's squares get the big pins without the "You" tag. Under each die a small tag
+says who takes it with the current pick: the picker the selected die, the teammate the other ("You"
+in gold for the one looking, the other's name in white), and it updates as the selection changes. The
 camera frames both teammates and every square either could reach. Tapping the selected die again
 or **Go** confirms. Both dice pop out of the action bar and pop back in beside the head of
 the teammate holding each one (when a CPU picks, the dice pop off the board and back in the same

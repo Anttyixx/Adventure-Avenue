@@ -37,8 +37,13 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     id: '2026-12-11-partner-stocks',
     date: 'Dec 11, 2026',
-    title: 'Teammates side by side',
+    title: 'Teammates, easier to follow',
     features: [
+      {
+        tag: 'better',
+        title: 'See who lands where',
+        text: 'While picking the team’s die, your landing squares glow under big pins with your face and a “You” tag, and your teammate’s get small pins with their face, so you can tell them apart at a glance. Each die also says who takes it.',
+      },
       {
         tag: 'better',
         title: 'Partners stock columns stay together',

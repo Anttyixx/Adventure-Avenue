@@ -232,10 +232,23 @@ export function portraitURL(ch: unknown, scale = 4): string {
   const key = `${def.id}|${scale}`;
   const hit = portraits.get(key);
   if (hit) return hit;
+  if (!sheets.get(def.id)) return portraitCanvas(ch, scale).toDataURL();
+  const url = portraitCanvas(ch, scale).toDataURL();
+  portraits.set(key, url);
+  return url;
+}
+
+/** The same portrait as a canvas, for drawing on the board (cached once the sheet is loaded). */
+const portraitCanvases = new Map<string, HTMLCanvasElement>();
+export function portraitCanvas(ch: unknown, scale = 4): HTMLCanvasElement {
+  const def = charDef(ch);
+  const key = `${def.id}|${scale}`;
+  const hit = portraitCanvases.get(key);
+  if (hit) return hit;
   const s = sheets.get(def.id);
   const cv = document.createElement('canvas');
   cv.width = cv.height = PORTRAIT_SIZE * scale;
-  if (!s) return cv.toDataURL();
+  if (!s) return cv;
   const ctx = cv.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
   // A square a little wider than the frame, with the head near the middle and the body down to
@@ -251,9 +264,8 @@ export function portraitURL(ch: unknown, scale = 4): string {
   ctx.globalCompositeOperation = 'destination-out';
   ctx.fillStyle = fade;
   ctx.fillRect(0, 0, cv.width, cv.height);
-  const url = cv.toDataURL();
-  portraits.set(key, url);
-  return url;
+  portraitCanvases.set(key, cv);
+  return cv;
 }
 
 /**

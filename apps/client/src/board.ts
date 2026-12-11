@@ -44,7 +44,15 @@ import { paintGround, warmGround, type GroundPainter } from './ground';
 import { paintFoliage } from './foliage';
 import { DIE_PIPS, drawDieFace } from './dice-art';
 import { drawBoonIcon, drawCoin, drawSparkle, SUIT_CHARS, SUIT_COLORS } from './icons';
-import { Facing, FRAME_H, FRAME_W, drawCharacter, drawCharacterGlow, facingFor } from './sprites';
+import {
+  Facing,
+  FRAME_H,
+  FRAME_W,
+  drawCharacter,
+  drawCharacterGlow,
+  facingFor,
+  portraitCanvas,
+} from './sprites';
 import { TIMING as T } from './timing';
 
 /** The board keeps drawing every frame for this long after anything last moved... */
@@ -362,6 +370,12 @@ export class BoardView {
    * in their color beside the picker's own choices.
    */
   secondGlow: { ids: number[]; color: string } | null = null;
+  /**
+   * Teams dice tray: face pins instead of plain pins. `mine` stands over the lit choices (big,
+   * gold, bobbing; `you` adds a "You" tag), `theirs` over the `secondGlow` squares (small,
+   * white, still), so each teammate's landing squares read at a glance.
+   */
+  teamPins: { mine: unknown; theirs: unknown; you: boolean; ring: string } | null = null;
   w = 0;
   h = 0;
   dpr = 1;
@@ -1726,6 +1740,7 @@ export class BoardView {
     this.choicePlain = false;
     this.highlight = [];
     this.secondGlow = null;
+    this.teamPins = null;
   }
 
   previewRoute(id: number | null) {
@@ -1748,7 +1763,7 @@ export class BoardView {
     const ys = pts.map((p) => p.y);
     // A tile reaches 43 units from its centre: a little more keeps it clear of the edge.
     const pad = 64;
-    const up = this.glow.length && this.choicePins ? 70 : 0;
+    const up = this.glow.length && this.choicePins ? (this.teamPins ? 100 : 70) : 0;
     const x0 = Math.min(...xs) - pad,
       x1 = Math.max(...xs) + pad;
     const y0 = Math.min(...ys) - pad - up,
@@ -2667,7 +2682,7 @@ export class BoardView {
     ctx.restore();
     for (const id of lit) {
       if (second.includes(id)) {
-        this.glowTile(ctx, now, id, this.secondGlow!.color, true);
+        this.glowTile(ctx, now, id, this.secondGlow!.color, !this.teamPins);
         continue;
       }
       const strong = this.glow.includes(id) && (!this.highlight.length || this.highlight.includes(id));
@@ -2689,6 +2704,7 @@ export class BoardView {
 
   /** Bouncing pins and labels over choice squares, drawn above the tokens. */
   private drawPins(ctx: CanvasRenderingContext2D, now: number, motion: boolean) {
+    if (this.teamPins && this.spot < 0) return this.drawTeamPins(ctx, now, motion, this.teamPins);
     if ((!this.glow.length || this.choicePlain) && this.spot < 0) return;
     const G = this.G!;
     const color = this.spot >= 0 ? this.spotColor : this.glowColor;
@@ -2744,6 +2760,88 @@ export class BoardView {
       }
       ctx.restore();
     }
+  }
+
+  /** Teams dice tray: a face pin over each square either teammate would land on. */
+  private drawTeamPins(
+    ctx: CanvasRenderingContext2D,
+    now: number,
+    motion: boolean,
+    pins: NonNullable<BoardView['teamPins']>,
+  ) {
+    const G = this.G!;
+    const theirs = this.secondGlow?.ids ?? [];
+    for (const id of theirs) {
+      const c = this.center(G.nodes[id]);
+      // Sharing a square with one of mine: step aside so both faces show.
+      const dx = this.glow.includes(id) ? 32 : 0;
+      this.facePin(ctx, c.x + dx, c.y - TILE / 2 - 6, 17, pins.theirs, '#ffffff', null);
+    }
+    for (const id of this.glow) {
+      const c = this.center(G.nodes[id]);
+      const bob = motion ? Math.abs(Math.sin(now / 260 + id)) * 10 : 4;
+      const dx = theirs.includes(id) ? -14 : 0;
+      this.facePin(
+        ctx,
+        c.x + dx,
+        c.y - TILE / 2 - 8 - bob,
+        22,
+        pins.mine,
+        pins.ring,
+        pins.you ? 'You' : null,
+      );
+    }
+  }
+
+  /** A round pin holding a character's face, its point at (x, tip). */
+  private facePin(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    tip: number,
+    r: number,
+    ch: unknown,
+    edge: string,
+    tag: string | null,
+  ) {
+    const hy = tip - r - 9;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.35)';
+    ctx.shadowBlur = 6;
+    ctx.fillStyle = edge;
+    ctx.beginPath();
+    ctx.moveTo(x - r * 0.55, hy + r * 0.7);
+    ctx.lineTo(x, tip);
+    ctx.lineTo(x + r * 0.55, hy + r * 0.7);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x, hy, r + (r > 18 ? 4 : 3), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.beginPath();
+    ctx.arc(x, hy, r, 0, Math.PI * 2);
+    ctx.fillStyle = '#fdf1e2';
+    ctx.fill();
+    ctx.clip();
+    ctx.imageSmoothingEnabled = false;
+    // Zoomed in on the head (it sits about a third of the way down the portrait).
+    const d = r * 3.2;
+    ctx.drawImage(portraitCanvas(ch), x - d / 2, hy - d * 0.34, d, d);
+    ctx.restore();
+    if (!tag) return;
+    ctx.save();
+    ctx.font = '16px "Lilita One", sans-serif';
+    const w = ctx.measureText(tag).width + 16;
+    const y = hy - r - 18;
+    ctx.fillStyle = edge;
+    ctx.beginPath();
+    ctx.roundRect(x - w / 2, y - 11, w, 22, 8);
+    ctx.fill();
+    ctx.fillStyle = '#3a2a00';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(tag, x, y + 1);
+    ctx.restore();
   }
 
   private drawRoute(ctx: CanvasRenderingContext2D) {

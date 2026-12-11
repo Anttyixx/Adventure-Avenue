@@ -1007,6 +1007,13 @@ export class HotSeat implements GameIO {
           ids: (theirs?.dests ?? []).map((d) => d.node),
           color: PLAYER_COLORS[this.G.players[req.mate].color],
         };
+        // Nobody on this device is on the team: face pins, without a "You" tag.
+        this.board.teamPins = {
+          mine: p.ch,
+          theirs: this.G.players[req.mate].ch,
+          you: false,
+          ring: TEAM_PICK_RING,
+        };
         await this.wait(p.cpu ? T.cpuPath : T.afterChoice);
         this.board.clearChoices();
         break;
