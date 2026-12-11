@@ -42,7 +42,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       {
         tag: 'new',
         title: 'Pop-ups use the whole phone screen',
-        text: 'On phones and small tablets, the stock market, venture cards, arcade games and player pages now grow out of the action bar to fill the screen, with your choices along the bottom, and the games and pages spread out to use the room. Tap View board on the tab to shrink it back and look at the board, then the Back button on the same tab to return. Bigger screens keep the pop-up and the bar apart.',
+        text: 'On phones and small tablets, the stock market, venture cards, arcade games, player pages and the Stocks and Properties pop-ups now grow out of the action bar to fill the screen, with your choices along the bottom, and the games and pages spread out to use the room. Tap View board on the tab to shrink it back and look at the board, then the Back button on the same tab to return. Bigger screens keep the pop-up and the bar apart. Growing and shrinking are smooth on tablets too.',
       },
       {
         tag: 'rules',
@@ -62,7 +62,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       {
         tag: 'fix',
         title: 'Smoother on phones and tablets',
-        text: 'Pop-ups no longer cover the action bar, and the board stands still behind a pop-up and its blur, so games lag less. The on-screen keyboard now slides over the game instead of squeezing it, so closing it no longer leaves a blank band.',
+        text: 'Pop-ups no longer cover the action bar, and the board stands still behind a pop-up and its blur, so games lag less. The on-screen keyboard now slides over the game instead of squeezing it, so closing it no longer leaves a blank band. Trades and auctions show the board bigger, in the roomiest free space on screen.',
       },
     ],
     extras: [

@@ -281,8 +281,14 @@ stand-in in their own style) instead of asking, a guest's bot leaving `G.rng` un
     (a view waiting on the player) or `free` (only the player's `zoomOut`). `onZoom(pct, mode)`
     reports both to the HUD.
   - `centerLeft` (set by `hud.updateInsets` with `.ab-left`, smaller screens): `focusArea` moves
-    the camera's center to the middle of the space between the left edge and the player cards,
-    and `freeFit` fits the board into that space.
+    the camera's center to the middle of the space between the left edge and the player cards.
+  - `freeRects` lists the free parts of the screen (from `insets`, plus `cardsTop` and
+    `barRight`): left of the cards above the bar, the full width above both, and between a
+    bottom-left bar and the cards. `bestView` frames a world box in whichever one fits it
+    biggest (the roomier one on a near tie), centered there; `autoFrame`, `frameSquares`,
+    `freeFit` and `wholeCenter` (the whole board's centre at a zoom) all use it.
+  - While `frozen`, the camera holds too (`updateCamera` is skipped), so it moves on smoothly
+    after the HUD unfreezes (e.g. the grown action bar finishing its shrink).
   - `insets` (set by `hud.updateInsets`) is the screen area covered by HUD panels, so framing
     keeps squares out from under them.
 

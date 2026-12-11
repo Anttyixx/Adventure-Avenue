@@ -60,7 +60,7 @@ import { drawLink } from './portal-link-art';
 import { portalTravelPose } from './portal-travel';
 import { drawBalloon, drawBeam, drawPuff, drawStar, drawTaxi, drawVortex } from './travel-art';
 
-import { ZOOM_MAX_OUT, fitZoom, gameNearZoom, zoomScale, wheelZoomStep } from './zoom';
+import { ZOOM_MAX_OUT, gameNearZoom, zoomScale, wheelZoomStep } from './zoom';
 export { ZOOM_STEP } from './zoom';
 
 export { worldSize };
@@ -113,6 +113,18 @@ export interface Insets {
   right: number;
   bottom: number;
   left: number;
+  /** Where the player cards start (screen y), when they are up. */
+  cardsTop?: number;
+  /** The action bar's right edge (screen x), when it sits bottom left. */
+  barRight?: number;
+}
+
+/** A free part of the screen the board can be framed in (screen pixels, canvas coordinates). */
+interface FreeRect {
+  l: number;
+  r: number;
+  t: number;
+  b: number;
 }
 
 /**
@@ -1726,15 +1738,75 @@ export class BoardView {
       x1 = Math.max(...xs) + pad;
     const y0 = Math.min(...ys) - pad - up,
       y1 = Math.max(...ys) + pad;
-    const { top, right, bottom, left } = this.insets;
-    const fw = Math.max(100, this.w - left - right);
-    const fh = Math.max(100, this.h - top - bottom);
-    const z = Math.min(this.followZoom(), fw / (x1 - x0), fh / (y1 - y0));
+    return this.bestView(x0, x1, y0, y1, this.followZoom(), 1);
+  }
+
+  /**
+   * The parts of the screen the HUD leaves free, as rectangles the board can be framed in: left
+   * of the player cards and above the action bar; the full width above both the cards and the bar;
+   * and, with the bar bottom left, between the bar and the cards, down to the bottom.
+   */
+  private freeRects(): FreeRect[] {
+    const { top, right, bottom, left, cardsTop, barRight } = this.insets;
+    const w = this.w;
+    const h = this.h;
+    const rects: FreeRect[] = [{ l: left, r: w - right, t: top, b: h - bottom }];
+    const under = Math.min(h - bottom, cardsTop != null && right > 0 ? cardsTop - 6 : h);
+    rects.push({ l: left, r: w, t: top, b: under });
+    if (barRight != null && bottom > 0)
+      rects.push({ l: Math.max(left, barRight + 6), r: w - right, t: top, b: h });
+    return rects.filter((q) => q.r - q.l > 100 && q.b - q.t > 100);
+  }
+
+  /**
+   * A camera view framing the world box x0-x1, y0-y1 as big as it can go in one of the free parts
+   * of the screen (`freeRects`), centered in that part; never closer than `cap`. `k` scales the fit
+   * (a hair under 1 leaves a thin margin).
+   */
+  private bestView(x0: number, x1: number, y0: number, y1: number, cap: number, k: number) {
+    const rects = this.freeRects();
+    if (!rects.length) rects.push({ l: 0, r: this.w, t: 0, b: this.h });
+    let best = rects[0];
+    let z = 0;
+    const area = (q: FreeRect) => (q.r - q.l) * (q.b - q.t);
+    for (const q of rects) {
+      const qz = Math.min(
+        cap,
+        (Math.max(100, q.r - q.l) / (x1 - x0)) * k,
+        (Math.max(100, q.b - q.t) / (y1 - y0)) * k,
+      );
+      // The biggest fit wins; when two fit about the same, the roomier area (more space around the
+      // board, less pushed to one side).
+      if (qz > z * 1.02 || (qz > z * 0.95 && area(q) > area(best))) {
+        best = q;
+        z = qz;
+      }
+    }
+    const { fx, fy } = this.focusArea();
     return {
-      x: (x0 + x1) / 2 + this.freeShiftX() / z,
-      y: (y0 + y1) / 2 - (top - bottom) / 2 / z,
+      x: (x0 + x1) / 2 - ((best.l + best.r) / 2 - fx) / z,
+      y: (y0 + y1) / 2 - ((best.t + best.b) / 2 - fy) / z,
       z,
+      rect: best,
     };
+  }
+
+  /**
+   * The world point the camera centers on for the whole board at zoom `z`: the board's middle,
+   * placed in the middle of the free area it fits best in (`wholeView`).
+   */
+  private wholeCenter(z: number) {
+    const q = this.wholeView().rect;
+    const { fx, fy } = this.focusArea();
+    return {
+      x: this.ww / 2 - ((q.l + q.r) / 2 - fx) / z,
+      y: this.wh / 2 - ((q.t + q.b) / 2 - fy) / z,
+    };
+  }
+
+  /** The whole board, as big as it fits in the screen's free area (`bestView`). */
+  private wholeView() {
+    return this.bestView(0, this.ww, 0, this.wh, Infinity, 0.97);
   }
 
   /**
@@ -1747,18 +1819,16 @@ export class BoardView {
     const xs = pts.map((p) => p.x);
     const ys = pts.map((p) => p.y);
     const pad = 110;
-    const w = Math.max(...xs) - Math.min(...xs) + pad * 2;
-    const h = Math.max(...ys) - Math.min(...ys) + pad * 2;
-    const { top, right, bottom, left } = this.insets;
-    const fw = Math.max(100, this.w - left - right);
-    const fh = Math.max(100, this.h - top - bottom);
-    const z = Math.min(this.followZoom(), fw / w, fh / h);
-    return {
-      // Centered in the free area, not under the cards or the action bar.
-      x: (Math.min(...xs) + Math.max(...xs)) / 2 + this.freeShiftX() / z,
-      y: (Math.min(...ys) + Math.max(...ys)) / 2 - (top - bottom) / 2 / z,
-      z,
-    };
+    // Centered in the free area, not under the cards or the action bar.
+    const v = this.bestView(
+      Math.min(...xs) - pad,
+      Math.max(...xs) + pad,
+      Math.min(...ys) - pad,
+      Math.max(...ys) + pad,
+      this.followZoom(),
+      1,
+    );
+    return { x: v.x, y: v.y, z: v.z };
   }
 
   /**
@@ -1904,17 +1974,9 @@ export class BoardView {
     return zoomScale(near, far, out);
   }
 
-  /**
-   * The whole board fitted around the middle of the window, clear of the HUD: the same margin on
-   * both sides (the bigger of left/right, and of top/bottom), so a board centered on the window
-   * never runs under the toolbar, the player cards or the action bar.
-   */
+  /** The zoom that fits the whole board in the screen's free area (see `wholeView`). */
   freeFit() {
-    const { top, right, bottom, left } = this.insets;
-    const sy = Math.max(top, bottom);
-    // Smaller screens center between the left edge and the cards, so only that room counts.
-    const fw = this.centerLeft ? this.w - left - right : this.w - 2 * Math.max(left, right);
-    return { z: fitZoom(fw, this.h - 2 * sy, this.ww, this.wh) };
+    return { z: this.wholeView().z };
   }
 
   /**
@@ -1944,12 +2006,6 @@ export class BoardView {
     return { fx, fy: this.h / 2, aw, ah: this.h };
   }
 
-  /** Screen pixels from the camera's center to the middle of the area the HUD leaves free. */
-  private freeShiftX() {
-    const { left, right } = this.insets;
-    return this.focusArea().fx - (left + this.w - right) / 2;
-  }
-
   followZoom() {
     return gameNearZoom(this.w, this.h);
   }
@@ -1977,7 +2033,8 @@ export class BoardView {
       this.followPid < 0 || !!this.G?.over || this.overviewHold || this.showHold || this.peekWhole;
     const t = overview ? 1 : Math.min(1, Math.max(0, (out - ZOOM_BLEND) / (ZOOM_BLEND_END - ZOOM_BLEND)));
     const b = t * t * (3 - 2 * t);
-    const mid = { x: this.ww / 2, y: this.wh / 2 };
+    // The board's middle, placed in the free area the whole board fits best in.
+    const mid = this.wholeCenter(fz);
     const c = { x: follow.x + (mid.x - follow.x) * b, y: follow.y + (mid.y - follow.y) * b };
     this.camTarget = { x: c.x, y: c.y, z: fz };
     // The player zoomed an automatic view that waits on them: their zoom. A new view (or none)
@@ -2001,9 +2058,10 @@ export class BoardView {
             ? 0
             : Math.min(1, Math.log(frame.z / this.autoZ) / Math.log(frame.z / fit));
         const e = k * k * (3 - 2 * k);
+        const whole = this.wholeCenter(this.autoZ);
         this.camTarget = {
-          x: frame.x + (mid.x - frame.x) * e,
-          y: frame.y + (mid.y - frame.y) * e,
+          x: frame.x + (whole.x - frame.x) * e,
+          y: frame.y + (whole.y - frame.y) * e,
           z: this.autoZ,
         };
       }
@@ -2383,7 +2441,9 @@ export class BoardView {
     if (!this.G) return;
     if (this.host.clientWidth !== Math.round(this.w) || this.host.clientHeight !== Math.round(this.h))
       this.resize();
-    this.updateCamera();
+    // Frozen and drawn: the camera holds too, so it moves on smoothly from there once unfrozen
+    // (no jump to wherever it would have got to meanwhile).
+    if (this.frozenAt !== 2) this.updateCamera();
     if (!this.pace(now)) return;
     // The chip reads 250% fully zoomed in and 100% fully zoomed out (the whole board, clear of the HUD).
     const near = this.followZoom();

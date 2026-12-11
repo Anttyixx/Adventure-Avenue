@@ -720,8 +720,8 @@ district in the table or on the mini map plays the click sound.
 
 **Growing action bar (small screens):** on phones, small tablets and small windows (540px tall or
 less, or under 1100px wide and under 700px tall), a pop-up that pairs a view with the action bar
-(the stock market, the venture board, the arcade games, a player's page) doesn't sit above a small
-bar. Instead the action bar **grows** out of its place into one frame over the whole screen (8px
+(the stock market, the venture board, the arcade games, a player's page, and the Stocks and
+Properties pop-ups from the chips under the player cards) doesn't sit above a small bar. Instead the action bar **grows** out of its place into one frame over the whole screen (8px
 from the edges, the board blurred and still behind it): the pop-up's view fills the top, the bar's
 own controls run along the bottom (what the deal or bet says on the left, the buttons on the
 right, with no separate bar drawn: the frame is one pop-up), and the bar's tab sits on the frame's
@@ -734,7 +734,11 @@ shrinks the frame back into the bar, the pop-up goes, and the toolbar slides bac
 while the player looks at the board. Back stays in the action bar, not the toolbar: a gold **Back
 to card** / **Back to game** / **Back to info** chip on the end of the tab where View board was
 (the stock market's bar has its own **Back to stocks**); Back grows the bar again. The player
-cards never show over the grown frame. When the
+cards never show over the grown frame. The Stocks and Properties pop-ups grown this way have a line
+about the page and **Close** along the bottom, the page's name on the tab, and **Back to stocks** /
+**Back to properties** while looking at the board. The board behind the frame is washed navy (no
+blur, so growing and shrinking stay smooth on tablets) and holds still while the frame grows and
+shrinks; the camera's move to the whole board starts once the frame is small. When the
 pop-up closes, the frame shrinks back into the bar. The arcade games grow (up to 1.8 times) to fill
 the frame. Bigger screens (laptops, 1024x768 tablets and up) keep the pop-up and the bar apart, as
 below. Choices made on the board (trades, auctions, renovating) keep the small bar.
@@ -2251,18 +2255,24 @@ player in the middle of the screen even at the board edge (grass continues past 
 the start of the top-right toolbar shows the zoom: 250% fully in on the player, about 135% for the whole board, 100%
 fully out (`ZOOM_MAX_OUT`), in 5% steps per wheel notch or key press (`ZOOM_STEP`); tapping it zooms back in);
 from 250% to 200% the player stays centered, between 200% and 150% the camera moves from the player to the board's center (`ZOOM_BLEND`),
-and from 150% down to 100% the board stays centered on the window (with the same margin on
-both sides, so it never runs under the toolbar, player cards or action bar) with room to spare (`ZOOM_OUT_EXTRA`: 25% further out than fitting the screen). While a choice is open (or a
+and from 150% down to 100% the board is placed in the **free part of the screen where it can be
+biggest** (never under the toolbar, player cards or action bar) with room to spare (`ZOOM_OUT_EXTRA`: 25% further out than fitting the screen). While a choice is open (or a
 roll shows where it can go), the camera frames the player and every square offered: it centres on
-the middle of them all, in the area the HUD leaves free, and zooms until they reach its edges with
+the middle of them all, in the free part of the screen where they can be biggest, and zooms until they reach its edges with
 a small margin round each tile and room above for the choice pins (`BoardView.autoFrame`; never
 closer than the usual close zoom, and not limited by the player's own earlier zoom). The player
 may still zoom: in, around that centre, or out as far as the normal fully-zoomed-out view; zooming
 out past the frame glides the centre to the board's centre, reaching it once the whole board fits. The game-over view shows the whole board.
+**Free parts of the screen** (`BoardView.freeRects`): left of the player cards and above the action
+bar; the full width above both the cards and the bar (roomy when the cards are a Stack); and, with
+the bar bottom left, between the bar and the cards down to the bottom. Whole-board views (trades,
+auctions, View board, fully zoomed out) and framed views use the one where the board (or the
+squares) can be biggest, centered in it; when two fit about the same (within 5%), the roomier one,
+so the board isn't pushed to one side. So a tall trade bar no longer shrinks the board: it moves
+up into the space above the bar and cards.
 **Smaller screens** (the same windows where the action bar moves to the bottom left, e.g. phones
-in landscape): "centered" means centered between the left edge of the window and the left edge
-of the player cards, for the followed player, the zoomed-out board and framed views alike, and
-the zoomed-out board fits that space.
+in landscape): the followed player is centered between the left edge of the window and the left
+edge of the player cards.
 When almost every square is a choice (the Balloonport flying anywhere, the zoom card, a Taxi
 on a board where most properties are owned), nothing is dimmed, lit or pinned: the player taps any square, and only the square under
 the pointer glows (lighting the whole board hid it and could slow the game down).

@@ -632,7 +632,9 @@ const yes = await hud.prompt(
   Laptops and 1024x768 tablets and up keep the pop-up and bar apart. The UI Lab's "Growing bar on
   any screen" (`growTest`) forces it.
 - **Anatomy:** `.ab-grow` (first child of the HUD, so the pop-up layers draw over it) is the
-  backdrop: a 30% navy wash with a 6px blur over the frozen board. Its child `.ab-grow-box` is the
+  backdrop: a 45% navy wash (`::before`, fading in over 400ms and out over 320ms, opacity only)
+  over the frozen board; no blur (the frame covers nearly all of it, and a blur cost every frame
+  of the motion). Its child `.ab-grow-box` is the
   frame: 8px from the sides and bottom, 22px from the top (room for the tab), radius 18px, 97% navy,
   2px border in the bar's `--pc`, the bar's shadow. The bar (`.hud.grown > .prompt-center`) is the
   frame's bottom row of controls: full width, no background, border, shadow, glow or divider of
@@ -653,7 +655,11 @@ const yes = await hud.prompt(
   `cubic-bezier(0.2, 0.9, 0.25, 1)`) while the tab follows it; the bar's content and the pop-up
   fade up 6px after 240ms (`.hud.growing`); the toolbar and the info chip slide up 70px and fade.
   Shrinking (View board, or the pop-up closing) is the same backwards in 380ms (`.ungrowing` keeps
-  the frame up), fading to 60%, and the toolbar slides back after 120ms. While the frame grows or
+  the frame up, and the board frozen: its camera move waits for the frame to finish), fading to
+  60%, and the toolbar slides back after 120ms. Performance: the frame is its own layer
+  (`will-change`, `contain: strict`, a light 4px ring instead of a big shadow), so each frame of
+  the motion repaints only the frame; the board holds still (and its camera with it,
+  `BoardView.frozen`) for the whole grow and shrink. While the frame grows or
   shrinks the tab tracks its top edge every frame (only its width eases), so it never lags. View board pops in with a
   spring after 300ms. Reduced motion: no animations.
 - **Fitting:** `fitInLayer(box, min, grow)` may zoom a box _up_ to `grow` in the grown frame (the
@@ -1591,6 +1597,9 @@ until it enters and restore its full size afterward; reduced motion skips this t
 
 On smaller screens (`.ab-left`, the action bar sits bottom left), the board centers between the
 left window edge and the player cards' left edge (`BoardView.centerLeft`), not on the window.
+Whole-board and framed views instead use the free part of the screen where the board is biggest
+(`BoardView.freeRects` / `bestView`: left of the cards above the bar, the full width above both,
+or between a bottom-left bar and the cards).
 
 - HUD hugs corners with 10px margins; the board fills the screen behind it; the camera keeps
   important squares out from under panels (`hud.updateInsets()`).

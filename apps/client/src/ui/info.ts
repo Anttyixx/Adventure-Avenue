@@ -48,8 +48,11 @@ export class InfoPopup {
   private bar = h('div', { class: 'prompt-center glass show info-bar', hidden: true });
   private unplace = () => {};
   private release = () => {};
-  /** Whether the View board chip is offered for this pop-up (player pages only). */
-  private offered = false;
+  /**
+   * The View board chip is offered for this pop-up (player pages; the stock market and the
+   * properties on small screens): its Back chip's words, or false.
+   */
+  private offered: string | false = false;
   /** The page drawn last, so a page change scrolls back to the top but a refresh keeps its place. */
   private drawn: InfoPage | null = null;
 
@@ -105,7 +108,9 @@ export class InfoPopup {
   private syncBar(page: InfoPage) {
     const hud = this.hud;
     const player = typeof page === 'number';
-    const stand = player || this.finding >= 0;
+    // On small screens the stock market and the properties grow out of the bar too.
+    const wide = this.wide(page);
+    const stand = player || wide || this.finding >= 0;
     hud.root.classList.toggle('info-plain', !stand);
     if (stand) this.bar.hidden = false;
     else if (!this.bar.hidden) {
@@ -115,12 +120,17 @@ export class InfoPopup {
       this.bar.hidden = true;
     }
     this.syncTab(page);
-    if (player && !this.offered) {
-      this.release = hud.offerViewBoard(this.layer, undefined, 'Back to info');
-      this.offered = true;
-    } else if (!player && this.offered) {
-      this.dropViewBoard();
+    const back = player ? 'Back to info' : page === 'stocks' ? 'Back to stocks' : 'Back to properties';
+    if (this.offered && (this.offered !== back || !(player || wide))) this.dropViewBoard();
+    if ((player || wide) && !this.offered) {
+      this.release = hud.offerViewBoard(this.layer, undefined, back);
+      this.offered = back;
     }
+  }
+
+  /** The stock market or the properties on a screen that grows pop-ups out of the bar. */
+  private wide(page: InfoPage) {
+    return (page === 'stocks' || page === 'props') && this.hud.growsHere;
   }
 
   /**
@@ -140,6 +150,10 @@ export class InfoPopup {
         owner >= 0 ? PLAYER_COLORS[G.players[owner].color] : null,
       );
     }
+    if (this.wide(page))
+      return page === 'stocks'
+        ? hud.coverBar(this.bar, 'Stock market', 'stock', null)
+        : hud.coverBar(this.bar, 'Properties', 'property', null);
     if (typeof page !== 'number') return hud.coverBar(null);
     const p = G.players[page];
     hud.coverBar(this.bar, teamMode(G) ? 'Team info' : 'Player info', 'card', PLAYER_COLORS[p.color]);
@@ -488,7 +502,30 @@ export class InfoPopup {
 
   /** The stand-in action bar on a player's page: a button per player (the tabs only change state). */
   private drawBar(G: GameState, page: InfoPage) {
+    if (this.wide(page)) {
+      // The stock market or the properties, grown: a line about the page, then Close.
+      if (this.bar.dataset.page === page) return;
+      clear(this.bar);
+      this.bar.dataset.page = String(page);
+      this.bar.append(
+        h(
+          'div',
+          { class: 'ib-note' },
+          h(
+            'span',
+            null,
+            page === 'stocks' ? 'Prices and shares in every district.' : 'Every property on the board.',
+          ),
+        ),
+        h('button', { class: 'btn main ib-close', onclick: () => this.hud.toggleInfo(null) }, 'Close'),
+      );
+      return;
+    }
     if (typeof page !== 'number') return;
+    if (this.bar.dataset.page) {
+      delete this.bar.dataset.page;
+      clear(this.bar);
+    }
     const tabs = [...this.bar.querySelectorAll<HTMLElement>('.ib-tab')];
     // Teams: a tab per team (its page is known by its teammate with the lowest id).
     const sides = G.players.filter((p) => this.hud.infoKey(p.id) === p.id);

@@ -1046,11 +1046,16 @@ export class Hud {
     const bottom = H - top + 4;
     // The room the action bar takes at the bottom, so pop-ups above it can use the rest.
     this.root.style.setProperty('--ask-free', `${Math.max(0, Number.isFinite(bottom) ? bottom : 0)}px`);
+    // Where the cards and a bottom-left bar reach, so the camera can also frame the board above
+    // both, or between them (`BoardView.freeRects`).
+    const abLeft = this.root.classList.contains('ab-left');
     this.board.insets = {
       top: Math.max(tools.bottom, topLeftBottom) + 6,
       right,
       bottom: Math.max(0, bottom),
       left: this.leftInset,
+      cardsTop: cards.width ? cards.top : undefined,
+      barRight: ask && abLeft ? a.offsetLeft + a.offsetWidth : undefined,
     };
     // Center the options between the left edge (or lab panel) and the player cards.
     this.root.style.setProperty('--free-left', `${this.leftInset}px`);
@@ -1998,8 +2003,12 @@ export class Hud {
         this.modalLayer.querySelector('.modal-wrap:not(.closing)') != null);
     // Behind a blurred backdrop everything stands still, so the blur is worked out once and not
     // every frame: the board stops drawing and the HUD's animations under it pause (.hud.frozen).
+    // The grown frame shrinking back (`updateGrow`) keeps the board still too: the camera's move
+    // (e.g. out to the whole board for View board) waits until the frame is small, so the two
+    // don't share the device's time and stutter.
     const frozen =
-      up && (this.grown || this.root.querySelector(':scope > .over-cards:not([hidden])') != null);
+      (up && (this.grown || this.root.querySelector(':scope > .over-cards:not([hidden])') != null)) ||
+      this.growWrap.classList.contains('ungrowing');
     this.root.classList.toggle('frozen', frozen);
     this.board.frozen = frozen;
     if (up === this.locked) return;
@@ -3971,11 +3980,16 @@ export class Hud {
    * The Back chip on the bar's tab while looking at the board from a grown pop-up (small
    * screens), or none. A pop-up with its own Back in the bar (the stock market) gets none.
    */
-  private peekBack(): HTMLElement | null {
-    const t = this.peekTarget;
+  /** This screen grows pop-ups out of the action bar (`growScreen`, and not upright). */
+  get growsHere() {
     const W = document.documentElement.clientWidth || window.innerWidth;
     const H = document.documentElement.clientHeight || window.innerHeight;
-    const on = !!t && this.peeking && growScreen(W, H) && !this.root.classList.contains('upright');
+    return growScreen(W, H) && !this.root.classList.contains('upright');
+  }
+
+  private peekBack(): HTMLElement | null {
+    const t = this.peekTarget;
+    const on = !!t && this.peeking && this.growsHere;
     // The toolbar's Back chip hides: Back is in the action bar instead.
     this.root.classList.toggle('peek-tab', on);
     if (!on || !t?.back) return null;
@@ -4069,6 +4083,7 @@ export class Hud {
     const from = rectOf(box);
     this.grown = false;
     this.root.classList.remove('grown', 'growing');
+    if (!still) wrap.classList.add('ungrowing');
     this.updateInsets();
     this.updateLock();
     if (still) {
@@ -4077,7 +4092,6 @@ export class Hud {
     }
     // Shrinking: the frame stays up (`.ungrowing`) while it closes into the bar, and the tab
     // follows it down.
-    wrap.classList.add('ungrowing');
     const anim = box.animate(
       [
         { ...px(from), opacity: 1 },
@@ -4090,9 +4104,13 @@ export class Hud {
     );
     anim.onfinish = () => {
       wrap.classList.remove('ungrowing');
+      this.updateLock();
       if (!this.grown) this.chip.grow(null, this.peekBack());
     };
-    anim.oncancel = () => wrap.classList.remove('ungrowing');
+    anim.oncancel = () => {
+      wrap.classList.remove('ungrowing');
+      this.updateLock();
+    };
     this.chip.grow(box, null);
     this.chip.kick(SHRINK_MS + 100);
   }

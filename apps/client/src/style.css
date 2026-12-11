@@ -18757,8 +18757,10 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
    board is up (the stock market, the venture board, an arcade game, a player's page), the action
    bar grows out of its place into one frame over the whole screen: the pop-up's view on top, the
    bar's own controls along the bottom, the tab on the frame's top edge with View board on its
-   end. The toolbar and the info chip slide up out of the way; the board behind is blurred and
-   frozen (.hud.frozen). Laptops and bigger tablets keep the pop-up and the bar apart. */
+   end. The toolbar and the info chip slide up out of the way; the board behind is washed navy and
+   frozen (.hud.frozen). No blur: the frame covers nearly all of the board, and a blur over it
+   cost every frame of the grow and shrink (choppy on tablets). Laptops and bigger tablets keep
+   the pop-up and the bar apart. */
 .ab-grow {
   position: absolute;
   inset: 0;
@@ -18766,17 +18768,30 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
   pointer-events: none;
   visibility: hidden;
 }
+/* The wash fades in and out on its own (opacity only, so the compositor does it). */
+.ab-grow::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(16, 26, 51, 0.45);
+  opacity: 0;
+  transition: opacity 0.32s ease-out;
+}
 .hud.grown > .ab-grow {
   visibility: visible;
   pointer-events: auto;
-  background: rgba(16, 26, 51, 0.3);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+}
+.hud.grown > .ab-grow::before {
+  opacity: 1;
+  transition-duration: 0.4s;
 }
 .ab-grow.ungrowing {
   visibility: visible;
 }
 .ab-grow-box {
+  /* Its own layer, so its size change each frame repaints only the frame. */
+  will-change: left, top, width, height;
+  contain: strict;
   position: absolute;
   left: calc(8px + env(safe-area-inset-left, 0px));
   right: calc(8px + env(safe-area-inset-right, 0px));
@@ -18786,9 +18801,7 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
   border-radius: 18px;
   background: rgba(16, 26, 51, 0.97);
   border: 2px solid var(--pc, var(--glass-line));
-  box-shadow:
-    0 0 0 4px rgba(0, 0, 0, 0.12),
-    0 12px 30px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.12);
 }
 /* The bar itself becomes the frame's bottom row of controls: no box, line or background of its
    own, full width, so the frame reads as one pop-up. */
@@ -18881,13 +18894,17 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
   --venture-size: max(140px, calc(100dvh - var(--top-free, 38px) - var(--ask-free, 90px) - 20px));
 }
 /* A player's page fills the frame; Close moves down beside the player tabs (.ib-close). */
-.hud.grown.grown > .info-layer > .info-pop.player {
+.hud.grown.grown > .info-layer > .info-pop {
   width: 100%;
   max-width: none;
   height: 100%;
   max-height: none;
 }
-.hud.grown .info-pop.player :is(.pv-close, .info-close) {
+.hud.grown .info-pop :is(.pv-close, .info-close) {
+  display: none;
+}
+/* The tab names the stock market and the properties. */
+.hud.grown .info-pop > .info-page > .modal-head {
   display: none;
 }
 .ib-close {
