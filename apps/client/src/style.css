@@ -15505,7 +15505,7 @@ div.sl-inline label {
 .hud.info-open > .stock-layer,
 .hud.info-open > .venture-layer,
 .hud.info-open > .arcade-layer,
-.hud.info-open:not(.info-plain) > .prompt-center:not(.info-bar) {
+.hud.info-open:not(.info-plain) > .prompt-center:not(.info-bar):not(.peek-bar) {
   visibility: hidden;
 }
 .info-pop {
@@ -18781,7 +18781,11 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
    end. The toolbar and the info chip slide up out of the way; the board behind is washed navy and
    frozen (.hud.frozen). No blur: the frame covers nearly all of the board, and a blur over it
    cost every frame of the grow and shrink (choppy on tablets). Laptops and bigger tablets keep
-   the pop-up and the bar apart. */
+   the pop-up and the bar apart.
+   The frame is always its full size and is uncovered from the bar's outline outward with a clip
+   (hud.ts clipFrame), never resized, so growing and shrinking lay nothing out again. It looks
+   exactly like the bar, so the bar seems to grow: an outer layer in the bar's border color, and
+   the bar's navy fill 2px in (a clipped border would lose its edges). */
 .ab-grow {
   position: absolute;
   inset: 0;
@@ -18810,19 +18814,30 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
   visibility: visible;
 }
 .ab-grow-box {
-  /* Its own layer, so its size change each frame repaints only the frame. */
-  will-change: left, top, width, height;
   contain: strict;
   position: absolute;
   left: calc(8px + env(safe-area-inset-left, 0px));
   right: calc(8px + env(safe-area-inset-right, 0px));
   top: calc(22px + env(safe-area-inset-top, 0px));
   bottom: calc(8px + env(safe-area-inset-bottom, 0px));
-  box-sizing: border-box;
   border-radius: 18px;
-  background: rgba(16, 26, 51, 0.97);
-  border: 2px solid var(--pc, var(--glass-line));
-  box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.12);
+  background: var(--pc, var(--glass-line));
+}
+.ab-grow-fill {
+  position: absolute;
+  inset: 2px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgb(26, 38, 71), rgb(16, 26, 51));
+}
+/* While the frame closes back into the bar, the bar keeps its new size and place but no box of
+   its own (the frame is drawing it); it shows its own again once the frame is there. */
+.hud.ungrowing > .prompt-center {
+  /* Above the closing frame (the pop-up's wash, which raised it, is gone by now). */
+  z-index: 6;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  animation: none;
 }
 /* The bar itself becomes the frame's bottom row of controls: no box, line or background of its
    own, full width, so the frame reads as one pop-up. */
@@ -18940,8 +18955,7 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
 .hud.grown .stock-pop > .modal-head {
   display: none;
 }
-/* What's inside fades in once the frame has grown around it. */
-.hud.growing > .prompt-center > *,
+/* The pop-up fades in once the frame has grown around it (the bar's own pieces glide instead). */
 .hud.growing > :is(.stock-layer, .venture-layer, .arcade-layer, .info-layer) > * {
   animation: ab-grow-in 0.28s 0.24s both;
 }
@@ -19002,16 +19016,6 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
 .ab-view > span {
   color: var(--accent);
 }
-/* Back (looking at the board): gold, like the toolbar's chip once it turns into Back. */
-.ab-view.back {
-  border-color: var(--accent);
-  background: var(--accent);
-  box-shadow: none;
-  color: #3b2a00;
-}
-.ab-view.back > span {
-  color: inherit;
-}
 .ab-view.show {
   opacity: 1;
   visibility: visible;
@@ -19024,9 +19028,6 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
 .ab-view:hover {
   border-color: var(--accent);
 }
-.ab-view.back:hover {
-  filter: brightness(1.08);
-}
 .ab-view:active {
   transform: scale(0.94);
 }
@@ -19038,14 +19039,27 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
 .hud.peek-tab .view-chip {
   display: none;
 }
-/* An arrow pointing back. */
-.ab-view-arrow {
-  width: 7px;
-  height: 7px;
-  margin: 0 1px 0 3px;
-  border-left: 2.5px solid currentColor;
-  border-bottom: 2.5px solid currentColor;
-  transform: rotate(45deg);
+/* Looking at the board from a grown pop-up: the action bar says so, with Back beside the line
+   (hud.ts syncPeekBar). It stands in for the bar under it, which hides meanwhile. */
+.hud > .peek-bar[hidden] {
+  display: none;
+}
+.hud.peek-bar-on > .prompt-center:not(.peek-bar) {
+  visibility: hidden;
+}
+.pk-note {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.pk-note b {
+  font: 400 17px var(--head);
+}
+.pk-note span {
+  max-width: 300px;
+  font-size: 13px;
+  color: var(--muted);
 }
 /* An eye. */
 .ab-view-eye {
@@ -19067,7 +19081,6 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
   background: currentColor;
 }
 @media (prefers-reduced-motion: reduce) {
-  .hud.growing > .prompt-center > *,
   .hud.growing > :is(.stock-layer, .venture-layer, .arcade-layer, .info-layer) > * {
     animation: none;
   }

@@ -316,9 +316,12 @@ and modals (`modal()` for any centered dialog). It re-renders from the state on 
 **Growing action bar** (`Hud.updateGrow`): on small screens (`growScreen`) the pop-ups that offer
 View board (`offerViewBoard`, which also hears them close, and `setPeek`) don't sit above the
 bar: `.hud.grown` turns the action bar into the bottom strip of one full-screen frame
-(`.ab-grow-box`, animated from the bar's rect with the Web Animations API), the pop-up layer
-fills the frame above it, the toolbar slides away, and the status chip (`StatusChip.grow`)
-moves its tab to the frame's top edge with the View board button (`.ab-view`) on its end. The
+(`.ab-grow-box`, always full size and uncovered from the bar's rect with an animated clip, so the
+motion lays nothing out; the bar's pieces glide by transform), the pop-up layer fills the frame
+above it, the toolbar slides away, and the status chip (`StatusChip.grow`) slides its tab to the
+frame's top edge with one transform animation, with the View board button (`.ab-view`) on its
+end. Looking at the board from it, `syncPeekBar` shows a Back bar (`.peek-bar`) standing in for
+the bar, and `setPeek` changes the bar's content before the frame shrinks into it. The
 pop-up modules need no changes of their own: it is all the HUD, the chip and CSS. It is
 rechecked whenever a pop-up offers or drops View board, on a peek and on every resize.
 

@@ -731,9 +731,12 @@ venture board is as tall as the frame, and a player's page fills it with Close a
 beside the player tabs. The toolbar and the info chip slide up out
 of the way while it is grown. **View board** is a chip on the end of the tab: tapping it
 shrinks the frame back into the bar, the pop-up goes, and the toolbar slides back (zoom working)
-while the player looks at the board. Back stays in the action bar, not the toolbar: a gold **Back
-to card** / **Back to game** / **Back to info** chip on the end of the tab where View board was
-(the stock market's bar has its own **Back to stocks**); Back grows the bar again. The player
+while the player looks at the board. Back stays in the action bar, not the toolbar: the bar says
+"Looking at the board" with a line on what is hidden ("The venture card is hidden while you look
+around."), and a gold **Back to card** / **Back to game** / **Back to info** button beside it
+(the stock market's bar has its own **Back to stocks**); Back grows the bar again. The bar itself
+grows into the frame and shrinks back: its buttons and text glide to their new places and stay
+on screen the whole time. The player
 cards never show over the grown frame. The Stocks and Properties pop-ups grown this way have a line
 about the page and **Close** along the bottom, the page's name on the tab, and **Back to stocks** /
 **Back to properties** while looking at the board. The board behind the frame is washed navy (no

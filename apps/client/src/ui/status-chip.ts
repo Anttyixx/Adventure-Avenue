@@ -84,14 +84,60 @@ export class StatusChip {
   private frameEl: HTMLElement | null = null;
   private side: HTMLElement | null = null;
   private sideW = 0;
-  grow(frame: HTMLElement | null, side: HTMLElement | null) {
+  /**
+   * `ms`: the frame is growing or shrinking over that long with `easing` (`Hud.updateGrow`). The
+   * tab is then put where it ends up straight away and slides there from where it was with one
+   * transform animation, timed like the frame, so nothing is measured frame by frame.
+   */
+  grow(frame: HTMLElement | null, side: HTMLElement | null, ms = 0, easing = 'ease') {
+    const from = this.at ? { ...this.at } : null;
     this.frameEl = frame;
     if (this.side && this.side !== side) this.side.classList.remove('show');
     this.side = side;
     this.sideW = side ? side.offsetWidth || 104 : 0;
-    if (this.mode === 'ask') this.measure();
+    if (this.mode === 'ask' || this.over || this.coverBar) this.measure();
+    if (!ms || !from || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      this.move(false);
+      this.kick(GROW_FOLLOW_MS);
+      return;
+    }
+    // Jump to the end, then slide there from the old place.
+    this.anim = null;
+    cancelAnimationFrame(this.frame);
+    this.frame = 0;
+    this.tick(performance.now());
+    const to = this.at as Rect | null;
+    if (!to) return;
+    this.el.getAnimations().forEach((a) => a.cancel());
+    this.el.animate(
+      [
+        {
+          transform: `translate(${from.l - to.l}px, ${from.t - to.t}px)`,
+          width: `${from.w}px`,
+          height: `${from.h}px`,
+        },
+        { transform: 'none', width: `${to.w}px`, height: `${to.h}px` },
+      ],
+      { duration: ms, easing },
+    );
+    // View board on its end rides along (it pops in once the tab is nearly there).
+    this.side?.animate(
+      [{ transform: `translate(${from.l - to.l}px, ${from.t - to.t}px)` }, { transform: 'none' }],
+      { duration: ms, easing, composite: 'add' },
+    );
+    this.kick(ms + 100);
+  }
+
+  /**
+   * Another bar the tab sits on for a while, keeping its heading (the bar with Back while looking
+   * at the board from a grown pop-up, `Hud.syncPeekBar`). `null` goes back to the usual bar.
+   */
+  private over: HTMLElement | null = null;
+  overBar(bar: HTMLElement | null) {
+    if (bar === this.over) return;
+    this.over = bar;
     this.move(false);
-    this.kick(GROW_FOLLOW_MS);
+    this.kick();
   }
 
   /** The bar's size at the end of its current resize (set by `Hud.morphAsk`). */
@@ -274,12 +320,12 @@ export class StatusChip {
 
   /** Where the chip belongs now, relative to the HUD, or null when the bar is hidden. */
   private target(): Rect | null {
-    const bar = this.coverBar ?? this.bar;
+    const bar = this.over ?? this.coverBar ?? this.bar;
     if (!bar.classList.contains('show') || bar.hidden) return null;
     const base = this.root.getBoundingClientRect();
     const b = bar.getBoundingClientRect();
     // Grown: the tab straddles the frame's top edge, at its left.
-    if (this.frameEl && (this.mode === 'ask' || this.coverBar)) {
+    if (this.frameEl && (this.mode === 'ask' || this.coverBar || this.over)) {
       const f = this.frameEl.getBoundingClientRect();
       return {
         l: f.left - base.left + 14,
@@ -288,7 +334,7 @@ export class StatusChip {
         h: this.tabH,
       };
     }
-    if (this.mode === 'ask') {
+    if (this.mode === 'ask' || this.over) {
       // Head for where the bar will be once it finishes resizing, not where it is this frame, so
       // the tab flies straight to its corner instead of landing short and sliding along. The bar
       // grows from its bottom middle (bottom left when it sits bottom left).
@@ -340,13 +386,13 @@ export class StatusChip {
     const sh = s.offsetHeight || 26;
     let l: number;
     let t: number;
-    if (this.mode === 'ask' || this.coverBar) {
+    if (this.mode === 'ask' || this.coverBar || this.over) {
       l = r.l + r.w - this.sideW - 5;
       t = r.t + (r.h - sh) / 2;
     } else {
       // No tab: on the frame's top edge at its left (or the bar's).
       const base = this.root.getBoundingClientRect();
-      const f = (this.frameEl ?? this.coverBar ?? this.bar).getBoundingClientRect();
+      const f = (this.frameEl ?? this.over ?? this.coverBar ?? this.bar).getBoundingClientRect();
       l = f.left - base.left + 14;
       t = f.top - base.top - sh / 2;
     }
@@ -400,6 +446,7 @@ export class StatusChip {
       this.anim = null;
     }
     // A pop-up's bar resizes and slides on its own: follow it the whole time it is up.
-    if (this.anim || now < this.until || this.coverBar) this.frame = requestAnimationFrame(this.tick);
+    if (this.anim || now < this.until || this.coverBar || this.over)
+      this.frame = requestAnimationFrame(this.tick);
   };
 }

@@ -117,6 +117,7 @@ export class InfoPopup {
       this.bar.getAnimations({ subtree: true }).forEach((a) => a.cancel());
       this.bar.classList.remove('morphing');
       clear(this.bar);
+      delete this.bar.dataset.page;
       this.bar.hidden = true;
     }
     this.syncTab(page);
@@ -181,6 +182,7 @@ export class InfoPopup {
       this.bar.classList.remove('morphing');
       clear(this.box);
       clear(this.bar);
+      delete this.bar.dataset.page;
       this.pageEl = null;
       hud.root.classList.remove('info-open', 'info-plain');
     };
@@ -504,7 +506,9 @@ export class InfoPopup {
   private drawBar(G: GameState, page: InfoPage) {
     if (this.wide(page)) {
       // The stock market or the properties, grown: a line about the page, then Close.
-      if (this.bar.dataset.page === page) return;
+      // Already drawn (and still there: closing the pop-up empties the bar but used to leave the
+      // page's name, so reopening it showed an empty bar with no way out).
+      if (this.bar.dataset.page === page && this.bar.querySelector('.ib-close')) return;
       clear(this.bar);
       this.bar.dataset.page = String(page);
       this.bar.append(

@@ -42,7 +42,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       {
         tag: 'new',
         title: 'Pop-ups use the whole phone screen',
-        text: 'On phones and small tablets, the stock market, venture cards, arcade games, player pages and the Stocks and Properties pop-ups now grow out of the action bar to fill the screen, with your choices along the bottom, and the games and pages spread out to use the room. Tap View board on the tab to shrink it back and look at the board, then the Back button on the same tab to return. Bigger screens keep the pop-up and the bar apart. Growing and shrinking are smooth on tablets too.',
+        text: 'On phones and small tablets, the stock market, venture cards, arcade games, player pages and the Stocks and Properties pop-ups now grow out of the action bar to fill the screen, with your choices along the bottom, and the games and pages spread out to use the room. Tap View board on the tab to shrink it back and look at the board; the bar then says what is hidden, with a Back button beside it. Bigger screens keep the pop-up and the bar apart. The bar itself grows and shrinks, smoothly even on tablets, with its buttons gliding along.',
       },
       {
         tag: 'rules',
@@ -74,7 +74,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       'Brighter sparkles in your color for hidden effects: Boon, Boom, raised fees',
       'Player and team pages fade at the edges and have a clearer Close button; player cards are as wide as the longest name needs',
       'A gold crown on the status line when someone wins',
-      'Info pop-ups scroll anywhere; nothing behind a darkened screen reacts',
+      'Info pop-ups scroll anywhere; nothing behind a darkened screen reacts; Stocks and Properties always have Close',
     ],
   },
   {

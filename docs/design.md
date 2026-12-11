@@ -641,8 +641,9 @@ const yes = await hud.prompt(
   backdrop: a 45% navy wash (`::before`, fading in over 400ms and out over 320ms, opacity only)
   over the frozen board; no blur (the frame covers nearly all of it, and a blur cost every frame
   of the motion). Its child `.ab-grow-box` is the
-  frame: 8px from the sides and bottom, 22px from the top (room for the tab), radius 18px, 97% navy,
-  2px border in the bar's `--pc`, the bar's shadow. The bar (`.hud.grown > .prompt-center`) is the
+  frame: 8px from the sides and bottom, 22px from the top (room for the tab), radius 18px, drawn
+  like the bar: the box in the bar's `--pc` and its fill (`.ab-grow-fill`, 2px in, the bar's navy
+  gradient) on top, so the 2px edge survives the clip that reveals it. The bar (`.hud.grown > .prompt-center`) is the
   frame's bottom row of controls: full width, no background, border, shadow, glow or divider of
   its own, so the frame reads as one pop-up; `.stock-bar`'s summary card and `.aa`'s text sit left with the controls pushed right. The
   pop-up layer fills the frame above the bar (`--top-free` 38px, `--ask-free` from the bar) with
@@ -651,23 +652,29 @@ const yes = await hud.prompt(
   left (half above), widened to hold **View board** (`.ab-view`): a 26px chip like the toolbar's (navy glass pill
   over the tab, 2px light rim that turns gold on hover, white bold 12px words, a gold eye icon) on
   its right end; with no tab it sits alone on the frame's top edge. Looking at the board from the
-  grown frame, the toolbar's Back chip hides (`.hud.peek-tab`) and Back sits on the bar's tab
-  instead (`.ab-view.back`, `Hud.peekBack`): the same chip in gold (accent fill, dark words, a
-  back arrow) saying where it goes (`offerViewBoard`'s `back`: "Back to card", "Back to game",
-  "Back to info"; null when the bar has its own Back, as the stock market's does). The player
+  grown frame, the toolbar's Back chip hides (`.hud.peek-tab`) and the action bar holds Back
+  instead (`.peek-bar`, `Hud.syncPeekBar`): a bar of its own standing in for the one under it
+  (like a pop-up's stand-in bar; the tab keeps the pop-up's heading) with a note on the left
+  (`.pk-note`: "Looking at the board" in Lilita 17px over a muted 13px line, "The venture card is
+  hidden while you look around.") and the gold main button saying where it goes
+  (`offerViewBoard`'s `back`: "Back to card", "Back to game", "Back to info", "Back to stocks";
+  null when the bar has its own Back, as the stock deal's does). The player
   cards keep their stack's z-index inside `.cards-wrap` (`isolation: isolate`), so a front card
   never rises over the frame or a pop-up.
-- **Motion:** growing, the frame animates from the bar's rect to its own (480ms,
-  `cubic-bezier(0.2, 0.9, 0.25, 1)`) while the tab follows it; the bar's content and the pop-up
-  fade up 6px after 240ms (`.hud.growing`); the toolbar and the info chip slide up 70px and fade.
-  Shrinking (View board, or the pop-up closing) is the same backwards in 380ms (`.ungrowing` keeps
-  the frame up, and the board frozen: its camera move waits for the frame to finish), fading to
-  60%, and the toolbar slides back after 120ms. Performance: the frame is its own layer
-  (`will-change`, `contain: strict`, a light 4px ring instead of a big shadow), so each frame of
-  the motion repaints only the frame; the board holds still (and its camera with it,
-  `BoardView.frozen`) for the whole grow and shrink. While the frame grows or
-  shrinks the tab tracks its top edge every frame (only its width eases), so it never lags. View board pops in with a
-  spring after 300ms. Reduced motion: no animations.
+- **Motion:** the bar itself seems to grow: the frame is always its full size and is uncovered
+  from the bar's outline outward with an animated `clip-path: inset(... round)` (`clipFrame`,
+  480ms, `cubic-bezier(0.2, 0.9, 0.25, 1)`; corners 26px at the bar's size, 18px at full), so
+  nothing is laid out again while it moves. The bar's pieces glide from their old places to their
+  new ones by transform (`flipParts` / `glideParts`, the same timing) and never disappear; the tab
+  jumps to its new place and slides there from the old one with one transform animation of the
+  same timing (`StatusChip.grow(frame, side, ms, easing)`), so nothing is measured frame by frame.
+  The pop-up fades up 6px after 240ms (`.hud.growing`); the toolbar and the info chip slide up
+  70px and fade. Shrinking (View board, or the pop-up closing) is the same backwards in 380ms:
+  the bar takes its new content first (the Back bar, the stock deal's "Looking at the board"), then
+  the frame closes into it while the bar shows no box of its own and sits above the frame
+  (`.hud.ungrowing`; the board stays frozen, its camera move waits for the frame), and the toolbar
+  slides back after 120ms. The board holds still (`BoardView.frozen`) for the whole grow and
+  shrink. View board pops in with a spring after 300ms. Reduced motion: no animations.
 - **Fitting:** `fitInLayer(box, min, grow)` may zoom a box _up_ to `grow` in the grown frame (the
   arcade games use 1.8); it watches the layer's size so it refits when the bar grows or shrinks.
 - **Filling the frame** (`.hud.grown` rules in `style.css`): Coin Derby's paving stones grow with
