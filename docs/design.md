@@ -1260,7 +1260,9 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
 14px)`, the info pop-up `max(720px, that)` up to 1000px) or, with `.ab-left`, from the left in
   the room up to the cards. `blurOverCards` (stock, info, venture, arcade) marks a layer whose
   pop-up overlaps the player cards (`.over-cards`): a full-screen navy 25% wash with a 6px
-  backdrop blur, with the toolbar and action bar above it.
+  backdrop blur, with the toolbar and action bar above it. The arcade layer is the exception: a
+  plain navy 55% wash with no blur, because the board and cards keep moving behind a game and a
+  full-screen blur over moving content is redrawn every frame (it halved the frame rate).
 
 ### 5.18 Game log
 

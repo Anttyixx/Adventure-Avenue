@@ -752,7 +752,7 @@ both sides; when it is too big for its room it shrinks to fit, and when it would
 lot it spreads over the player cards instead, with the screen blurred behind it.
 **Small screens** (phones, windows 760px wide or less): the pop-up fills the room between the
 toolbar (so **View board** stays in reach) and the action bar, over the player cards, and the board
-behind it is blurred so the focus is on the pop-up (the toolbar and the action bar stay sharp).
+behind it is blurred so the focus is on the pop-up (the toolbar and the action bar stay sharp; an arcade game uses a plain dark wash instead of the blur, which kept slower devices from keeping up).
 It keeps the same layout: the shop list and the district table side by side (both a little
 tighter), and the mini map above the shop list, drawn as big as the room left allows; when less
 than about 70px are left (buying or selling on a phone) the map is left out rather than cut off.

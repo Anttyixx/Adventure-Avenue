@@ -14406,18 +14406,10 @@ div.sl-inline label {
   display: grid;
   place-items: center;
 }
-/* While a slot spins, each symbol streaks down through the window. */
+/* While a slot spins, each symbol streaks down through the window (arcade.ts showRoll animates
+   it; no blur filter, which was costly to redraw 14 times a second per slot). */
 .reel-face.spin > * {
-  filter: blur(1.5px);
-  animation: reel-scroll 0.07s linear;
-}
-@keyframes reel-scroll {
-  from {
-    transform: translateY(-55%);
-  }
-  to {
-    transform: translateY(45%);
-  }
+  opacity: 0.8;
 }
 .reel-face img {
   width: 48px;
@@ -17022,6 +17014,19 @@ button.char-btn:hover img {
   background: rgba(16, 26, 51, 0.25);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
+}
+/* While an arcade game is up, the player cards' idle motion under the wash pauses. */
+.hud.arcade-open .pcard,
+.hud.arcade-open .pcard * {
+  animation-play-state: paused;
+}
+/* Arcade games: a plain navy wash instead of the blur. The board and player cards keep moving
+   behind the game, so a full-screen blur had to be redone every frame and took most of the
+   device's time (about half the frame rate on slower devices). */
+.hud > .arcade-layer.over-cards:not([hidden]) {
+  background: rgba(16, 26, 51, 0.55);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 /* The pop-ups stay sharp above the action bar's blur too (they never overlap the bar). */
 .hud.ab-over > .stock-layer,

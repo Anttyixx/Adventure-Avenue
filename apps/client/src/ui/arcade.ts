@@ -167,6 +167,8 @@ export class ArcadeStage {
     }
     this.layer = h('div', { class: 'arcade-layer' }, this.box);
     hud.root.append(this.layer);
+    // The player cards' idle floating pauses while the game covers them (unseen work).
+    hud.root.classList.add('arcade-open');
     // The board behind the game draws slowly (it is mostly covered, and the game's own animations
     // need the device's time); looking at it with View board brings it back to full speed.
     hud.board.backdropMs = BACKDROP_MS;
@@ -192,6 +194,7 @@ export class ArcadeStage {
     this.releaseView();
     this.unfit();
     this.unblur();
+    this.hud.root.classList.remove('arcade-open');
     this.layer.remove();
   }
 
@@ -378,6 +381,9 @@ export class ArcadeStage {
       spinning.forEach(land);
       return;
     }
+    // One set of the symbols per spinning slot, made once and reused for every flick (making
+    // new images 14 times a second per slot was slow on weaker devices).
+    const strips = new Map(spinning.map((i) => [i, REEL_SYMBOLS.map(symbolArt)]));
     // When each slot stops: the first after a short spin, then one every 220 ms.
     const stopAt = new Map(spinning.map((i, n) => [i, T.arcadeRoll + 300 + n * 220]));
     const done = new Set<number>();
@@ -410,13 +416,19 @@ export class ArcadeStage {
               { duration: 240 },
             );
           } else {
-            // Flick to the next symbol in the strip (each slot starts at a different place).
+            // Flick to the next symbol in the strip (each slot starts at a different place),
+            // streaking down through the window (a transform only, so it stays cheap).
             const face = faces[i];
-            clear(face);
-            face.append(symbolArt(REEL_SYMBOLS[(k + i * 2) % REEL_SYMBOLS.length]));
-            face.classList.remove('spin');
-            void face.offsetWidth;
+            const sym = strips.get(i)![(k + i * 2) % REEL_SYMBOLS.length];
+            face.replaceChildren(sym);
             face.classList.add('spin');
+            sym.animate(
+              [{ transform: 'translateY(-55%) scaleY(1.25)' }, { transform: 'translateY(45%) scaleY(1.25)' }],
+              {
+                duration: step,
+                easing: 'linear',
+              },
+            );
             ticking = true;
           }
         }

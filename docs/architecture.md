@@ -414,8 +414,13 @@ second):
   must be smooth should either change something in that scene text or be added to it. While an
   arcade game covers the board, `BoardView.backdropMs` (set by `ArcadeStage`, 125 ms) caps the
   board at about 8 frames a second so the game's own animations get the device's time; a View
-  board peek sets it back to 0. Avoid filters (drop shadows) on anything that spins or moves every
-  frame: they are redrawn each frame.
+  board peek sets it back to 0. Avoid filters (drop shadows, blurs) on anything that spins or moves every
+  frame: they are redrawn each frame. **Never put a full-screen `backdrop-filter` over content
+  that keeps changing** (the board, floating player cards): the blur is redone every frame, and
+  measured with the CPU slowed 4x it halved the arcade's frame rate (about 21 vs 50 frames a
+  second). The arcade layer therefore uses a plain navy wash instead of the `.over-cards` blur,
+  pauses the player cards' idle animations (`.hud.arcade-open`), and Lucky Reels reuses one set of
+  symbol images per slot, animating them with transforms only.
 - **Slow devices get a less sharp board** (`BoardView.watchSpeed`): if over 60% of 120 busy
   frames take longer than 28 ms, the canvas drops from 3x to 2x pixels (then to 1.5x), never
   lower, and only on sharp screens.

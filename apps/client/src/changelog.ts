@@ -46,6 +46,11 @@ export const CHANGELOG: ChangelogEntry[] = [
       },
       {
         tag: 'fix',
+        title: 'Smoother arcade games',
+        text: 'Arcade games no longer lag: the screen behind them gets a plain dark wash instead of a blur that had to be redrawn every frame, and Lucky Reels spins more lightly. On slower devices they now run about twice as smoothly.',
+      },
+      {
+        tag: 'fix',
         title: 'Partners: team shops close together',
         text: 'In Partners, anything that closes a player’s shops now closes every shop their team controls. Landing on a teammate’s Balloonport, Estate Agency or Home lets you use it like your own.',
       },
