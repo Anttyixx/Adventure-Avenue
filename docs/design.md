@@ -518,7 +518,7 @@ Each element: **purpose**, **placement**, **anatomy**, **spec**, **behavior**, t
   when its slot jumps with no resize running. `abc-pop` squashes from the icon's feet
   (`transform-origin: 50% 100%`, ease-in-out) so it lands where it left, and every chip icon keeps
   `will-change: transform` so it doesn't shift a pixel when a loop pauses. While a
-  pop-up blurs the screen the chip takes the bar's z-index, so it stays sharp with it.
+  pop-up darkens the screen the chip takes the bar's z-index, so it stays above the wash with it.
   A pop-up with its own stand-in bar (the info pop-up's `.info-bar` on player pages and while a
   property is shown on the board) takes the chip with `hud.coverBar(bar, title, kind, color)`
   (`StatusChip.cover`): it lifts up to be that bar's tab ("Player info", "Team info", "Shown on the
@@ -849,7 +849,7 @@ small`, 14px) in the top right (`.info-close`; `.pv-close` elsewhere), with a so
   pop-up's color (`box-shadow: 0 0 14px 10px`) so content scrolling under it fades out. Player and
   team pages scroll right to the pop-up's top and bottom edges (`.pv-body` negative margins) and
   fade out over 26px there (`mask-image`), instead of being cut at the padding. Lined up with the action bar (centered, or on the left), and never moved to dodge the cards:
-  covering them blurs the screen behind (`blurOverCards`);
+  covering them darkens the screen behind (`blurOverCards`: a navy wash, no blur);
   non-dimming, only the box catches clicks; opening/closing motion as for the stock market. Page
   changes pop: the old page's parts (`popParts`: head, sections, map, shop cards, table) shrink
   to 0.82 and fade (136ms, 16ms apart), the box morphs its height (235ms), then the new parts pop
@@ -1256,10 +1256,10 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
   from the bottom left) but may reach over the cards (up to the screen less 8px a side), at
   `z-index: 6`, as a column: the question (no line clamp) above the choices, which wrap
   (centered) instead of scrolling; up to the room under the toolbar tall. `.hud::after` is a
-  partial blur behind it (`z-index: 5`): from the bottom of the screen to 56px above the bar
-  (`--ask-free`), a navy 40% to clear gradient with a 6px backdrop blur, masked to fade out over
+  partial wash behind it (`z-index: 5`): from the bottom of the screen to 56px above the bar
+  (`--ask-free`), a navy 65% to clear gradient (no backdrop blur), masked to fade out over
   its top 72px; it fades in and out (opacity .35s). The toolbar and the pop-up layers rise to
-  `z-index: 6`, so only the bottom strip blurs. Button rows otherwise line up with `justify-content: safe flex-end`, so
+  `z-index: 6`, so only the bottom strip darkens. Button rows otherwise line up with `justify-content: safe flex-end`, so
   a row that overflows spills to its scrollable side, never out of reach.
 - **Pop-ups** (`modals.ts`): `fitInLayer` lets a pop-up that would shrink below 0.9 spread over the
   cards first (`.over-wide`: the layer's right padding drops to 8px; the stock pop-up's width
@@ -1268,10 +1268,11 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
   (screen center, the stock pop-up no wider than `100vw - 2 * (max(--free-left, --free-right) +
 14px)`, the info pop-up `max(720px, that)` up to 1000px) or, with `.ab-left`, from the left in
   the room up to the cards. `blurOverCards` (stock, info, venture, arcade) marks a layer whose
-  pop-up overlaps the player cards (`.over-cards`): a full-screen navy 25% wash with a 6px
-  backdrop blur, with the toolbar and action bar above it. The arcade layer is the exception: a
-  plain navy 55% wash with no blur, because the board and cards keep moving behind a game and a
-  full-screen blur over moving content is redrawn every frame (it halved the frame rate).
+  pop-up overlaps the player cards (`.over-cards`): a full-screen plain navy 55% wash (never a
+  backdrop blur: the board and cards keep moving behind it and a full-screen blur over moving
+  content is redrawn every frame; it halved the frame rate), which catches the pointer. The action
+  bar, its tab and the toolbar always sit above every pop-up layer (`z-index: 7` while any
+  stock, venture, arcade or info layer is up), under tooltips, banners and dialogs.
 
 ### 5.18 Game log
 
@@ -1675,12 +1676,12 @@ and the left column (`minmax(min-content, 1fr)`) gives up room first; upright sc
 (`orientation: portrait`) stack the three) sits in a centered glass pop-up that does not
 dim the board (`.stock-layer > .modal.stock-pop`, only the pop-up catches clicks; the layer's room is
 `--top-free` + 8px to `--ask-free` + 8px, it lines up with the action bar (centered, or on the left
-with `.ab-left`) and never slides to dodge the cards (covering them blurs the screen,
+with `.ab-left`) and never slides to dodge the cards (covering them darkens the screen,
 `blurOverCards`), and it never scrolls: `overflow: hidden`, `fitInLayer` zooms it down to fit). On
 small screens (`FILL_SCREENS`: 500px tall or less, or 760px wide or less) the layer gets `.fill`:
 the pop-up fills the room (2px under the toolbar, 8px from the sides, over the player cards, 4px
-above the action bar) and the layer behind it is a 25% navy wash with a 6px backdrop blur; the
-toolbar and the action bar get `z-index: 5` so they stay sharp above it. **Fitted market**
+above the action bar) and the layer behind it is a plain 55% navy wash (no blur); the
+toolbar and the action bar stay above it (`z-index: 7`). **Fitted market**
 (`.stock-layer.fill` and `.info-pop`, which gives the stocks page a set height: `.info-pop.stocks`,
 600px at most, the whole room on small screens): rows `minmax(0, 1fr) auto`, the map canvas
 `object-fit: contain` up to its natural size (`--map-w`/`--map-h`), and `fitMap` adds `.no-map` when

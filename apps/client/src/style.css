@@ -16906,16 +16906,15 @@ button.char-btn:hover img {
   }
 }
 /* Small screens: the stock market and the auction fill the room between the toolbar and the
-   action bar (over the player cards), with the board blurred behind so the focus is on the
-   pop-up. The toolbar (View board) and the action bar stay sharp above the blur. The district
+   action bar (over the player cards), with the board behind under a dark wash (no blur: a blur
+   over the moving board is redone every frame and makes games lag) so the focus is on the
+   pop-up. The toolbar (View board) and the action bar stay above the wash. The district
    table shows as many rows as fit (market.ts). */
 .hud > .stock-layer.fill {
   padding: calc(var(--top-free, 40px) + 2px) 8px calc(var(--ask-free, 120px) + 4px);
   place-items: stretch;
   justify-items: stretch;
-  background: rgba(16, 26, 51, 0.25);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  background: rgba(16, 26, 51, 0.55);
 }
 .hud > .stock-layer.fill > .stock-pop {
   width: 100% !important;
@@ -16928,11 +16927,6 @@ button.char-btn:hover img {
 .stock-layer.fill .stock-pop > .market {
   flex: 1 1 auto;
   min-height: 0;
-}
-.hud:has(> .stock-layer.fill:not([hidden])) > .toolbar,
-.hud:has(> .stock-layer.fill:not([hidden])) > .prompt-center,
-.hud:has(> .stock-layer.fill:not([hidden])) > .ab-chip {
-  z-index: 5;
 }
 /* Upright screens (tablets, narrow windows): the map, the shop list and the district table
    stack, the map taking the room left; small ones also get the title back. */
@@ -17025,8 +17019,8 @@ button.char-btn:hover img {
    beside the player cards (even bottom left), it spreads over them (hud.ts morphAsk, .ab-over);
    when a pop-up would have to shrink a lot to fit beside them, or can't slide far enough left to
    clear them, it sits over them (modals.ts fitInLayer and keepClearOfCards: .over-wide drops the
-   room kept for the cards, .over-cards blurs). Either way the board and the cards behind are
-   blurred under a light navy wash, so the focus is on what is in front; the toolbar and the action
+   room kept for the cards, .over-cards darkens). Either way the board and the cards behind go
+   under a navy wash (never a blur: too costly over the moving board), so the focus is on what is in front; the toolbar and the action
    bar stay sharp above. */
 .hud.ab-over > .prompt-center {
   /* It keeps its place (centered, or bottom left) and may now reach over the cards. */
@@ -17053,8 +17047,9 @@ button.char-btn:hover img {
 .hud.ab-over.ab-left > .prompt-center {
   max-width: calc(100% - var(--free-left, 0px) - 22px);
 }
-/* The action bar over the player cards: a soft blur rises from the bottom of the screen to a
+/* The action bar over the player cards: a dark wash rises from the bottom of the screen to a
    little above the bar (fading out at its top edge), so the cards under it read as background.
+   No blur: it would be redone every frame over the moving board (lag, mostly on phones).
    It fades in and out with the bar's spreading. */
 .hud::after {
   content: '';
@@ -17065,9 +17060,7 @@ button.char-btn:hover img {
   height: calc(var(--ask-free, 120px) + 56px);
   z-index: 5;
   pointer-events: none;
-  background: linear-gradient(0deg, rgba(16, 26, 51, 0.4), rgba(16, 26, 51, 0));
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  background: linear-gradient(0deg, rgba(16, 26, 51, 0.65), rgba(16, 26, 51, 0));
   -webkit-mask-image: linear-gradient(0deg, #000 calc(100% - 72px), transparent);
   mask-image: linear-gradient(0deg, #000 calc(100% - 72px), transparent);
   opacity: 0;
@@ -17088,25 +17081,19 @@ button.char-btn:hover img {
 .hud > .over-wide > .stock-pop {
   max-width: none !important;
 }
-/* The wash catches the pointer, so nothing behind it (board, cards) takes taps or shows hover. */
+/* A pop-up over the cards: a plain navy wash behind it, never a blur. The board and the player
+   cards keep moving behind it, so a full-screen blur had to be redone every frame and took most
+   of the device's time (about half the frame rate on slower devices; first seen in the arcade
+   games, and far more common on phones, where most pop-ups cover the cards). The wash catches the
+   pointer, so nothing behind it (board, cards) takes taps or shows hover. */
 .hud > .over-cards:not([hidden]) {
   pointer-events: auto;
-  background: rgba(16, 26, 51, 0.25);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  background: rgba(16, 26, 51, 0.55);
 }
 /* While an arcade game is up, the player cards' idle motion under the wash pauses. */
 .hud.arcade-open .pcard,
 .hud.arcade-open .pcard * {
   animation-play-state: paused;
-}
-/* Arcade games: a plain navy wash instead of the blur. The board and player cards keep moving
-   behind the game, so a full-screen blur had to be redone every frame and took most of the
-   device's time (about half the frame rate on slower devices). */
-.hud > .arcade-layer.over-cards:not([hidden]) {
-  background: rgba(16, 26, 51, 0.55);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
 }
 /* The pop-ups stay sharp above the action bar's blur too (they never overlap the bar). */
 .hud.ab-over > .stock-layer,
@@ -18736,4 +18723,19 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
   transform: scale(0.93);
   filter: brightness(1.15);
   transition: transform 0.12s ease;
+}
+
+/* The action bar, its tab and the toolbar always stay above any pop-up layer and its wash, so
+   they can be used whatever the pop-up (phones: the full-screen stock market, a pop-up spread
+   over the cards, the bar spread over the cards). Still under tooltips (8), banners (9) and
+   dialogs (10). */
+/* (Doubled .hud: it must win over every older rule that sets these z-indexes.) */
+.hud.hud.hud:has(
+    > .stock-layer:not([hidden]),
+    > .venture-layer:not([hidden]),
+    > .arcade-layer:not([hidden]),
+    > .info-layer:not([hidden])
+  )
+  > :is(.prompt-center, .ab-chip, .toolbar) {
+  z-index: 7;
 }

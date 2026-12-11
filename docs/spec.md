@@ -750,10 +750,12 @@ still for players who turn motion down. **It never scrolls.** It sits between th
 lined up with the action bar: centered on the screen when the bar is centered, on the left when
 the bar sits bottom left. Centered, it is no wider than leaves the same gap to the player cards on
 both sides; when it is too big for its room it shrinks to fit, and when it would have to shrink a
-lot it spreads over the player cards instead, with the screen blurred behind it.
+lot it spreads over the player cards instead, with the screen darkened behind it.
 **Small screens** (phones, windows 760px wide or less): the pop-up fills the room between the
 toolbar (so **View board** stays in reach) and the action bar, over the player cards, and the board
-behind it is blurred so the focus is on the pop-up (the toolbar and the action bar stay sharp; an arcade game uses a plain dark wash instead of the blur, which kept slower devices from keeping up).
+behind it goes under a plain dark wash so the focus is on the pop-up (the toolbar and the action
+bar stay on top and usable). No pop-up blurs the board behind it: a blur over the moving board had
+to be redone every frame and made games lag, especially on phones.
 It keeps the same layout: the shop list and the district table side by side (both a little
 tighter), and the mini map above the shop list, drawn as big as the room left allows; when less
 than about 70px are left (buying or selling on a phone) the map is left out rather than cut off.
@@ -1856,8 +1858,8 @@ gold, as a warning (it costs 5x the shop's value), and its price line is white. 
 Back) and **Sell stock** (what all your stock is worth under it); tapping a lit property works at
 once too. Only when the buttons don't fit beside the question (they
 would wrap, or the question would be cut short or squeezed) do they move underneath it; and only if
-even that doesn't fit beside the player cards does the bar spread over them, blurring the board
-behind (the last resort). The bar has a border in the deciding player's
+even that doesn't fit beside the player cards does the bar spread over them, darkening the bottom of
+the screen behind it (the last resort). The bar has a border in the deciding player's
 color that glows softly while it waits; the main button is a flat gold button with a soft gold glow and a light
 sweeping across it.
 The status line is a pill that starts with the **status chip**: a round chip in the current
@@ -1992,12 +1994,12 @@ with smaller characters and plates.
 **Nothing is ever cut off.** When the action bar's options don't fit beside the player cards
 (even moved to the bottom left), the bar spreads over the player cards, keeping its place
 (centered, or from the bottom left corner): the question goes above the choices, which wrap onto
-more lines instead of scrolling, and a soft blur fades in from the bottom of the screen to a
+more lines instead of scrolling, and a soft dark wash fades in from the bottom of the screen to a
 little above the bar (fading out at its top edge), so the cards under it read as background
 while the rest of the board stays sharp. A pop-up (the stock market, the auction, the venture
 board, an arcade game, the info pop-up) never moves to dodge the cards: when, lined up with the
-action bar, it covers them, the whole screen behind it blurs under a light navy wash (the toolbar
-and the action bar stay sharp). As soon as things fit again, the blur goes away.
+action bar, it covers them, the whole screen behind it goes under a navy wash (no blur; the
+toolbar and the action bar stay on top and usable). As soon as things fit again, the wash goes away.
 
 **Layout.** Scrolling panels hide their scrollbars (they still scroll). The board fills the whole game screen edge to edge, and everything else floats over it
 as dark glass overlays. Top right: the zoom chip, the Game log button and the Menu button (the menu

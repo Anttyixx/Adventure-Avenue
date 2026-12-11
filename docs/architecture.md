@@ -417,7 +417,8 @@ second):
   frame: they are redrawn each frame. **Never put a full-screen `backdrop-filter` over content
   that keeps changing** (the board, floating player cards): the blur is redone every frame, and
   measured with the CPU slowed 4x it halved the arcade's frame rate (about 21 vs 50 frames a
-  second). The arcade layer therefore uses a plain navy wash instead of the `.over-cards` blur,
+  second). So every pop-up wash (`.over-cards`, the phones' full-screen `.stock-layer.fill`, the
+  `.hud::after` strip under a spread action bar) is a plain navy wash with no blur; the arcade also
   pauses the player cards' idle animations (`.hud.arcade-open`), and Lucky Reels reuses one set of
   symbol images per slot, animating them with transforms only.
 - **Slow devices get a less sharp board** (`BoardView.watchSpeed`): if over 60% of 120 busy

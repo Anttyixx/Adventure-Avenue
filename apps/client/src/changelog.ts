@@ -54,13 +54,17 @@ export const CHANGELOG: ChangelogEntry[] = [
         title: 'Calmer team dice',
         text: 'The team dice are a little smaller than Go, pointing at a die no longer changes the board, and tapping the picked die again no longer confirms it: pick a die, then tap Go. The pins on the board now show your whole character.',
       },
+      {
+        tag: 'fix',
+        title: 'Smoother on phones and tablets',
+        text: 'Pop-ups no longer cover the action bar, and the board behind them gets a plain dark wash instead of a blur, so games lag less. The on-screen keyboard now slides over the game instead of squeezing it, so closing it no longer leaves a blank band.',
+      },
     ],
     extras: [
       'Brighter sparkles in your color whenever an effect is on you',
       'Player and team pages fade at the edges and have a clearer Close button',
       'A gold crown on the status line when someone wins',
       'Info pop-ups scroll anywhere; nothing behind a darkened screen reacts',
-      'The on-screen keyboard covers the game instead of squeezing it (no blank band after typing)',
     ],
   },
   {
