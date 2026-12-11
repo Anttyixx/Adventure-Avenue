@@ -14,6 +14,10 @@
  */
 export const LAB_RECENT: { at: number; labels: string[] }[] = [
   {
+    at: 545,
+    labels: ['Invest'],
+  },
+  {
     at: 543,
     labels: ['Invest', 'Propose team trade', 'Stocks: teams game'],
   },

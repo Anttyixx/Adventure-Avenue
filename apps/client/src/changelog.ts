@@ -47,7 +47,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       {
         tag: 'better',
         title: 'A clearer Invest screen',
-        text: 'Investing opens a small card for the shop: its picture, how big it can grow, and its value now and after investing in big numbers, then what else changes. You set the amount in the action bar the same way as buying stock.',
+        text: 'Investing opens a small card for the shop: its picture, how big it can grow, and the fee rivals pay now and after investing in big numbers, then what else changes. You set the amount in the action bar the same way as buying stock.',
       },
       {
         tag: 'fix',

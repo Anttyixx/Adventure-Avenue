@@ -491,7 +491,7 @@ export async function districtStockModal(
 
 /**
  * How much to invest in one shop. A small pop-up shows the shop (picture, name, how big it can
- * grow), its value now and after as two big cards, then what else changes (the fee rivals pay,
+ * grow), the fee a rival pays now and after as two big cards, then what else changes (its value,
  * the district's stock price, the salary and your cash). The amount (the digit picker, as for
  * stocks), Invest and Back sit in the action bar, the question in its tab.
  */
@@ -522,7 +522,7 @@ export async function investAmountModal(
   // The name alone ("Brick Row shop"); its value is on the card below.
   const name = shortName(G, sq);
 
-  // The pop-up: the shop card, the two value cards, the rows and a one-line note.
+  // The pop-up: the shop card, the two fee cards, the rows and a one-line note.
   const star3 = sq.b === 'star3';
   const pic = h('img', {
     src: propertyIconURL(
@@ -548,7 +548,7 @@ export async function investAmountModal(
     h(
       'div',
       { class: 'inv-cmp' },
-      h('div', { class: 'inv-card' }, h('small', null, 'Shop value now'), h('b', null, fmt(now.value))),
+      h('div', { class: 'inv-card' }, h('small', null, 'Fee a rival pays now'), h('b', null, fmt(now.fee))),
       h('span', { class: 'inv-arrow', 'aria-hidden': 'true' }, '→'),
       h('div', { class: 'inv-card' }, h('small', null, 'After investing'), after),
     ),
@@ -574,11 +574,11 @@ export async function investAmountModal(
   }) as HTMLButtonElement;
   const update = () => {
     const a = preview(amount);
-    after.textContent = fmt(a.value);
+    after.textContent = fmt(a.fee);
     const left = owner.cash - amount;
     clear(rows);
     rows.append(
-      row('Fee a rival pays here', fmt(now.fee), fmt(a.fee)),
+      row('Shop value', fmt(now.value), fmt(a.value)),
       G.rules === 'standard' && sq.d >= 0
         ? row(`${G.districts[sq.d].name} stock`, fmt(now.price), fmt(a.price))
         : '',

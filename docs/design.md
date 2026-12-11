@@ -1647,8 +1647,8 @@ and their content retain their own scrolling behavior.
 
 **Investing** uses the same pop-up and bar (`investAmountModal`, `stockPopup(..., 'inv-pop')`, 440px,
 no visible title): the shop card (`.inv-shop`: the shop's picture on a tile in the owner's color,
-Lilita 21px name, "Can grow to" muted), two big cards "Shop value now" / "After investing" (`.inv-cmp`,
-Lilita 26px, the after value green, a green arrow between), the now → after rows (`.inv-row`) and a
+Lilita 21px name, "Can grow to" muted), two big cards "Fee a rival pays now" / "After investing" (`.inv-cmp`,
+Lilita 26px, the fee after investing green, a green arrow between), the now → after rows (`.inv-row`) and a
 centered 12px note (`.inv-note`, gold when cash would go below 0G). Phones lay it out in two columns
 (shop and cards left, rows right). The action bar (`.stock-bar.inv-bar`) is the stock bar's: the
 digit picker (`suffix: 'G'`, 0 and Max), then Invest (the amount under it) stacked over Back.

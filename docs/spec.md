@@ -526,8 +526,8 @@ says "Rosa has no shops to invest in." (or "has no money to invest" when nothing
 The tab asks "Invest in one of your shops?" ("Invest in your shop?" with one) and the bar says
 "Pick a shop you would like to invest in." ("Pick your shop to invest in it.") while the shops that can grow glow on the board,
 with a Don't invest button. Picking a shop opens a small pop-up over the board (like the stock
-market's): the shop's picture, name and "Can grow to" its cap; two big cards, "Shop value now"
-and "After investing"; rows for the fee a rival pays, the district's stock price, the salary and
+market's): the shop's picture, name and "Can grow to" its cap; two big cards, "Fee a rival pays
+now" and "After investing" (the fee); rows for the shop's value, the district's stock price, the salary and
 your cash, each now → after; and a one-line note ("Your net worth stays the same: the cash
 becomes shop value.", or a warning when cash would go below 0G). The tab asks "Invest in Brick Row
 shop?" and the action bar holds the amount, set with the same digit picker as stocks (arrows over
