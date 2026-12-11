@@ -35,6 +35,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-11-partner-stocks',
+    date: 'Dec 11, 2026',
+    title: 'Teammates side by side',
+    features: [
+      {
+        tag: 'better',
+        title: 'Partners stock columns stay together',
+        text: 'In Partners, each teammate still has their own stock column, but teammates now sit next to each other in the stock table, under one joined header in their team’s color.',
+      },
+    ],
+  },
+  {
     id: '2026-12-10-status-chip',
     date: 'Dec 10, 2026',
     title: 'A livelier action bar',

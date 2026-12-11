@@ -4830,6 +4830,13 @@ input[type='range'] {
 .m-ph.pair img {
   margin: 0;
 }
+/* Partners: teammates' own columns side by side, their headers joined into one tab. */
+.m-ph.mate-l {
+  border-radius: 8px 0 0 0;
+}
+.m-ph.mate-r {
+  border-radius: 0 8px 0 0;
+}
 .m-cell {
   font-family: var(--head);
   font-size: 15px;

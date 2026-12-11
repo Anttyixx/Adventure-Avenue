@@ -739,7 +739,9 @@ map, the shop list and the table. In the table the Price heading is just the
 word (no coin), in larger gold text; the price column is kept narrow and each player's shares
 column is at least 46px wide. In **Teams** the table has one column per team instead of one per
 player, headed by both teammates' faces side by side in the team's color, with the team's shares
-(a solo player keeps a column of their own). The column of the player looking (the one buying or
+(a solo player keeps a column of their own). In **Partners** each player keeps a column of their own
+(they hold their own stock), but teammates' columns sit side by side, their headers joined into one
+tab in the team's color. The column of the player looking (the one buying or
 selling, or, when just viewing, this device's player online or whoever's turn it is on one device)
 has a soft glow around it in their color (their team's in Teams) that slowly pulses brighter and
 dimmer; it stays in the thin gaps around the column, so it never covers anything, and it holds
@@ -1502,7 +1504,7 @@ stock.
 **Partners** (the **Team Style** setting set to **Partners**; the default, **United**, is the shared play described in the rest of this section: `MatchOptions.teamMoney = 'own'`,
 `G.ownWallets`). Teams play much like a normal game: each teammate has their **own cash** (the
 normal `K.startCash`; a team of one starts with `K.ownSoloCash`, 4,000G, to make up for having no
-teammate), their own shops and plots, their own stock (the stock market pop-up gives each teammate their own column), suits and level (promotions pay a full
+teammate), their own shops and plots, their own stock (the stock market pop-up gives each teammate their own column, side by side with their teammate's), suits and level (promotions pay a full
 salary to that player). None of "Shared money", "Shared suits and levels" or "Shared property and
 stock" below applies. What stays the team's: teammates move together (both roll, the first mover
 picks a die) and never pay fees to each other (they may trade before the roll, including suits and Suit Yourself cards: see "Teammate trades"; cash sent to a teammate flies straight to them with the coins-in sound, never the red loss and its spilled coins); the goal counts **both teammates' net

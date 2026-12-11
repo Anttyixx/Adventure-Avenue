@@ -3443,6 +3443,19 @@ export async function openLab(app: HTMLElement, section?: string) {
         refresh();
         hud.toggleInfo('stocks');
       }),
+      btn('Stocks: Partners', () => {
+        // Teams in turn order, but each teammate keeps their own cash and shares (Partners).
+        G.mode = 'teams';
+        G.sharedCash = false;
+        G.ownWallets = true;
+        G.order.forEach((id, i) => {
+          const p = G.players[id];
+          p.team = Math.floor(i / 2);
+          p.color = G.players[G.order[i - (i % 2)]].color;
+        });
+        refresh();
+        hud.toggleInfo('stocks');
+      }),
       btn('Shaken district', () => {
         G.stocks = 'dynamic';
         const m = market(G);

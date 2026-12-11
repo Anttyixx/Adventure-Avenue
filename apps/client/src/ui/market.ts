@@ -336,7 +336,21 @@ function shakenIcon(G: GameState, d: number): HTMLElement {
  * keep their own stock, so they get a column each.
  */
 function holderColumns(G: GameState): Player[][] {
-  if (!teamMode(G) || G.ownWallets) return G.players.map((p) => [p]);
+  if (!teamMode(G)) return G.players.map((p) => [p]);
+  // Partners: one column per player (they hold their own stock), teammates side by side.
+  if (G.ownWallets) {
+    const seen = new Set<number>();
+    const cols: Player[][] = [];
+    for (const p of G.players) {
+      if (seen.has(p.id)) continue;
+      for (const q of G.players)
+        if (q.id === p.id || (p.team != null && q.team === p.team)) {
+          seen.add(q.id);
+          cols.push([q]);
+        }
+    }
+    return cols;
+  }
   const cols: Player[][] = [];
   const byTeam = new Map<number, Player[]>();
   for (const p of G.players) {
@@ -370,6 +384,14 @@ function holdingsGrid(
   const players = holderColumns(G);
   /** Marks the viewer's column (see `placeGlow`). */
   const mine = (col: Player[]) => (col.some((p) => p.id === viewer) ? 'mine' : '');
+  /** Partners: teammates' own columns sit side by side; round only the pair's outer corners. */
+  const mate = (i: number) => {
+    const t = players[i][0].team;
+    if (!G.ownWallets || t == null) return '';
+    if (players[i + 1]?.[0].team === t) return 'mate-l';
+    if (players[i - 1]?.[0].team === t) return 'mate-r';
+    return '';
+  };
   const head = h(
     'tr',
     null,
@@ -379,11 +401,11 @@ function holdingsGrid(
       h('button', { class: 'm-arrow', onclick: () => select(sel - 1), title: 'Previous district' }, '▲'),
     ),
     h('th', { class: 'm-price-h' }, 'Price'),
-    ...players.map((col) =>
+    ...players.map((col, i) =>
       h(
         'th',
         {
-          class: `m-ph ${col.every((p) => p.bankrupt) ? 'out' : ''} ${col.length > 1 ? 'pair' : ''} ${mine(col)}`,
+          class: `m-ph ${col.every((p) => p.bankrupt) ? 'out' : ''} ${col.length > 1 ? 'pair' : ''} ${mate(i)} ${mine(col)}`,
           style: `--pc:${PLAYER_COLORS[col[0].color]}`,
           title: col.map((p) => p.name).join(' & '),
         },
