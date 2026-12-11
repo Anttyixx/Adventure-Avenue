@@ -42,7 +42,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       {
         tag: 'new',
         title: 'Pop-ups use the whole phone screen',
-        text: 'On phones and small tablets, the stock market, venture cards, arcade games, player pages and the Stocks and Properties pop-ups now grow out of the action bar to fill the screen, with your choices along the bottom, and the games and pages spread out to use the room. Tap View board on the tab to shrink it back and look at the board; the bar then says what is hidden, with a Back button beside it. Bigger screens keep the pop-up and the bar apart. The bar itself grows and shrinks, smoothly even on tablets, with its buttons gliding along.',
+        text: 'On phones and small tablets, the stock market, venture cards, arcade games, player pages and the Stocks and Properties pop-ups now grow out of the action bar to fill the screen, with your choices along the bottom, and the games and pages spread out to use the room. Tap View board on the tab to shrink it back and look at the board; the bar then says what is hidden, with a Back button beside it. Bigger screens keep the pop-up and the bar apart. The bar morphs into this action panel just like the status line turns into the action bar: its old buttons wave out, it grows to fill the screen, then the new ones wave in and the pop-up pops in piece by piece.',
       },
       {
         tag: 'rules',

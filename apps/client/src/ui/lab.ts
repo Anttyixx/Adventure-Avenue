@@ -3810,7 +3810,7 @@ export async function openLab(app: HTMLElement, section?: string) {
         result('Player page over a choice', await choice);
       }),
     );
-    // The growing action bar only shows on small screens; this tries it on any screen.
+    // The action panel only shows on small screens; this tries it on any screen.
     row(
       s,
       btn('Growing bar on any screen', () => {

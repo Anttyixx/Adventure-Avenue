@@ -132,9 +132,8 @@ const ASK_EMPTY_HOLD = 40;
 const ASK_MORPH_MS = 520;
 
 /** How long the action bar takes to grow into a full-screen pop-up, and to shrink back. */
-const GROW_MS = 480;
-const SHRINK_MS = 380;
-const GROW_EASE = 'cubic-bezier(0.2, 0.9, 0.25, 1)';
+const GROW_MS = 520;
+const SHRINK_MS = 440;
 /**
  * Screens where pop-ups (the stock market, the venture board, arcade games, a player's page) grow
  * out of the action bar to fill the screen instead of sitting above it: phones in landscape and
@@ -303,53 +302,70 @@ function peekThing(back: string): string {
   return names[what] ?? 'The pop-up';
 }
 
-/**
- * The action bar's pieces to glide when it grows or shrinks: its children, or the children of
- * its only child (a stock deal, a stand-in bar's row), skipping content waving out.
- */
-function flipParts(bar: HTMLElement): HTMLElement[] {
+/** A bar's pieces copied where they were, to wave out after the bar has changed (`leaveCopy`). */
+type BarCopy = { el: HTMLElement; r: DOMRect }[];
+
+/** Copy what the bar shows now, where it is on screen, so it can still wave out once replaced. */
+function copyBar(bar: HTMLElement): BarCopy {
   if (!bar.classList.contains('show') || bar.hidden) return [];
-  let els = [...bar.children].filter(
-    (el): el is HTMLElement => el instanceof HTMLElement && !el.classList.contains('ask-leaving'),
-  );
-  while (els.length === 1 && els[0].children.length > 1)
-    els = [...els[0].children].filter((el): el is HTMLElement => el instanceof HTMLElement);
-  return els;
-}
-
-/** Glide each piece from where it was (`before`) to where it is now, by transform only. */
-function glideParts(before: (readonly [HTMLElement, DOMRect])[], ms: number) {
-  for (const [el, was] of before) {
-    if (!el.isConnected) continue;
-    const now = el.getBoundingClientRect();
-    const dx = was.left - now.left;
-    const dy = was.top - now.top;
-    if (!now.width || (Math.abs(dx) < 1 && Math.abs(dy) < 1)) continue;
-    el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }], {
-      duration: ms,
-      easing: GROW_EASE,
-      composite: 'add',
-    });
+  const out: BarCopy = [];
+  for (const c of bar.children) {
+    if (!(c instanceof HTMLElement) || c.classList.contains('ask-leaving')) continue;
+    const r = c.getBoundingClientRect();
+    if (r.width < 1) continue;
+    out.push({ el: c.cloneNode(true) as HTMLElement, r });
   }
+  return out;
 }
 
 /**
- * Uncover the full-size frame (`box`, at `full`, with its inner `fill` 2px in) from rect `a` to
- * rect `b` with a clip, rounding its corners like the bar's (26px) at the bar's size and the
- * frame's (18px) at full size. Returns the frame's animation.
+ * Wave the copied pieces out inside `bar`, pinned where they were (`box`: the bar's rect when they
+ * were copied; they hang from its bottom left, like `Hud.leaveAsk`'s).
  */
-function clipFrame(box: HTMLElement, fill: HTMLElement, full: DOMRect, a: DOMRect, b: DOMRect, ms: number) {
-  const inset = (r: DOMRect, round: number) => {
-    const t = r.top - full.top;
-    const rt = full.right - r.right;
-    const bt = full.bottom - r.bottom;
-    const l = r.left - full.left;
-    return `inset(${t}px ${rt}px ${bt}px ${l}px round ${round}px)`;
-  };
-  const radius = (r: DOMRect) => (Math.abs(r.width - full.width) < 2 ? 18 : Math.min(26, r.height / 2));
-  const opts = { duration: ms, easing: GROW_EASE };
-  fill.animate([{ clipPath: inset(a, radius(a) - 2) }, { clipPath: inset(b, radius(b) - 2) }], opts);
-  return box.animate([{ clipPath: inset(a, radius(a)) }, { clipPath: inset(b, radius(b)) }], opts);
+function leaveCopy(bar: HTMLElement, copy: BarCopy, box: DOMRect) {
+  if (!copy.length) return;
+  const layer = h('div', { class: 'ask-leaving from-left', 'aria-hidden': 'true', inert: '' });
+  const style = getComputedStyle(bar);
+  const ax = box.left + (parseFloat(style.borderLeftWidth) || 0);
+  const ay = box.bottom - (parseFloat(style.borderBottomWidth) || 0);
+  for (const { el, r } of copy) {
+    Object.assign(el.style, {
+      position: 'absolute',
+      margin: '0',
+      left: `${r.left - ax}px`,
+      top: `${r.top - ay}px`,
+      width: `${r.width}px`,
+      height: `${r.height}px`,
+    });
+    layer.append(el);
+  }
+  bar.append(layer);
+  window.setTimeout(() => layer.remove(), waveOut(layer));
+}
+
+/**
+ * The pop-up's parts pop in one after another once the action panel has grown around it, like
+ * the pieces of the bar's content (a short rise with a little overshoot).
+ */
+function popInParts(layer: HTMLElement, delay: number) {
+  let parts = [...layer.children];
+  while (parts.length === 1 && parts[0].children.length > 1) parts = [...parts[0].children];
+  parts
+    .filter((el): el is HTMLElement => el instanceof HTMLElement && el.offsetWidth > 0)
+    .slice(0, 12)
+    .forEach((el, i) => {
+      const timing = { duration: 340, delay: delay + i * 50, fill: 'backwards' as const };
+      // The rise adds to any motion the part has of its own; the fade replaces its opacity.
+      el.animate(
+        [
+          { transform: 'translateY(10px) scale(0.92)' },
+          { transform: 'translateY(-2px) scale(1.02)', offset: 0.6 },
+          { transform: 'translateY(0) scale(1)' },
+        ],
+        { ...timing, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.2)', composite: 'add' },
+      );
+      el.animate([{ opacity: 0 }, { opacity: 1, offset: 0.5 }, { opacity: 1 }], timing);
+    });
 }
 
 /** How long the game log takes to slide lines into their new places, and new lines to come in. */
@@ -455,16 +471,11 @@ export class Hud {
   /** True while the player has hidden a pop-up to look at the board. */
   peeking = false;
   /**
-   * The growing action bar (small screens, `updateGrow`): while a pop-up that offers View board is
-   * up, the action bar grows into one frame over the whole screen holding the pop-up above the
-   * bar's own controls. `growWrap` is the blurred backdrop, its child the frame that grows out of
-   * the bar and shrinks back into it.
+   * The action panel (small screens, `updateGrow`): while a pop-up that offers View board is up,
+   * the action bar itself grows to fill the screen, holding the pop-up above its own controls.
+   * `growWrap` is the navy wash behind it.
    */
-  private growWrap = h(
-    'div',
-    { class: 'ab-grow', 'aria-hidden': 'true' },
-    h('div', { class: 'ab-grow-box' }, h('div', { class: 'ab-grow-fill' })),
-  );
+  private growWrap = h('div', { class: 'ab-grow', 'aria-hidden': 'true' });
   /** View board while the bar is grown: a chip on the end of the bar's tab. */
   private growView = h(
     'button',
@@ -1098,9 +1109,16 @@ export class Hud {
     const a = this.ask;
     // While asking, the status chip is a tab standing on the bar's top edge: count it too.
     const tab = this.chip ? this.chip.headroom : 0;
-    const ask = a.classList.contains('show')
-      ? { top: a.offsetTop - tab, height: a.offsetHeight + tab }
-      : null;
+    let ask = a.classList.contains('show') ? { top: a.offsetTop - tab, height: a.offsetHeight + tab } : null;
+    // The action panel fills the screen: what the pop-up must keep clear of is its bottom row of
+    // controls (the panel's content), not the panel.
+    if (this.grown) {
+      const bar = this.shownBar();
+      const tops = [...bar.children]
+        .filter((c): c is HTMLElement => c instanceof HTMLElement && !c.classList.contains('ask-leaving'))
+        .map((c) => c.offsetTop);
+      ask = tops.length ? { top: bar.offsetTop + Math.min(...tops) - 10, height: 0 } : null;
+    }
     // The player cards shrink to fit between the toolbar and the bottom of the screen (short
     // phone screens with many players), never overlapping the toolbar.
     this.fitCards(H, portraitStack);
@@ -2390,7 +2408,8 @@ export class Hud {
     if (a.classList.contains('morphing')) return;
     const was = this.root.classList.contains('ab-over');
     this.root.classList.remove('ab-over');
-    const need = a.classList.contains('show') && this.askOverflows();
+    // The action panel already fills the screen: never spread it over the cards.
+    const need = !this.grown && a.classList.contains('show') && this.askOverflows();
     this.root.classList.toggle('ab-over', need);
     if (need || was) this.updateInsets();
   }
@@ -4135,17 +4154,22 @@ export class Hud {
     const t = this.peekTarget;
     if (!t || on === this.peeking) return;
     const grows = this.growsHere;
-    const from = grows ? this.shownBar().getBoundingClientRect() : null;
     this.peeking = on;
     this.updateLock();
     if (grows) {
       // The bar gets its new content first (the Back bar, or the stock deal turning into
-      // "Looking at the board"), so the frame shrinks straight into it, or grows out of it.
+      // "Looking at the board"), which then waves in as the panel shrinks into the bar (or the bar
+      // grows into the panel); what it showed before waves out.
       this.stopAskMorph();
+      const was = this.shownBar();
+      const from = was.getBoundingClientRect();
+      const copy = copyBar(was);
       t.onChange?.(on);
       this.askChanges.takeRecords();
       this.syncPeekBar();
-      this.updateGrow(from);
+      // Coming back, the pop-up is put back first so its parts pop in with the panel.
+      if (!on) this.popAnim(t.el, false);
+      this.updateGrow(from, copy);
     } else {
       this.syncPeekBar();
       // The action bar (e.g. the stock deal turning into "Looking at the board") morphs between
@@ -4153,25 +4177,23 @@ export class Hud {
       this.morphChange(() => t.onChange?.(on));
     }
     this.board.overviewHold = on;
-    this.popAnim(t.el, on);
+    if (on || !grows) this.popAnim(t.el, on);
     this.morphViewChip(on);
   }
 
   /**
-   * Grow the action bar into a full-screen pop-up, or shrink it back. It grows while a pop-up that
-   * offers View board is up (the stock market, the venture board, an arcade game, a player's page)
-   * on a screen too small to show the pop-up and the bar apart (`growScreen`), and not while the
-   * player is looking at the board.
+   * Grow the action bar into the action panel (a full-screen pop-up), or shrink it back. It grows
+   * while a pop-up that offers View board is up (the stock market, the venture board, an arcade
+   * game, a player's page) on a screen too small to show the pop-up and the bar apart
+   * (`growScreen`), and not while the player is looking at the board.
    *
-   * The bar never swaps for another box: the frame (`.ab-grow-box`, drawn exactly like the bar)
-   * is already its full size and is uncovered from the bar's outline outward (or covered back
-   * into it) with a clip, which the browser paints without laying anything out again, so it
-   * stays smooth. The bar's own pieces glide to their new places, the tab slides with the frame's
-   * top edge (one animation each, timed like the frame), the pop-up fades in once there is room,
-   * and the toolbar and the info chip slide up out of the way. `from`: where the bar was, when
-   * its content has already changed.
+   * It morphs like the status line into the action bar (`morphAsk`): what the bar shows waves
+   * out, the bar itself changes its width and height to fill the screen (or back to the bar's
+   * size), and then its new content waves in and the pop-up's parts pop in one by one. The tab
+   * rides the bar's top edge; the toolbar and the info chip slide up out of the way. `from` and
+   * `copy`: where the bar was and what it showed, when its content has already changed.
    */
-  updateGrow(from?: DOMRect | null) {
+  updateGrow(from?: DOMRect | null, copy?: BarCopy) {
     const W = document.documentElement.clientWidth || window.innerWidth;
     const H = document.documentElement.clientHeight || window.innerHeight;
     const want =
@@ -4181,65 +4203,102 @@ export class Hud {
       !this.root.classList.contains('upright');
     if (want === this.grown) return;
     const wrap = this.growWrap;
-    const box = wrap.firstElementChild as HTMLElement;
-    const fill = box.firstElementChild as HTMLElement;
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.stopAskMorph();
-    box.getAnimations().forEach((a) => a.cancel());
-    fill.getAnimations().forEach((a) => a.cancel());
     clearTimeout(this.growTimer);
-    const rect = (r: DOMRect | null) => {
-      // A hidden bar (nothing to say yet): where it would sit, bottom left.
-      if (r && r.width >= 2) return r;
-      return new DOMRect(10, H - 70, Math.min(360, W - 20), 60);
-    };
-    const barNow = () => {
-      const bar = this.shownBar();
-      return rect(bar.classList.contains('show') ? bar.getBoundingClientRect() : null);
-    };
-    const start = from ? rect(from) : barNow();
-    // The bar's pieces now, to glide them from here to their new places.
-    const before = flipParts(this.shownBar()).map((el) => [el, el.getBoundingClientRect()] as const);
-    const pc = getComputedStyle(this.shownBar()).getPropertyValue('--pc').trim();
+    const was = this.shownBar();
+    const start = from ?? was.getBoundingClientRect();
+    const old = copy ?? (still ? [] : copyBar(was));
+    const pc = getComputedStyle(was).getPropertyValue('--pc').trim();
     if (pc) wrap.style.setProperty('--pc', pc);
     if (want) {
       this.grown = true;
       wrap.classList.remove('ungrowing');
-      this.root.classList.remove('ungrowing');
       this.root.classList.add('grown', 'growing');
-      this.updateInsets();
-      this.updateLock();
-      if (!still) {
-        const full = box.getBoundingClientRect();
-        clipFrame(box, fill, full, start, full, GROW_MS);
-        glideParts(before, GROW_MS);
-      }
-      this.chip.grow(box, this.growView, still ? 0 : GROW_MS, GROW_EASE);
-      this.growTimer = window.setTimeout(() => this.root.classList.remove('growing'), GROW_MS + 200);
-      return;
+    } else {
+      this.grown = false;
+      this.root.classList.remove('grown', 'growing');
+      if (!still) wrap.classList.add('ungrowing');
     }
-    const full = box.getBoundingClientRect();
-    this.grown = false;
-    this.root.classList.remove('grown', 'growing');
-    if (!still) {
-      wrap.classList.add('ungrowing');
-      this.root.classList.add('ungrowing');
-    }
+    this.chooseAskLayout();
+    this.fitAskOver();
     this.updateInsets();
     this.updateLock();
-    this.chip.grow(null, null, still ? 0 : SHRINK_MS, GROW_EASE);
-    if (still) return;
-    // The frame closes back into the bar (whose own box shows again once it is there).
-    const anim = clipFrame(box, fill, full, full, barNow(), SHRINK_MS);
-    glideParts(before, SHRINK_MS);
+    const bar = this.shownBar();
+    // The tab rides the bar's top edge while it resizes (and View board joins it on the panel).
+    this.chip.grow(bar, want ? this.growView : null);
     const done = () => {
-      if (this.grown) return;
+      if (want) {
+        this.root.classList.remove('growing');
+        return;
+      }
       wrap.classList.remove('ungrowing');
-      this.root.classList.remove('ungrowing');
       this.updateLock();
+      if (!this.grown) this.chip.grow(null, null);
     };
-    anim.onfinish = done;
-    anim.oncancel = done;
+    if (still || !bar.classList.contains('show') || start.width < 2) return done();
+    const ms = want ? GROW_MS : SHRINK_MS;
+    this.morphPanel(bar, start, ms, old, done);
+    // The pop-up's parts pop in once the panel is nearly there.
+    if (want)
+      for (const layer of this.root.querySelectorAll<HTMLElement>(
+        ':scope > :is(.stock-layer, .venture-layer, .arcade-layer, .info-layer):not([hidden])',
+      ))
+        popInParts(layer, ms - 120);
+  }
+
+  /** The action bar resizing into the panel or back (`updateGrow`), while it runs. */
+  private panelAnim: Animation | null = null;
+
+  /**
+   * Resize `bar` from the rect `from` to where it now sits, empty meanwhile (`.panel-morph`):
+   * `old` (what it showed) waves out first, and its own content waves in at the end.
+   */
+  private morphPanel(bar: HTMLElement, from: DOMRect, ms: number, old: BarCopy, done: () => void) {
+    const prev = this.panelAnim;
+    this.panelAnim = null;
+    if (prev) {
+      prev.onfinish = null;
+      prev.oncancel = null;
+      prev.cancel();
+    }
+    this.root
+      .querySelectorAll(':scope > .prompt-center.panel-morph')
+      .forEach((b) => b.classList.remove('panel-morph'));
+    const base = this.root.getBoundingClientRect();
+    const to = bar.getBoundingClientRect();
+    const place = (r: DOMRect) => ({
+      left: `${r.left - base.left}px`,
+      top: `${r.top - base.top}px`,
+      width: `${r.width}px`,
+      height: `${r.height}px`,
+      right: 'auto',
+      bottom: 'auto',
+      margin: '0px',
+      minWidth: '0px',
+      minHeight: '0px',
+      maxWidth: 'none',
+      maxHeight: 'none',
+    });
+    bar.classList.add('panel-morph');
+    leaveCopy(bar, old, from);
+    if (bar === this.ask) this.askChanges.takeRecords();
+    // The same easing as the bar's own resize (`morphAsk`).
+    const anim = bar.animate([place(from), place(to)], {
+      duration: ms,
+      easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+    });
+    this.panelAnim = anim;
+    const end = () => {
+      if (this.panelAnim !== anim) return;
+      this.panelAnim = null;
+      bar.classList.remove('panel-morph');
+      waveIn(bar);
+      if (bar === this.ask) this.askChanges.takeRecords();
+      done();
+    };
+    anim.onfinish = end;
+    anim.oncancel = end;
   }
   private growTimer = 0;
 

@@ -18774,22 +18774,19 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
   z-index: 7;
 }
 
-/* The growing action bar (small screens, hud.ts updateGrow): while a pop-up that offers View
-   board is up (the stock market, the venture board, an arcade game, a player's page), the action
-   bar grows out of its place into one frame over the whole screen: the pop-up's view on top, the
-   bar's own controls along the bottom, the tab on the frame's top edge with View board on its
-   end. The toolbar and the info chip slide up out of the way; the board behind is washed navy and
-   frozen (.hud.frozen). No blur: the frame covers nearly all of the board, and a blur over it
-   cost every frame of the grow and shrink (choppy on tablets). Laptops and bigger tablets keep
-   the pop-up and the bar apart.
-   The frame is always its full size and is uncovered from the bar's outline outward with a clip
-   (hud.ts clipFrame), never resized, so growing and shrinking lay nothing out again. It looks
-   exactly like the bar, so the bar seems to grow: an outer layer in the bar's border color, and
-   the bar's navy fill 2px in (a clipped border would lose its edges). */
+/* The action panel (small screens, hud.ts updateGrow): while a pop-up that offers View board is
+   up (the stock market, the venture board, an arcade game, a player's page), the action bar
+   grows into the action panel, filling the screen: the pop-up's view on top, the bar's own
+   controls along the bottom, the tab on its top edge with View board on its end. It morphs like
+   the status line into the action bar: the bar's content waves out, the bar itself resizes
+   (.panel-morph, empty meanwhile), then the content waves in and the pop-up's parts pop in. The
+   toolbar and the info chip slide up out of the way; the board behind is washed navy and frozen
+   (.hud.frozen). No blur: the panel covers nearly all of the board, and a blur over it would be
+   redone every frame of the resize. Laptops and bigger tablets keep the pop-up and the bar apart. */
 .ab-grow {
   position: absolute;
   inset: 0;
-  z-index: 4;
+  z-index: 2;
   pointer-events: none;
   visibility: hidden;
 }
@@ -18813,49 +18810,49 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
 .ab-grow.ungrowing {
   visibility: visible;
 }
-.ab-grow-box {
-  contain: strict;
-  position: absolute;
+/* While the bar resizes it is empty (its new content waves in once it is done; the old waves
+   out from .ask-leaving). Taken out of the layout, not just hidden, so each frame of the resize
+   lays out nothing inside it. */
+.prompt-center.panel-morph > :not(.ask-leaving) {
+  display: none !important;
+}
+/* The panel: the bar itself, filling the screen with its own look (navy, the 2px border in the
+   deciding player's color), its controls along the bottom. It sits under the pop-up layers, so
+   the pop-up shows on it; the layers leave its bottom row clear (--ask-free). (.show: it must
+   outrank the rules that raise the bar over a pop-up's wash.) */
+.hud.grown.grown > .prompt-center.show {
+  z-index: 3;
   left: calc(8px + env(safe-area-inset-left, 0px));
   right: calc(8px + env(safe-area-inset-right, 0px));
   top: calc(22px + env(safe-area-inset-top, 0px));
   bottom: calc(8px + env(safe-area-inset-bottom, 0px));
-  border-radius: 18px;
-  background: var(--pc, var(--glass-line));
-}
-.ab-grow-fill {
-  position: absolute;
-  inset: 2px;
-  border-radius: 16px;
-  background: linear-gradient(180deg, rgb(26, 38, 71), rgb(16, 26, 51));
-}
-/* While the frame closes back into the bar, the bar keeps its new size and place but no box of
-   its own (the frame is drawing it); it shows its own again once the frame is there. */
-.hud.ungrowing > .prompt-center {
-  /* Above the closing frame (the pop-up's wash, which raised it, is gone by now). */
-  z-index: 6;
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
-  animation: none;
-}
-/* The bar itself becomes the frame's bottom row of controls: no box, line or background of its
-   own, full width, so the frame reads as one pop-up. */
-.hud.grown.grown > .prompt-center {
-  left: calc(10px + env(safe-area-inset-left, 0px));
-  right: calc(10px + env(safe-area-inset-right, 0px));
-  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
   width: auto;
+  height: auto;
   max-width: none;
-  max-height: calc(100% - 120px);
+  max-height: none;
   margin: 0;
-  background: transparent;
+  align-items: flex-end;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-  border: 0;
-  border-radius: 0 0 16px 16px;
-  box-shadow: none;
+  border-radius: 18px;
+  /* A still shadow (the glow's would be repainted over the whole panel). */
+  box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.12);
   animation: none;
+}
+/* Under the pop-up layers (the rule above keeps the bar over them everywhere else). */
+.hud.hud.hud.grown.grown > .prompt-center.show {
+  z-index: 3;
+}
+/* Stacked (question above the options): the stack sits at the bottom too. */
+.hud.grown.grown > .prompt-center.show.ab-col {
+  justify-content: flex-end;
+}
+.hud.grown.grown > .prompt-center.show > * {
+  flex-grow: 0;
+}
+/* The pop-up's wash catches no taps on the panel (the panel's own wash does). */
+.hud.grown.grown > .over-cards:not([hidden]) {
+  pointer-events: none;
 }
 /* The pop-up fills the frame above the bar, without a box of its own either. */
 .hud.grown.grown > :is(.stock-layer, .venture-layer, .arcade-layer, .info-layer) {
@@ -18954,16 +18951,6 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
 /* The tab already names the stock pop-up. */
 .hud.grown .stock-pop > .modal-head {
   display: none;
-}
-/* The pop-up fades in once the frame has grown around it (the bar's own pieces glide instead). */
-.hud.growing > :is(.stock-layer, .venture-layer, .arcade-layer, .info-layer) > * {
-  animation: ab-grow-in 0.28s 0.24s both;
-}
-@keyframes ab-grow-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
 }
 /* The toolbar and the info chip slide up out of the way while the bar is grown. */
 .hud > :is(.toolbar, .top-left) {
@@ -19079,9 +19066,4 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
   margin: -2px;
   border-radius: 50%;
   background: currentColor;
-}
-@media (prefers-reduced-motion: reduce) {
-  .hud.growing > :is(.stock-layer, .venture-layer, .arcade-layer, .info-layer) > * {
-    animation: none;
-  }
 }

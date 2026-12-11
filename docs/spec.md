@@ -718,10 +718,10 @@ like "Take 20 shares" keeps a normal, slightly bigger button size instead of fil
 held, then "Price per share: Free". Picking a
 district in the table or on the mini map plays the click sound.
 
-**Growing action bar (small screens):** on phones, small tablets and small windows (540px tall or
+**Action panel (small screens):** on phones, small tablets and small windows (540px tall or
 less, or under 1100px wide and under 700px tall), a pop-up that pairs a view with the action bar
 (the stock market, the venture board, the arcade games, a player's page, and the Stocks and
-Properties pop-ups from the chips under the player cards) doesn't sit above a small bar. Instead the action bar **grows** out of its place into one frame over the whole screen (8px
+Properties pop-ups from the chips under the player cards) doesn't sit above a small bar. Instead the action bar **grows** out of its place into the **action panel**, one frame over the whole screen (8px
 from the edges, the board blurred and still behind it): the pop-up's view fills the top, the bar's
 own controls run along the bottom (what the deal or bet says on the left, the buttons on the
 right, with no separate bar drawn: the frame is one pop-up), and the bar's tab sits on the frame's
@@ -735,8 +735,9 @@ while the player looks at the board. Back stays in the action bar, not the toolb
 "Looking at the board" with a line on what is hidden ("The venture card is hidden while you look
 around."), and a gold **Back to card** / **Back to game** / **Back to info** button beside it
 (the stock market's bar has its own **Back to stocks**); Back grows the bar again. The bar itself
-grows into the frame and shrinks back: its buttons and text glide to their new places and stay
-on screen the whole time. The player
+resizes into the panel and back, the same way the status line turns into the action bar: its old
+text and buttons wave out, the bar grows (or shrinks), then the new ones wave in and the pop-up's
+parts pop in one after another. The player
 cards never show over the grown frame. The Stocks and Properties pop-ups grown this way have a line
 about the page and **Close** along the bottom, the page's name on the tab, and **Back to stocks** /
 **Back to properties** while looking at the board. The board behind the frame is washed navy (no

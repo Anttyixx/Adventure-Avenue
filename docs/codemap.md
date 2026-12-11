@@ -293,7 +293,7 @@ debounced fallback and immediate decision interruption; tested with fake timers.
 
 `apps/client/src/ui/status-chip.ts` (`StatusChip`): the action bar's status chip: the round icon chip on the status
 line that lifts into a question tab on the bar's top-left corner (`status`, `ask`, `tabWidth`), following the bar each frame;
-`grow` moves the tab onto the growing action bar's frame with View board on its end.
+`grow` moves the tab onto the action panel's top edge with View board on its end.
 
 Arcade games on screen: `apps/client/src/ui/arcade.ts` (`ArcadeStage`: the board in the middle plus action-bar prompts for all five games). Engine scoring and games live in `packages/engine/src/arcade.ts`.
 

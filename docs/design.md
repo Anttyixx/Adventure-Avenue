@@ -627,7 +627,7 @@ const yes = await hud.prompt(
 );
 ```
 
-### 5.3b Growing action bar (small screens)
+### 5.3b Action panel (small screens)
 
 - **Purpose:** on short screens a pop-up and a small action bar beside the player cards waste
   space and squeeze each other, so the bar **becomes** the pop-up.
@@ -639,13 +639,11 @@ const yes = await hud.prompt(
   any screen" (`growTest`) forces it.
 - **Anatomy:** `.ab-grow` (first child of the HUD, so the pop-up layers draw over it) is the
   backdrop: a 45% navy wash (`::before`, fading in over 400ms and out over 320ms, opacity only)
-  over the frozen board; no blur (the frame covers nearly all of it, and a blur cost every frame
-  of the motion). Its child `.ab-grow-box` is the
-  frame: 8px from the sides and bottom, 22px from the top (room for the tab), radius 18px, drawn
-  like the bar: the box in the bar's `--pc` and its fill (`.ab-grow-fill`, 2px in, the bar's navy
-  gradient) on top, so the 2px edge survives the clip that reveals it. The bar (`.hud.grown > .prompt-center`) is the
-  frame's bottom row of controls: full width, no background, border, shadow, glow or divider of
-  its own, so the frame reads as one pop-up; `.stock-bar`'s summary card and `.aa`'s text sit left with the controls pushed right. The
+  over the frozen board; no blur (the panel covers nearly all of it, and a blur cost every frame
+  of the motion). The panel is the action bar itself (`.hud.grown > .prompt-center`): 8px from the
+  sides and bottom, 22px from the top (room for the tab), radius 18px, keeping the bar's own navy
+  gradient and 2px edge, its controls in one row along the bottom (no column layout, no
+  stretching); `.stock-bar`'s summary card and `.aa`'s text sit left with the controls pushed right. The
   pop-up layer fills the frame above the bar (`--top-free` 38px, `--ask-free` from the bar) with
   its own box made transparent (no background, border or shadow); the stock pop-up drops its
   heading (the tab names it). The tab (`StatusChip.grow`) straddles the frame's top edge at the
@@ -661,20 +659,18 @@ const yes = await hud.prompt(
   null when the bar has its own Back, as the stock deal's does). The player
   cards keep their stack's z-index inside `.cards-wrap` (`isolation: isolate`), so a front card
   never rises over the frame or a pop-up.
-- **Motion:** the bar itself seems to grow: the frame is always its full size and is uncovered
-  from the bar's outline outward with an animated `clip-path: inset(... round)` (`clipFrame`,
-  480ms, `cubic-bezier(0.2, 0.9, 0.25, 1)`; corners 26px at the bar's size, 18px at full), so
-  nothing is laid out again while it moves. The bar's pieces glide from their old places to their
-  new ones by transform (`flipParts` / `glideParts`, the same timing) and never disappear; the tab
-  jumps to its new place and slides there from the old one with one transform animation of the
-  same timing (`StatusChip.grow(frame, side, ms, easing)`), so nothing is measured frame by frame.
-  The pop-up fades up 6px after 240ms (`.hud.growing`); the toolbar and the info chip slide up
-  70px and fade. Shrinking (View board, or the pop-up closing) is the same backwards in 380ms:
-  the bar takes its new content first (the Back bar, the stock deal's "Looking at the board"), then
-  the frame closes into it while the bar shows no box of its own and sits above the frame
-  (`.hud.ungrowing`; the board stays frozen, its camera move waits for the frame), and the toolbar
-  slides back after 120ms. The board holds still (`BoardView.frozen`) for the whole grow and
-  shrink. View board pops in with a spring after 300ms. Reduced motion: no animations.
+- **Motion:** status line → action bar → action panel are one morph. Growing or shrinking
+  (`updateGrow` → `morphPanel`, 520ms grow / 440ms shrink, `cubic-bezier(0.2, 0.8, 0.2, 1)`, like
+  `morphAsk`): the old content is copied (`copyBar`) and waves out from where it stood
+  (`leaveCopy`, an `.ask-leaving` layer), the bar animates its left, top, width and height from
+  its old box to the new one while its new content stays hidden (`.panel-morph`), then the new
+  content waves in (`waveIn`) and the pop-up's parts pop in one after another (`popInParts`: up to
+  12 children rise 10px and fade in, 50ms apart, starting 120ms before the bar lands). The tab
+  tracks the panel's top edge every frame (`StatusChip.grow`). Coming back from the board, the
+  Back bar's content waves out the same way. The toolbar and the info chip slide up 70px and fade
+  while it is grown and slide back after it shrinks. The board holds still (`BoardView.frozen`)
+  the whole time; its camera move waits for the shrink. View board pops in with a spring after
+  300ms. Reduced motion: no animations.
 - **Fitting:** `fitInLayer(box, min, grow)` may zoom a box _up_ to `grow` in the grown frame (the
   arcade games use 1.8); it watches the layer's size so it refits when the bar grows or shrinks.
 - **Filling the frame** (`.hud.grown` rules in `style.css`): Coin Derby's paving stones grow with
@@ -1752,7 +1748,7 @@ dim the board (`.stock-layer > .modal.stock-pop`, only the pop-up catches clicks
 `--top-free` + 8px to `--ask-free` + 8px, it lines up with the action bar (centered, or on the left
 with `.ab-left`) and never slides to dodge the cards (covering them darkens the screen,
 `blurOverCards`), and it never scrolls: `overflow: hidden`, `fitInLayer` zooms it down to fit). On
-small screens (`FILL_SCREENS`: 500px tall or less, or 760px wide or less; the growing action bar
+small screens (`FILL_SCREENS`: 500px tall or less, or 760px wide or less; the action panel
 below takes over on those) the layer gets `.fill`:
 the pop-up fills the room (2px under the toolbar, 8px from the sides, over the player cards, 4px
 above the action bar) and the layer behind it is a 30% navy wash with a 6px backdrop blur over the frozen board

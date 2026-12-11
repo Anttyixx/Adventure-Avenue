@@ -75,57 +75,21 @@ export class StatusChip {
   }
 
   /**
-   * The growing action bar (`Hud.updateGrow`): while `frame` is set, the tab sits on its top edge
-   * instead of the bar's, and `side` (View board) rides on the tab's end, which widens to hold it.
-   * Without a frame, `side` (Back, while looking at the board) rides on the bar's tab the same way.
-   * While a frame is set the tab tracks the frame's edge exactly as it grows or shrinks (only its
-   * width eases), so it never lags behind the frame.
+   * The action panel (`Hud.updateGrow`): while `frame` (the grown bar) is set, the tab sits on its
+   * top edge and `side` (View board) rides on the tab's end, which widens to hold it. The tab
+   * tracks the panel's edge exactly as the bar resizes (only its width eases), so it never lags.
    */
   private frameEl: HTMLElement | null = null;
   private side: HTMLElement | null = null;
   private sideW = 0;
-  /**
-   * `ms`: the frame is growing or shrinking over that long with `easing` (`Hud.updateGrow`). The
-   * tab is then put where it ends up straight away and slides there from where it was with one
-   * transform animation, timed like the frame, so nothing is measured frame by frame.
-   */
-  grow(frame: HTMLElement | null, side: HTMLElement | null, ms = 0, easing = 'ease') {
-    const from = this.at ? { ...this.at } : null;
+  grow(frame: HTMLElement | null, side: HTMLElement | null) {
     this.frameEl = frame;
     if (this.side && this.side !== side) this.side.classList.remove('show');
     this.side = side;
     this.sideW = side ? side.offsetWidth || 104 : 0;
     if (this.mode === 'ask' || this.over || this.coverBar) this.measure();
-    if (!ms || !from || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      this.move(false);
-      this.kick(GROW_FOLLOW_MS);
-      return;
-    }
-    // Jump to the end, then slide there from the old place.
-    this.anim = null;
-    cancelAnimationFrame(this.frame);
-    this.frame = 0;
-    this.tick(performance.now());
-    const to = this.at as Rect | null;
-    if (!to) return;
-    this.el.getAnimations().forEach((a) => a.cancel());
-    this.el.animate(
-      [
-        {
-          transform: `translate(${from.l - to.l}px, ${from.t - to.t}px)`,
-          width: `${from.w}px`,
-          height: `${from.h}px`,
-        },
-        { transform: 'none', width: `${to.w}px`, height: `${to.h}px` },
-      ],
-      { duration: ms, easing },
-    );
-    // View board on its end rides along (it pops in once the tab is nearly there).
-    this.side?.animate(
-      [{ transform: `translate(${from.l - to.l}px, ${from.t - to.t}px)` }, { transform: 'none' }],
-      { duration: ms, easing, composite: 'add' },
-    );
-    this.kick(ms + 100);
+    this.move(false);
+    this.kick(GROW_FOLLOW_MS);
   }
 
   /**

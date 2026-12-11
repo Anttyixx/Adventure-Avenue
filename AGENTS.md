@@ -148,9 +148,12 @@ Requests refer to parts of the game by these names:
     Sound lives only in the Music chip.
   - **action bar** (`.prompt-center`): the current player's options at the bottom, or the
     **status line** when no options are up; it morphs between the two. On small screens it
-    becomes the **growing action bar** (`Hud.updateGrow`, `.hud.grown`): while a pop-up that
-    offers View board is up, the bar grows into one full-screen frame with the pop-up above its
-    controls, the toolbar slides away and **View board** rides on the end of the bar's tab; looking at the board, the bar says so and holds Back (`Hud.syncPeekBar`). The frame never resizes: it is uncovered with a clip and the bar's pieces glide by transform (`clipFrame`, `glideParts`), so keep layout work out of that motion. `ui/status-messages.ts` gives new action phases priority over old results, protects brief in-phase overlays and debounces idle activity; actual choices interrupt stale announcements.
+    morphs on into the **action panel** (status line → action bar → action panel; `Hud.updateGrow`,
+    `.hud.grown`): while a pop-up that offers View board is up, the bar itself grows to fill the
+    screen with the pop-up above its controls, the toolbar slides away and **View board** rides on
+    the end of the bar's tab; looking at the board, the bar says so and holds Back
+    (`Hud.syncPeekBar`). It morphs like the status line does: the old content waves out, the bar
+    resizes (`morphPanel`), the new content waves in and the pop-up's parts pop in (`popInParts`). `ui/status-messages.ts` gives new action phases priority over old results, protects brief in-phase overlays and debounces idle activity; actual choices interrupt stale announcements.
   - **player cards** (`.pcard`): bottom right, shown as a **List** or a **Stack** (the stack also
     keeps an internal saved `smart` mode). All cards share one width: what the longest name
     needs (`Hud.fitCardWidth`), between `--cards-min` and `--cards-max`; only names may vary in
