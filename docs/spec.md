@@ -724,7 +724,11 @@ less, or under 1100px wide and under 700px tall), a pop-up that pairs a view wit
 bar. Instead the action bar **grows** out of its place into one frame over the whole screen (8px
 from the edges, the board blurred and still behind it): the pop-up's view fills the top, the bar's
 own controls run along the bottom (what the deal or bet says on the left, the buttons on the
-right), and the bar's tab sits on the frame's top edge. The toolbar and the info chip slide up out
+right, with no separate bar drawn: the frame is one pop-up), and the bar's tab sits on the frame's
+top edge. The views spread out to use the room: Coin Derby's lanes run the frame's width, Lucky
+Wheel's wheel and bet buttons are bigger, Lucky Reels shows its prize list beside the reels, the
+venture board is as tall as the frame, and a player's page fills it with Close at the bottom right
+beside the player tabs. The toolbar and the info chip slide up out
 of the way while it is grown. **View board** is a gold button on the end of the tab: tapping it
 shrinks the frame back into the bar, the pop-up goes, and the toolbar slides back (with **Back** in
 it, and zoom working) while the player looks at the board; Back grows the bar again. When the

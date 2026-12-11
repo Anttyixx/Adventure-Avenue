@@ -18787,7 +18787,8 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
     0 0 0 4px rgba(0, 0, 0, 0.12),
     0 12px 30px rgba(0, 0, 0, 0.35);
 }
-/* The bar itself becomes the frame's bottom strip: no box of its own, full width. */
+/* The bar itself becomes the frame's bottom row of controls: no box, line or background of its
+   own, full width, so the frame reads as one pop-up. */
 .hud.grown.grown > .prompt-center {
   left: calc(10px + env(safe-area-inset-left, 0px));
   right: calc(10px + env(safe-area-inset-right, 0px));
@@ -18800,9 +18801,9 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   border: 0;
-  border-top: 1px solid var(--glass-line);
   border-radius: 0 0 16px 16px;
   box-shadow: none;
+  animation: none;
 }
 /* The pop-up fills the frame above the bar, without a box of its own either. */
 .hud.grown.grown > :is(.stock-layer, .venture-layer, .arcade-layer, .info-layer) {
@@ -18838,6 +18839,61 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
 }
 .hud.grown .aa > .aa-text {
   flex: 1 1 auto;
+}
+/* Using the bigger frame: the games and pages spread out to fill it. */
+/* Coin Derby: longer lanes (bigger paving stones), so the race runs across the frame. */
+.hud.grown .derby {
+  --cell: clamp(24px, calc((100vw - 230px) / (var(--spaces, 12) + 1)), 46px);
+}
+/* Lucky Wheel: a bigger wheel and wider bet buttons. */
+.hud.grown .wheel {
+  grid-template-columns: 220px 420px;
+  width: auto;
+  gap: 8px 22px;
+}
+.hud.grown .wheel-wrap {
+  width: 220px;
+  height: 220px;
+}
+.hud.grown .wheel-zones {
+  width: 100%;
+}
+/* Lucky Reels: the prize list sits beside the reels in one column, so the game is wider than
+   tall and grows to fill the frame. */
+.hud.grown .as-body:has(> .reel-row) {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: 18px;
+}
+.hud.grown .reel-chart {
+  grid-template-columns: 1fr;
+  grid-auto-flow: row;
+  grid-template-rows: none;
+  width: 190px;
+}
+/* The venture board: as tall as the frame allows, with a thin edge. */
+.hud.grown .venture-board {
+  padding: 4px;
+  --venture-size: max(140px, calc(100dvh - var(--top-free, 38px) - var(--ask-free, 90px) - 20px));
+}
+/* A player's page fills the frame; Close moves down beside the player tabs (.ib-close). */
+.hud.grown.grown > .info-layer > .info-pop.player {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+}
+.hud.grown .info-pop.player :is(.pv-close, .info-close) {
+  display: none;
+}
+.ib-close {
+  display: none;
+}
+.hud.grown .info-bar .ib-close {
+  display: block;
+  margin-left: auto;
+  flex: none;
 }
 /* The tab already names the stock pop-up. */
 .hud.grown .stock-pop > .modal-head {

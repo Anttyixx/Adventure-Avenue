@@ -531,6 +531,8 @@ export class InfoPopup {
           return b;
         }),
       ),
+      // In the grown action bar (small screens) Close sits here with the other controls.
+      h('button', { class: 'btn main ib-close', onclick: () => this.hud.toggleInfo(null) }, 'Close'),
     );
     this.fitTabs();
   }

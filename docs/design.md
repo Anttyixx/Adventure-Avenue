@@ -635,8 +635,8 @@ const yes = await hud.prompt(
   backdrop: a 30% navy wash with a 6px blur over the frozen board. Its child `.ab-grow-box` is the
   frame: 8px from the sides and bottom, 22px from the top (room for the tab), radius 18px, 97% navy,
   2px border in the bar's `--pc`, the bar's shadow. The bar (`.hud.grown > .prompt-center`) is the
-  frame's bottom strip: full width, no background, border or shadow of its own, a 1px line on
-  top; `.stock-bar`'s summary card and `.aa`'s text sit left with the controls pushed right. The
+  frame's bottom row of controls: full width, no background, border, shadow, glow or divider of
+  its own, so the frame reads as one pop-up; `.stock-bar`'s summary card and `.aa`'s text sit left with the controls pushed right. The
   pop-up layer fills the frame above the bar (`--top-free` 38px, `--ask-free` from the bar) with
   its own box made transparent (no background, border or shadow); the stock pop-up drops its
   heading (the tab names it). The tab (`StatusChip.grow`) straddles the frame's top edge at the
@@ -650,7 +650,12 @@ const yes = await hud.prompt(
   the frame up), fading to 60%, and the toolbar slides back after 120ms. View board pops in with a
   spring after 300ms. Reduced motion: no animations.
 - **Fitting:** `fitInLayer(box, min, grow)` may zoom a box _up_ to `grow` in the grown frame (the
-  arcade games use 1.6); it watches the layer's size so it refits when the bar grows or shrinks.
+  arcade games use 1.8); it watches the layer's size so it refits when the bar grows or shrinks.
+- **Filling the frame** (`.hud.grown` rules in `style.css`): Coin Derby's paving stones grow with
+  the screen width (`--cell` up to 46px) so the race runs across the frame; Lucky Wheel's wheel
+  grows to 220px beside 420px of bet buttons; Lucky Reels puts its prize list in one column beside
+  the reels; the venture board is as tall as the frame (4px edge); a player's page fills the
+  frame, its Close button moving down to the bottom row, right of the player tabs (`.ib-close`).
 
 ### 5.4 Side panel (right edge) — Board settings, tile info, Tiles pane
 
