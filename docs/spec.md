@@ -525,7 +525,13 @@ take more (all at their cap, or they own only vacant-plot buildings), nothing is
 says "Rosa has no shops to invest in." (or "has no money to invest" when nothing can pay for it).
 The tab asks "Invest in one of your shops?" ("Invest in your shop?" with one) and the bar says
 "Pick a shop you would like to invest in." ("Pick your shop to invest in it.") while the shops that can grow glow on the board,
-with a Don't invest button; the amount picker follows.
+with a Don't invest button. Picking a shop opens a small pop-up over the board (like the stock
+market's): the shop's picture, name and "Can grow to" its cap; two big cards, "Shop value now"
+and "After investing"; rows for the fee a rival pays, the district's stock price, the salary and
+your cash, each now → after; and a one-line note ("Your net worth stays the same: the cash
+becomes shop value.", or a warning when cash would go below 0G). The tab asks "Invest in Brick Row
+shop?" and the action bar holds the amount, set with the same digit picker as stocks (arrows over
+each digit, 0 and Max), with Invest (the amount under it) stacked over Back.
 
 **Buyouts.** After paying a fee at a rival's shop, 3-Star Shop or other vacant-plot building (or
 visiting it, for an Estate Agency), the visitor may buy it for 5x value. The owner receives 3x value; the bank keeps 2x. Ownership transfers and expansion runs for
@@ -1496,10 +1502,10 @@ stock.
 **Partners** (the **Team Style** setting set to **Partners**; the default, **United**, is the shared play described in the rest of this section: `MatchOptions.teamMoney = 'own'`,
 `G.ownWallets`). Teams play much like a normal game: each teammate has their **own cash** (the
 normal `K.startCash`; a team of one starts with `K.ownSoloCash`, 4,000G, to make up for having no
-teammate), their own shops and plots, their own stock, suits and level (promotions pay a full
+teammate), their own shops and plots, their own stock (the stock market pop-up gives each teammate their own column), suits and level (promotions pay a full
 salary to that player). None of "Shared money", "Shared suits and levels" or "Shared property and
 stock" below applies. What stays the team's: teammates move together (both roll, the first mover
-picks a die) and never pay fees to each other (they may trade before the roll, including suits and Suit Yourself cards: see "Teammate trades"); the goal counts **both teammates' net
+picks a die) and never pay fees to each other (they may trade before the roll, including suits and Suit Yourself cards: see "Teammate trades"; cash sent to a teammate flies straight to them with the coins-in sound, never the red loss and its spilled coins); the goal counts **both teammates' net
 worth added up**, and either wins for the team at the bank; "until the next turn" effects still
 end together at the start of the team's turn; venture line bonuses count both teammates' panels; a
 bankrupt player's team loses. **Districts:** properties are bought and owned by a player; a team

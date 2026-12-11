@@ -332,10 +332,11 @@ function shakenIcon(G: GameState, d: number): HTMLElement {
 /** `order`: the districts to show, top to bottom (a window onto the list that may wrap round). */
 /**
  * The table's holder columns: one per player, or in Teams one per team (its players in seat
- * order), since teammates hold their stock together.
+ * order), since teammates hold their stock together. Partners teammates (`G.ownWallets`) each
+ * keep their own stock, so they get a column each.
  */
 function holderColumns(G: GameState): Player[][] {
-  if (!teamMode(G)) return G.players.map((p) => [p]);
+  if (!teamMode(G) || G.ownWallets) return G.players.map((p) => [p]);
   const cols: Player[][] = [];
   const byTeam = new Map<number, Player[]>();
   for (const p of G.players) {

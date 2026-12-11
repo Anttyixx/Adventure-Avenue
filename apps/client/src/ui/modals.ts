@@ -25,9 +25,10 @@ import {
   type GameState,
   type Player,
 } from '@aa/engine';
-import { BUILDING_INFO, squareName } from '../names';
+import { BUILDING_INFO, shortName } from '../names';
 import { buttonLabel, clear, fmt, h } from './dom';
 import { digitPicker } from './digits';
+import { SHOP_TIERS, STAR3_TIERS, propertyIconURL, tierFor } from '../art';
 import type { Hud } from './hud';
 import { marketView } from './market';
 import { propIconURL, type PropKey } from '../props';
@@ -489,102 +490,137 @@ export async function districtStockModal(
 // ------------------------------------------------------------------ invest
 
 /**
- * How much to invest in one shop, with what it will do: the new value, the fee rivals will
- * pay, the district's stock price and the player's salary.
+ * How much to invest in one shop. A small pop-up shows the shop (picture, name, how big it can
+ * grow), its value now and after as two big cards, then what else changes (the fee rivals pay,
+ * the district's stock price, the salary and your cash). The amount (the digit picker, as for
+ * stocks), Invest and Back sit in the action bar, the question in its tab.
  */
-export function investAmountModal(hud: Hud, G: GameState, sqId: number, lim: number): Promise<number | null> {
-  return new Promise((resolve) => {
-    const sq = G.nodes[sqId];
-    const owner = G.players[sq.owner];
-    // Start at what cash covers; more is allowed when stock or property could pay it back.
-    let amount = owner.cash > 0 ? Math.min(lim, owner.cash) : lim;
-    const body = h('div', { class: 'invest' });
-    const m = hud.modal(`Invest in your ${squareName(G, sq)}`, body);
-    const done = (v: number | null) => {
-      m.close();
-      resolve(v);
+export async function investAmountModal(
+  hud: Hud,
+  G: GameState,
+  sqId: number,
+  lim: number,
+): Promise<number | null> {
+  const sq = G.nodes[sqId];
+  const owner = G.players[sq.owner];
+  // Start at what cash covers; more is allowed when stock or property could pay it back.
+  let amount = owner.cash > 0 ? Math.min(lim, owner.cash) : lim;
+  /** Values with `extra` added to this shop (computed on the real state, then put back). */
+  const preview = (extra: number) => {
+    const before = sq.value;
+    sq.value = before + extra;
+    const out = {
+      value: sq.value,
+      fee: shopFee(G, sq),
+      price: sq.d >= 0 ? stockPrice(G, sq.d) : 0,
+      salary: promotionPay(G, owner),
     };
-    /** Values with `extra` added to this shop (computed on the real state, then put back). */
-    const preview = (extra: number) => {
-      const before = sq.value;
-      sq.value = before + extra;
-      const out = {
-        value: sq.value,
-        fee: shopFee(G, sq),
-        price: sq.d >= 0 ? stockPrice(G, sq.d) : 0,
-        salary: promotionPay(G, owner),
-      };
-      sq.value = before;
-      return out;
-    };
-    const now = preview(0);
-    const table = h('div', { class: 'inv-table' });
-    const go = h(
-      'button',
-      { class: 'btn main', onclick: () => amount > 0 && done(amount) },
-      'Invest',
-    ) as HTMLButtonElement;
-    const row = (label: string, a: string, b: string) =>
-      h('div', { class: 'inv-row' }, h('span', null, label), h('span', null, a), h('b', null, `→ ${b}`));
-    const update = () => {
-      const after = preview(amount);
-      clear(table);
-      table.append(
-        row('Shop value', fmt(now.value), fmt(after.value)),
-        row('Fee a rival pays here', fmt(now.fee), fmt(after.fee)),
-        G.rules === 'standard' && sq.d >= 0
-          ? row(`${G.districts[sq.d].name} stock`, fmt(now.price), fmt(after.price))
-          : '',
-        row(
-          teamMode(G) ? "Your team's promotion pay" : 'Your salary at the bank',
-          fmt(now.salary),
-          fmt(after.salary),
-        ),
-        h(
-          'div',
-          { class: `inv-row ${owner.cash - amount < 0 ? 'bad' : ''}` },
-          h('span', null, 'Your cash'),
-          h('span', null, fmt(owner.cash)),
-          h('b', null, `→ ${fmt(owner.cash - amount)}`),
-        ),
-      );
-      short.hidden = owner.cash - amount >= 0;
-      go.disabled = amount <= 0;
-      go.textContent = amount > 0 ? `Invest ${fmt(amount)}` : 'Invest';
-    };
-    const picker = digitPicker({
-      max: lim,
-      value: amount,
-      suffix: 'G',
-      onChange: (v) => {
-        amount = v;
-        update();
-      },
-    });
-    const short = h(
-      'p',
-      { class: 'hint debt-note' },
-      'That is more than your cash: sell stock or property at the end of your turn to cover it.',
-    );
-    update();
-    body.append(
-      h(
-        'p',
-        { class: 'hint' },
-        `Investing moves your cash into this shop (up to ${fmt(lim)} here; the shop can grow to ${fmt(maxValue(G, sq))}). `,
-        'Its value goes up, so rivals who land here pay more. Your net worth stays the same: the cash becomes shop value.',
-      ),
-      picker.el,
-      table,
-      short,
-      h(
-        'div',
-        { class: 'btn-row' },
-        h('button', { class: 'btn ghost', onclick: () => done(null) }, 'Pick another shop'),
-        go,
-      ),
-    );
+    sq.value = before;
+    return out;
+  };
+  const now = preview(0);
+  // The name alone ("Brick Row shop"); its value is on the card below.
+  const name = shortName(G, sq);
+
+  // The pop-up: the shop card, the two value cards, the rows and a one-line note.
+  const star3 = sq.b === 'star3';
+  const pic = h('img', {
+    src: propertyIconURL(
+      star3 ? 'star3' : 'shop',
+      tierFor(sq.value, star3 ? STAR3_TIERS : SHOP_TIERS),
+      PLAYER_COLORS[owner.color],
+      (owner.name[0] ?? '').toUpperCase(),
+    ),
+    alt: '',
   });
+  const after = h('b', { class: 'inv-after' });
+  const rows = h('div', { class: 'inv-table' });
+  const note = h('p', { class: 'inv-note' });
+  const body = h(
+    'div',
+    { class: 'invest' },
+    h(
+      'div',
+      { class: 'inv-shop' },
+      h('span', { class: 'inv-pic', style: `--pc:${PLAYER_COLORS[owner.color]}` }, pic),
+      h('div', null, h('h3', null, name), h('small', null, `Can grow to ${fmt(maxValue(G, sq))}`)),
+    ),
+    h(
+      'div',
+      { class: 'inv-cmp' },
+      h('div', { class: 'inv-card' }, h('small', null, 'Shop value now'), h('b', null, fmt(now.value))),
+      h('span', { class: 'inv-arrow', 'aria-hidden': 'true' }, '→'),
+      h('div', { class: 'inv-card' }, h('small', null, 'After investing'), after),
+    ),
+    rows,
+    note,
+  );
+  // The pop-up sits over the board like the stock market's, with its choices in the action bar.
+  const pop = stockPopup(hud, name, body, 'inv-pop');
+
+  const row = (label: string, a: string, b: string, bad = false) =>
+    h(
+      'div',
+      { class: `inv-row ${bad ? 'bad' : ''}` },
+      h('span', null, label),
+      h('span', null, a),
+      h('b', null, `→ ${b}`),
+    );
+  // The action bar, as for stocks: the amount on the digit picker (with 0 and Max), then Invest
+  // (the amount under it) stacked over Back.
+  const go = h('button', {
+    class: 'btn main two',
+    onclick: () => amount > 0 && hud.resolvePrompt(amount),
+  }) as HTMLButtonElement;
+  const update = () => {
+    const a = preview(amount);
+    after.textContent = fmt(a.value);
+    const left = owner.cash - amount;
+    clear(rows);
+    rows.append(
+      row('Fee a rival pays here', fmt(now.fee), fmt(a.fee)),
+      G.rules === 'standard' && sq.d >= 0
+        ? row(`${G.districts[sq.d].name} stock`, fmt(now.price), fmt(a.price))
+        : '',
+      row(teamMode(G) ? "Your team's promotion pay" : 'Your salary', fmt(now.salary), fmt(a.salary)),
+      row('Your cash', fmt(owner.cash), fmt(left), left < 0),
+    );
+    note.classList.toggle('bad', left < 0);
+    note.textContent =
+      left < 0
+        ? 'That is more than your cash: sell stock or property at the end of your turn to cover it.'
+        : 'Your net worth stays the same: the cash becomes shop value.';
+    go.disabled = amount <= 0;
+    clear(go);
+    go.append(buttonLabel('Invest', fmt(amount)));
+  };
+  const picker = digitPicker({
+    max: lim,
+    value: amount,
+    suffix: 'G',
+    onChange: (v) => {
+      amount = v;
+      update();
+    },
+  });
+  update();
+  const bar = h(
+    'div',
+    { class: 'stock-bar inv-bar' },
+    picker.el,
+    h(
+      'div',
+      { class: 'tb-btns' },
+      go,
+      h('button', { class: 'btn ghost', onclick: () => hud.resolvePrompt(null) }, 'Back'),
+    ),
+  );
+  pop.fit();
+  try {
+    return await hud.prompt<number | null>(bar, [], owner.color, 'property', `Invest in ${name}?`);
+  } finally {
+    pop.close();
+  }
 }
 
 // ------------------------------------------------------------------ build / renovate

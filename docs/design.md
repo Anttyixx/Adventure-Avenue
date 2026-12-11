@@ -1645,6 +1645,14 @@ and their content retain their own scrolling behavior.
 
 ### Stock screen (pop-up + action bar)
 
+**Investing** uses the same pop-up and bar (`investAmountModal`, `stockPopup(..., 'inv-pop')`, 440px,
+no visible title): the shop card (`.inv-shop`: the shop's picture on a tile in the owner's color,
+Lilita 21px name, "Can grow to" muted), two big cards "Shop value now" / "After investing" (`.inv-cmp`,
+Lilita 26px, the after value green, a green arrow between), the now → after rows (`.inv-row`) and a
+centered 12px note (`.inv-note`, gold when cash would go below 0G). Phones lay it out in two columns
+(shop and cards left, rows right). The action bar (`.stock-bar.inv-bar`) is the stock bar's: the
+digit picker (`suffix: 'G'`, 0 and Max), then Invest (the amount under it) stacked over Back.
+
 Buying and selling stock and the district venture cards (Gift shares, Bull/Bear market) follow the
 same pattern as the venture board: the stock market (`marketView(..., { split: true })`: a grid
 (`.m-split`, areas `map` / `shops` / `table`) with the map top left, the shop list (`shopList`,

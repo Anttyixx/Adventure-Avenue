@@ -45,6 +45,16 @@ export const CHANGELOG: ChangelogEntry[] = [
         text: 'Every action bar now puts its options side by side with the gold button last, at the right end, so it is always in the same place (Roll included, now bigger with a die). Prices sit right on the buttons as a small line under the name, like “Buy” with “Price 391G” under it, and the turn’s options read Auction, Renovate, Trade, Sell stock, then Roll. The gold button is bigger than the others, buying lists what rivals pay and what you keep, buying out (Hostile takeover too) uses a red button that gives a nervous shake, and trade offers stack Accept over Decline. The build bar shows the buildings in a grid with the picked one’s details beside them, without changing size, and the team dice tray fits on one row with bigger dice and its question in the tab. Renovating shows the price breakdown when you pick the new building, and the status line names what was built. Prompts say “pick” instead of “tap”, the venture card’s bar changes only once, your flipped venture tiles pulse more clearly, and arcade games stay still while the bar changes.',
       },
       {
+        tag: 'better',
+        title: 'A clearer Invest screen',
+        text: 'Investing opens a small card for the shop: its picture, how big it can grow, and its value now and after investing in big numbers, then what else changes. You set the amount in the action bar the same way as buying stock.',
+      },
+      {
+        tag: 'fix',
+        title: 'Partners fixes',
+        text: 'In Partners, each teammate has their own column in the stock market (they keep their own stock), and cash sent to a teammate flies over without the losing-money sound and spilled coins.',
+      },
+      {
         tag: 'new',
         title: 'Trade your way out of debt',
         text: 'When you’re in debt you can now propose a trade to another player to raise the money, as well as selling property or stock. Each player can be asked once per debt. The amount you owe sits in a bigger red box that pulses so you can’t miss it.',

@@ -115,8 +115,10 @@ const SPEND_REASONS = new Set([
  * money lost against their will (shop fees, venture cards, arcade losses, Lose and Jackpot tiles,
  * stock tax). It picks the sound and, for losses, the coin spill.
  */
-export function moneyKind(e: { from: number; reason: string }): MoneyKind {
+export function moneyKind(G: GameState, e: { from: number; to: number; reason: string }): MoneyKind {
   if (e.from < 0) return 'get';
+  // Teams: money passed to a teammate (a Partners team trade or gift) is given, not lost.
+  if (e.to >= 0 && e.to !== e.from && allies(G, G.players[e.from], G.players[e.to])) return 'get';
   return SPEND_REASONS.has(e.reason) ? 'spend' : 'lose';
 }
 
@@ -1561,7 +1563,9 @@ export class HotSeat implements GameIO {
           : e.sq != null
             ? board.center(G.nodes[e.sq])
             : this.playerPos(e.to);
-        const kind = moneyKind(e);
+        const kind = moneyKind(G, e);
+        // Teams: a teammate's gift flies straight over, without the red loss.
+        const gift = kind === 'get' && e.from >= 0;
         if (e.reason === 'Stock') sound.play('stockBuy');
         else if (e.reason === 'Stock sale') sound.play('stockSell');
         else sound.play(moneySfx(kind));
@@ -1583,7 +1587,8 @@ export class HotSeat implements GameIO {
           board.coins(from, to, coins);
           gained();
         }
-        if (e.from >= 0) board.floatText(from.x, from.y + 22, `-${fmt(e.amount)}`, '#ff8a8a');
+        if (e.from >= 0)
+          board.floatText(from.x, from.y + 22, `-${fmt(e.amount)}`, gift ? '#ffffff' : '#ff8a8a');
         this.refresh();
         if (!this.passing && !this.checkpointArrival) await this.wait(pause);
         break;
