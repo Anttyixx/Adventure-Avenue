@@ -152,14 +152,14 @@ const ASK_WAVE_WAIT = 200;
 /** Buttons wait until the bar has nearly finished resizing, then pop in. */
 const ASK_BUTTONS_WAIT = 480;
 /** Pieces the wave moves whole, never split into letters. */
-const WAVE_UNIT = '.dot, .log-icon, .ab-dots, .gc, .fact, .btn, img, svg, .bp-card';
+const WAVE_UNIT = '.dot, .log-icon, .ab-dots, .gc, .fact, .btn, img, svg, .bp-card, .bp-det';
 /** Text that waves in letter by letter. */
 const WAVE_TEXT = '.tick-text, .rich-title, .prompt-text:not(.rich), .bp-title';
 /** Wrappers the wave looks inside; anything else in the bar moves as one piece. */
 const WAVE_OPEN =
   '.ask-content, .prompt-text, .ask-status, .rich-body, .facts, .btn-row, .bp, .bp-panel, .bp-cards, .bp-actions';
-/** Never animated by the wave (the building picker's details change on their own). */
-const WAVE_SKIP = '.ask-leaving, .bp-det';
+/** Never animated by the wave. */
+const WAVE_SKIP = '.ask-leaving';
 
 /**
  * The pieces of the action bar's content in reading order, for the wave: each letter of its text
@@ -167,7 +167,7 @@ const WAVE_SKIP = '.ask-leaving, .bp-det';
  * coin, ticket, button: `.wv-unit`). Money is turned into coins first, so "340G" is not split
  * before it can become "340" and a coin.
  */
-function waveUnits(root: HTMLElement): Element[] {
+function waveUnits(root: HTMLElement, text = root.matches(WAVE_TEXT)): Element[] {
   coinify(root);
   const units: Element[] = [];
   const split = (node: Text) => {
@@ -211,7 +211,7 @@ function waveUnits(root: HTMLElement): Element[] {
       }
     }
   };
-  visit(root, root.matches(WAVE_TEXT));
+  visit(root, text);
   return units;
 }
 
@@ -219,8 +219,8 @@ function waveUnits(root: HTMLElement): Element[] {
  * New content arrives as a quick bouncy wave: each letter and piece rises in with a small
  * overshoot, one just after another (the whole wave takes at most about 0.35s).
  */
-function waveIn(root: HTMLElement, delay = 0, buttonsAt = 0) {
-  const units = waveUnits(root);
+function waveIn(root: HTMLElement, delay = 0, buttonsAt = 0, text?: boolean) {
+  const units = waveUnits(root, text);
   if (!units.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const buttons = units.filter((u) => u.matches('.btn'));
   const rest = units.filter((u) => !u.matches('.btn'));
@@ -256,6 +256,14 @@ function waveIn(root: HTMLElement, delay = 0, buttonsAt = 0) {
       { duration: 340, delay: start + i * 55, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.3)', fill: 'backwards' },
     ),
   );
+}
+
+/**
+ * Wave new text into a part of the action bar that changes on its own (the building picker's
+ * details): every letter in it rises in, as when the bar's content changes.
+ */
+export function waveText(el: HTMLElement) {
+  waveIn(el, 0, 0, true);
 }
 
 /** Old content leaves as a fast wave (lifting and fading); returns when it is done (ms). */

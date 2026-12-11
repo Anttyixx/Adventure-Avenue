@@ -62,7 +62,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       {
         tag: 'better',
         title: 'Every gold button floats',
-        text: 'All gold buttons in the action bar now float gently, like Roll: Build, Propose, Accept, Buy and Sell shares, Invest, Continue and more. Red buttons keep their nervous shake, and gold answers in pop-ups give a small hop. When building, the picked building’s details sit in their own floating box, and the hint before you pick is centered and split evenly over its lines.',
+        text: 'All gold buttons in the action bar now float gently, like Roll: Build, Propose, Accept, Buy and Sell shares, Invest, Continue and more. Red buttons keep their nervous shake, and gold answers in pop-ups give a small hop. When building, the picked building’s details sit in their own floating box that pops in with the rest of the bar, new details type in letter by letter like the bar’s other text, and the hint before you pick is centered and split evenly over its lines.',
       },
       {
         tag: 'fix',

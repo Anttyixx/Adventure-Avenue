@@ -603,7 +603,7 @@ hint)` in `ui/pick.ts`, `.q-hint`; bold parts with `bold()`, never HTML strings)
   for the longest one and never grows when a card is picked. Before a pick it shows a muted hint,
   20px (phones 15px), centered in that area (`.bp-live.empty`), its lines balanced
   (`text-wrap: balance`, never one word alone on the last line). New
-  details fade up in 0.2s (`.fresh`, off with reduced motion) and skip the bar's wave. Cards:
+  the box pops in with the bar's wave as one piece (it is a wave unit, `WAVE_UNIT` in `hud.ts`), and each new set of details waves in letter by letter like the bar's other text (`waveText`, off with reduced motion). Cards:
   14px inset tiles with an even 1px hairline (selected: gold tint, 2px inset gold ring, a soft
   gold glow, lifted 3px; unavailable = greyscale picture and muted text, still selectable to read
   why); how many more of a building the board allows is a row of `K.buildingLimit` dots above

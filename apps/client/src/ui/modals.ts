@@ -29,7 +29,7 @@ import { BUILDING_INFO, shortName } from '../names';
 import { buttonLabel, clear, fmt, h } from './dom';
 import { digitPicker } from './digits';
 import { SHOP_TIERS, STAR3_TIERS, propertyIconURL, tierFor } from '../art';
-import type { Hud } from './hud';
+import { waveText, type Hud } from './hud';
 import { marketView } from './market';
 import { propIconURL, type PropKey } from '../props';
 
@@ -709,18 +709,19 @@ export function buildPrompt(
   for (const def of BUILDABLE)
     det.append(h('div', { class: 'bp-ghost', 'aria-hidden': 'true' }, ...details(def.b)));
   det.append(live);
-  /** Show a building's details in the panel, or the hint when none is picked or pointed at. */
-  const describe = (b: BuildingKey | null) => {
+  /**
+   * Show a building's details in the panel, or the hint when none is picked or pointed at. New
+   * details wave in letter by letter, like the rest of the bar's text; the first hint comes in
+   * with the box itself, in the bar's own wave.
+   */
+  const describe = (b: BuildingKey | null, wave = true) => {
     clear(live);
     live.classList.toggle('empty', !b);
     if (!b) live.append(h('p', { class: 'bp-hint' }, empty));
     else live.append(...details(b));
-    // A fresh line fades in each time.
-    live.classList.remove('fresh');
-    void live.offsetWidth;
-    live.classList.add('fresh');
+    if (wave) waveText(live);
   };
-  describe(null);
+  describe(null, false);
   const cards: HTMLButtonElement[] = BUILDABLE.map((def) => {
     const key = (def.b === 'star3' ? 'star0' : def.b === 'circus' ? 'circus0' : def.b) as PropKey;
     // How many more can go up on this board (renovating counts the building being replaced).

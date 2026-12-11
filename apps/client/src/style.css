@@ -13913,15 +13913,6 @@ div.sl-inline label {
 .bp-note.bad {
   color: var(--bad);
 }
-.bp-live.fresh {
-  animation: bp-fresh 0.25s ease-out;
-}
-@keyframes bp-fresh {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-}
 /* Skip and Build fill the panel's width, Build the bigger of the two. */
 .bp-actions {
   display: grid;
@@ -14018,7 +14009,6 @@ div.sl-inline label {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bp-live.fresh,
   .bp-det {
     animation: none;
   }
