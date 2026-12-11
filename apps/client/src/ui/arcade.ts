@@ -177,7 +177,8 @@ export class ArcadeStage {
       if (!this.closed) hud.board.backdropMs = peeking ? 0 : BACKDROP_MS;
     });
     // Small screens: the whole game shrinks to fit rather than scrolling.
-    this.unfit = fitInLayer(this.box);
+    // Bigger in the grown action bar (small screens), where the game has the whole frame.
+    this.unfit = fitInLayer(this.box, 0.55, 1.6);
     // Over the player cards (centered with a centered action bar): blur the screen behind.
     this.unblur = blurOverCards(hud, this.box);
   }

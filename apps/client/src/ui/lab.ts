@@ -50,7 +50,7 @@ import { VentureView } from './games';
 import { irisToGame } from '../game-opening';
 import { HotSeat } from '../host';
 import { luckyReels, memoryBlocks, coinDerby, luckyWheel, treasureSplit } from '@aa/engine';
-import { Hud, LOG_STYLE_KEY, logStyle } from './hud';
+import { Hud, LOG_STYLE_KEY, growTest, logStyle } from './hud';
 import { paymentActivity, paymentLogMatches, preRollPrompt } from './activity';
 import { clearGuest, loadGuest, saveGuest } from '../save';
 import { mainMenu, openPlayerCard, pickMode } from './menu';
@@ -3797,6 +3797,17 @@ export async function openLab(app: HTMLElement, section?: string) {
         );
         window.setTimeout(() => hud.toggleInfo(cur().id), 700);
         result('Player page over a choice', await choice);
+      }),
+    );
+    // The growing action bar only shows on small screens; this tries it on any screen.
+    row(
+      s,
+      btn('Growing bar on any screen', () => {
+        growTest.any = !growTest.any;
+        hud.updateGrow();
+        hud.tick(
+          growTest.any ? 'Pop-ups now grow out of the bar on this screen.' : 'Back to the usual size rule.',
+        );
       }),
     );
     row(s, same('Info: game page'), same('Info: stocks page'), same('Info: properties page'), same('Guide'));

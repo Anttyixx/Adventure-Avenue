@@ -18749,3 +18749,195 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
   > :is(.prompt-center, .ab-chip, .toolbar) {
   z-index: 7;
 }
+
+/* The growing action bar (small screens, hud.ts updateGrow): while a pop-up that offers View
+   board is up (the stock market, the venture board, an arcade game, a player's page), the action
+   bar grows out of its place into one frame over the whole screen: the pop-up's view on top, the
+   bar's own controls along the bottom, the tab on the frame's top edge with View board on its
+   end. The toolbar and the info chip slide up out of the way; the board behind is blurred and
+   frozen (.hud.frozen). Laptops and bigger tablets keep the pop-up and the bar apart. */
+.ab-grow {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  visibility: hidden;
+}
+.hud.grown > .ab-grow {
+  visibility: visible;
+  pointer-events: auto;
+  background: rgba(16, 26, 51, 0.3);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.ab-grow.ungrowing {
+  visibility: visible;
+}
+.ab-grow-box {
+  position: absolute;
+  left: calc(8px + env(safe-area-inset-left, 0px));
+  right: calc(8px + env(safe-area-inset-right, 0px));
+  top: calc(22px + env(safe-area-inset-top, 0px));
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+  border-radius: 18px;
+  background: rgba(16, 26, 51, 0.97);
+  border: 2px solid var(--pc, var(--glass-line));
+  box-shadow:
+    0 0 0 4px rgba(0, 0, 0, 0.12),
+    0 12px 30px rgba(0, 0, 0, 0.35);
+}
+/* The bar itself becomes the frame's bottom strip: no box of its own, full width. */
+.hud.grown.grown > .prompt-center {
+  left: calc(10px + env(safe-area-inset-left, 0px));
+  right: calc(10px + env(safe-area-inset-right, 0px));
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  width: auto;
+  max-width: none;
+  max-height: calc(100% - 120px);
+  margin: 0;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border: 0;
+  border-top: 1px solid var(--glass-line);
+  border-radius: 0 0 16px 16px;
+  box-shadow: none;
+}
+/* The pop-up fills the frame above the bar, without a box of its own either. */
+.hud.grown.grown > :is(.stock-layer, .venture-layer, .arcade-layer, .info-layer) {
+  --free-left: 0px;
+  --free-right: 0px;
+  --top-free: calc(38px + env(safe-area-inset-top, 0px));
+  --venture-ask: calc(var(--ask-free, 120px) + 4px);
+  padding: var(--top-free) calc(14px + env(safe-area-inset-right, 0px)) calc(var(--ask-free, 120px) + 4px)
+    calc(14px + env(safe-area-inset-left, 0px));
+  place-items: center;
+  justify-items: center;
+}
+.hud.grown.grown > .over-cards:not([hidden]) {
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.hud.grown.grown > :is(.stock-layer, .venture-layer, .arcade-layer, .info-layer) > * {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+/* The bottom strip is as wide as the screen: what the deal or the bet says on the left, the
+   controls on the right. */
+.hud.grown .stock-bar > .m-card {
+  margin-right: auto;
+}
+.hud.grown .aa {
+  flex-direction: row;
+  align-items: center;
+}
+.hud.grown .aa > .aa-text {
+  flex: 1 1 auto;
+}
+/* The tab already names the stock pop-up. */
+.hud.grown .stock-pop > .modal-head {
+  display: none;
+}
+/* What's inside fades in once the frame has grown around it. */
+.hud.growing > .prompt-center > *,
+.hud.growing > :is(.stock-layer, .venture-layer, .arcade-layer, .info-layer) > * {
+  animation: ab-grow-in 0.28s 0.24s both;
+}
+@keyframes ab-grow-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+/* The toolbar and the info chip slide up out of the way while the bar is grown. */
+.hud > :is(.toolbar, .top-left) {
+  transition:
+    transform 0.3s cubic-bezier(0.2, 0.9, 0.25, 1) 0.12s,
+    opacity 0.25s 0.12s;
+}
+.hud.grown > :is(.toolbar, .top-left) {
+  transform: translateY(-70px);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 0.28s cubic-bezier(0.4, 0, 0.6, 1),
+    opacity 0.2s;
+}
+.hud.grown > .toolbar > :nth-child(2) {
+  transition-delay: 0.03s;
+}
+/* View board on the end of the tab (status-chip.ts places it). */
+.ab-view {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 8;
+  box-sizing: border-box;
+  height: 26px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 9px;
+  border: 2px solid #b07c00;
+  background: var(--accent);
+  color: #3b2a00;
+  font: 700 13px/1 var(--body);
+  white-space: nowrap;
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transform: scale(0.6);
+  transition:
+    opacity 0.15s,
+    transform 0.2s,
+    visibility 0s 0.15s;
+}
+.ab-view.show {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition:
+    opacity 0.22s 0.3s,
+    transform 0.34s 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.ab-view:hover {
+  filter: brightness(1.08);
+}
+.ab-view:active {
+  transform: scale(0.94);
+}
+.ab-view:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+/* An eye. */
+.ab-view-eye {
+  position: relative;
+  width: 14px;
+  height: 9px;
+  border: 2px solid currentColor;
+  border-radius: 50% / 60%;
+}
+.ab-view-eye::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px;
+  border-radius: 50%;
+  background: currentColor;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hud.growing > .prompt-center > *,
+  .hud.growing > :is(.stock-layer, .venture-layer, .arcade-layer, .info-layer) > * {
+    animation: none;
+  }
+}

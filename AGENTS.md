@@ -147,7 +147,10 @@ Requests refer to parts of the game by these names:
     browser allows it), **Quit game** (the game is saved at the start of each turn) and **Resume**.
     Sound lives only in the Music chip.
   - **action bar** (`.prompt-center`): the current player's options at the bottom, or the
-    **status line** when no options are up; it morphs between the two. `ui/status-messages.ts` gives new action phases priority over old results, protects brief in-phase overlays and debounces idle activity; actual choices interrupt stale announcements.
+    **status line** when no options are up; it morphs between the two. On small screens it
+    becomes the **growing action bar** (`Hud.updateGrow`, `.hud.grown`): while a pop-up that
+    offers View board is up, the bar grows into one full-screen frame with the pop-up above its
+    controls, the toolbar slides away and **View board** rides on the end of the bar's tab. `ui/status-messages.ts` gives new action phases priority over old results, protects brief in-phase overlays and debounces idle activity; actual choices interrupt stale announcements.
   - **player cards** (`.pcard`): bottom right, shown as a **List** or a **Stack** (the stack also
     keeps an internal saved `smart` mode). Pointing at a card's character shows the **player glance** (`.pc-glance`, `Hud.showGlance`: their effects at a glance); clicking the character opens that player's page (drawn by
     `ui/overview.ts`), with a button per player in the action bar. Hidden stack cards use size

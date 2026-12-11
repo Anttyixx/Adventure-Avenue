@@ -74,13 +74,14 @@ export function blurOverCards(hud: Hud, box: HTMLElement): () => void {
 
 /**
  * Shrink a pop-up or game board (CSS zoom) when its contents don't fit the room its layer gives
- * it (small phone screens), instead of cutting them off or making them scroll. Rechecked as its
- * contents or the window change. Returns the function that stops it.
+ * it (small phone screens), instead of cutting them off or making them scroll. In the grown action
+ * bar it may instead grow, up to `grow` times its size, to fill the frame. Rechecked as its
+ * contents, its room or the window change. Returns the function that stops it.
  */
 /** A pop-up that would have to shrink below this to fit beside the player cards spreads over them instead. */
 const OVER_BEFORE_SHRINK = 0.9;
 
-export function fitInLayer(box: HTMLElement, min = 0.55): () => void {
+export function fitInLayer(box: HTMLElement, min = 0.55, grow = 1): () => void {
   let busy = false;
   const fit = () => {
     const layer = box.parentElement;
@@ -94,7 +95,9 @@ export function fitInLayer(box: HTMLElement, min = 0.55): () => void {
     const cs = getComputedStyle(layer);
     // The room beside the cards: the layer's, or less where the pop-up's own limit keeps it
     // narrower (the stock pop-up's max-width).
-    const limit = parseFloat(getComputedStyle(box).maxWidth);
+    const maxW = getComputedStyle(box).maxWidth;
+    // (A percentage is a share of the layer, not a limit of its own.)
+    const limit = maxW.endsWith('px') ? parseFloat(maxW) : NaN;
     const roomW = Math.min(
       layer.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight),
       Number.isFinite(limit) ? limit : Infinity,
@@ -103,7 +106,9 @@ export function fitInLayer(box: HTMLElement, min = 0.55): () => void {
     // Its natural size: everything inside it, even what would have to scroll.
     const w = Math.max(box.scrollWidth, box.offsetWidth);
     const hgt = Math.max(box.scrollHeight, box.offsetHeight);
-    let z = Math.min(1, roomW / w, roomH / hgt);
+    // In the grown action bar (small screens, Hud.updateGrow) it may also grow to fill the frame.
+    const most = layer.parentElement?.classList.contains('grown') ? grow : 1;
+    let z = Math.min(most, roomW / w, roomH / hgt);
     // Before shrinking it much, let it spread over the player cards (blurred behind) if that is
     // what it needs: the layer drops the room it keeps for them.
     if (z < OVER_BEFORE_SHRINK && roomW / w < OVER_BEFORE_SHRINK) {
@@ -112,9 +117,9 @@ export function fitInLayer(box: HTMLElement, min = 0.55): () => void {
         layer.clientWidth -
         parseFloat(getComputedStyle(layer).paddingLeft) -
         parseFloat(getComputedStyle(layer).paddingRight);
-      z = Math.min(1, wide / w, roomH / hgt);
+      z = Math.min(most, wide / w, roomH / hgt);
     }
-    if (roomW > 0 && roomH > 0 && z < 0.98) {
+    if (roomW > 0 && roomH > 0 && Math.abs(z - 1) > 0.02) {
       box.style.maxHeight = 'none';
       box.style.maxWidth = 'none';
       box.style.zoom = String(Math.max(min, z));
@@ -123,6 +128,8 @@ export function fitInLayer(box: HTMLElement, min = 0.55): () => void {
   };
   const watch = new ResizeObserver(() => requestAnimationFrame(fit));
   watch.observe(box);
+  // The room changes when the action bar grows or shrinks around it (the layer's padding).
+  if (box.parentElement) watch.observe(box.parentElement);
   const kids = new MutationObserver(() => requestAnimationFrame(fit));
   kids.observe(box, { childList: true, subtree: true });
   window.addEventListener('resize', fit);

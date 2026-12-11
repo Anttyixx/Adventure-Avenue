@@ -23,6 +23,8 @@ const LIFT = 8;
  * edge overlaps. */
 const TAB_H = 34;
 const TAB_OVERLAP = 6;
+/** How long the tab follows the growing frame frame by frame. */
+const GROW_FOLLOW_MS = 700;
 
 export class StatusChip {
   el = h('div', { class: 'ab-chip', 'aria-hidden': 'true' });
@@ -67,9 +69,26 @@ export class StatusChip {
     return this.mode === 'ask' && this.bar.classList.contains('show');
   }
 
-  /** How far the tab reaches above the bar while it is up (0 otherwise). */
+  /** How far the tab reaches above the bar while it is up (0 otherwise, and while grown). */
   get headroom() {
-    return this.raised ? this.tabH - TAB_OVERLAP : 0;
+    return this.raised && !this.frameEl ? this.tabH - TAB_OVERLAP : 0;
+  }
+
+  /**
+   * The growing action bar (`Hud.updateGrow`): while `frame` is set, the tab sits on its top edge
+   * instead of the bar's, and `side` (View board) rides on the tab's end, which widens to hold it.
+   */
+  private frameEl: HTMLElement | null = null;
+  private side: HTMLElement | null = null;
+  private sideW = 0;
+  grow(frame: HTMLElement | null, side: HTMLElement | null) {
+    this.frameEl = frame;
+    if (this.side && this.side !== side) this.side.classList.remove('show');
+    this.side = side;
+    this.sideW = side ? side.offsetWidth || 104 : 0;
+    if (this.mode === 'ask') this.measure();
+    this.move(false);
+    this.kick(GROW_FOLLOW_MS);
   }
 
   /** The bar's size at the end of its current resize (set by `Hud.morphAsk`). */
@@ -234,6 +253,8 @@ export class StatusChip {
       s.width = `${max}px`;
       w = max;
     }
+    // Grown: room on the tab's end for View board.
+    if (this.side) w += this.sideW + 10;
     this.tabW = Math.ceil(w);
     this.tabH = Math.max(TAB_H, Math.ceil(this.el.offsetHeight));
     Object.assign(s, keep);
@@ -254,6 +275,16 @@ export class StatusChip {
     if (!bar.classList.contains('show') || bar.hidden) return null;
     const base = this.root.getBoundingClientRect();
     const b = bar.getBoundingClientRect();
+    // Grown: the tab straddles the frame's top edge, at its left.
+    if (this.frameEl && (this.mode === 'ask' || this.coverBar)) {
+      const f = this.frameEl.getBoundingClientRect();
+      return {
+        l: f.left - base.left + 14,
+        t: f.top - base.top - this.tabH / 2,
+        w: this.tabW,
+        h: this.tabH,
+      };
+    }
     if (this.mode === 'ask') {
       // Head for where the bar will be once it finishes resizing, not where it is this frame, so
       // the tab flies straight to its corner instead of landing short and sliding along. The bar
@@ -299,6 +330,27 @@ export class StatusChip {
     return { l: b.left - base.left + 12, t: b.top - base.top + (b.height - 28) / 2, w: 28, h: 28 };
   }
 
+  /** Put View board on the end of the tab (or on the frame's top edge when there is no tab). */
+  private placeSide(r: Rect) {
+    const s = this.side;
+    if (!s || !this.frameEl) return;
+    const sh = s.offsetHeight || 26;
+    let l: number;
+    let t: number;
+    if (this.mode === 'ask' || this.coverBar) {
+      l = r.l + r.w - this.sideW - 5;
+      t = r.t + (r.h - sh) / 2;
+    } else {
+      const base = this.root.getBoundingClientRect();
+      const f = this.frameEl.getBoundingClientRect();
+      l = f.left - base.left + 14;
+      t = f.top - base.top - sh / 2;
+    }
+    s.style.left = `${l}px`;
+    s.style.top = `${t}px`;
+    s.classList.add('show');
+  }
+
   private tick = (now: number) => {
     this.frame = 0;
     const goal = this.target();
@@ -335,7 +387,9 @@ export class StatusChip {
       }
       this.at = r;
       Object.assign(el.style, { left: `${r.l}px`, top: `${r.t}px`, width: `${r.w}px`, height: `${r.h}px` });
+      this.placeSide(r);
     } else {
+      this.side?.classList.remove('show');
       this.at = null;
       this.anim = null;
     }

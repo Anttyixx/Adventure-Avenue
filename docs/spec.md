@@ -718,6 +718,20 @@ like "Take 20 shares" keeps a normal, slightly bigger button size instead of fil
 held, then "Price per share: Free". Picking a
 district in the table or on the mini map plays the click sound.
 
+**Growing action bar (small screens):** on phones, small tablets and small windows (540px tall or
+less, or under 1100px wide and under 700px tall), a pop-up that pairs a view with the action bar
+(the stock market, the venture board, the arcade games, a player's page) doesn't sit above a small
+bar. Instead the action bar **grows** out of its place into one frame over the whole screen (8px
+from the edges, the board blurred and still behind it): the pop-up's view fills the top, the bar's
+own controls run along the bottom (what the deal or bet says on the left, the buttons on the
+right), and the bar's tab sits on the frame's top edge. The toolbar and the info chip slide up out
+of the way while it is grown. **View board** is a gold button on the end of the tab: tapping it
+shrinks the frame back into the bar, the pop-up goes, and the toolbar slides back (with **Back** in
+it, and zoom working) while the player looks at the board; Back grows the bar again. When the
+pop-up closes, the frame shrinks back into the bar. The arcade games grow (up to 1.6 times) to fill
+the frame. Bigger screens (laptops, 1024x768 tablets and up) keep the pop-up and the bar apart, as
+below. Choices made on the board (trades, auctions, renovating) keep the small bar.
+
 **View board chip:** whenever a pop-up is on screen (the stock market, the venture board, an
 arcade game, the info pop-up), a **View board** chip pops in at the top right, just left of the
 zoom chip, and pulses with a gold glow to catch the eye (a steady glow with reduced motion). Tapping

@@ -621,6 +621,37 @@ const yes = await hud.prompt(
 );
 ```
 
+### 5.3b Growing action bar (small screens)
+
+- **Purpose:** on short screens a pop-up and a small action bar beside the player cards waste
+  space and squeeze each other, so the bar **becomes** the pop-up.
+- **When** (`hud.ts` `updateGrow`, `growScreen`): a pop-up that offers View board
+  (`offerViewBoard`: the stock market, the venture board, the arcade games, a player's page) is
+  up, the player isn't looking at the board, and the screen is 540px tall or less, or under
+  1100px wide and under 700px tall (phones, 1024x640 tablets). Never on upright screens.
+  Laptops and 1024x768 tablets and up keep the pop-up and bar apart. The UI Lab's "Growing bar on
+  any screen" (`growTest`) forces it.
+- **Anatomy:** `.ab-grow` (first child of the HUD, so the pop-up layers draw over it) is the
+  backdrop: a 30% navy wash with a 6px blur over the frozen board. Its child `.ab-grow-box` is the
+  frame: 8px from the sides and bottom, 22px from the top (room for the tab), radius 18px, 97% navy,
+  2px border in the bar's `--pc`, the bar's shadow. The bar (`.hud.grown > .prompt-center`) is the
+  frame's bottom strip: full width, no background, border or shadow of its own, a 1px line on
+  top; `.stock-bar`'s summary card and `.aa`'s text sit left with the controls pushed right. The
+  pop-up layer fills the frame above the bar (`--top-free` 38px, `--ask-free` from the bar) with
+  its own box made transparent (no background, border or shadow); the stock pop-up drops its
+  heading (the tab names it). The tab (`StatusChip.grow`) straddles the frame's top edge at the
+  left (half above), widened to hold **View board** (`.ab-view`): a 26px gold pill (accent fill,
+  `#b07c00` 2px border, bold 13px, an eye icon) on its right end; with no tab it sits alone on the
+  frame's top edge.
+- **Motion:** growing, the frame animates from the bar's rect to its own (480ms,
+  `cubic-bezier(0.2, 0.9, 0.25, 1)`) while the tab follows it; the bar's content and the pop-up
+  fade up 6px after 240ms (`.hud.growing`); the toolbar and the info chip slide up 70px and fade.
+  Shrinking (View board, or the pop-up closing) is the same backwards in 380ms (`.ungrowing` keeps
+  the frame up), fading to 60%, and the toolbar slides back after 120ms. View board pops in with a
+  spring after 300ms. Reduced motion: no animations.
+- **Fitting:** `fitInLayer(box, min, grow)` may zoom a box _up_ to `grow` in the grown frame (the
+  arcade games use 1.6); it watches the layer's size so it refits when the bar grows or shrinks.
+
 ### 5.4 Side panel (right edge) — Board settings, tile info, Tiles pane
 
 - **Purpose:** edit settings or a list while the board stays visible and live.
@@ -1683,7 +1714,8 @@ dim the board (`.stock-layer > .modal.stock-pop`, only the pop-up catches clicks
 `--top-free` + 8px to `--ask-free` + 8px, it lines up with the action bar (centered, or on the left
 with `.ab-left`) and never slides to dodge the cards (covering them darkens the screen,
 `blurOverCards`), and it never scrolls: `overflow: hidden`, `fitInLayer` zooms it down to fit). On
-small screens (`FILL_SCREENS`: 500px tall or less, or 760px wide or less) the layer gets `.fill`:
+small screens (`FILL_SCREENS`: 500px tall or less, or 760px wide or less; the growing action bar
+below takes over on those) the layer gets `.fill`:
 the pop-up fills the room (2px under the toolbar, 8px from the sides, over the player cards, 4px
 above the action bar) and the layer behind it is a 30% navy wash with a 6px backdrop blur over the frozen board
 (see `.over-cards`); the toolbar and the action bar stay above it (`z-index: 7`). **Fitted market**

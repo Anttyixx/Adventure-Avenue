@@ -40,6 +40,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: 'Teammates, easier to follow',
     features: [
       {
+        tag: 'new',
+        title: 'Pop-ups use the whole phone screen',
+        text: 'On phones and small tablets, the stock market, venture cards, arcade games and player pages now grow out of the action bar to fill the screen, with your choices along the bottom. Tap View board on the tab to shrink it back and look at the board, then Back to return. Bigger screens keep the pop-up and the bar apart.',
+      },
+      {
         tag: 'rules',
         title: 'A new kind of taxi ride',
         text: 'The taxi now drives straight to where you pick, so it works on every board, even ones in separate pieces. You can ride to any property someone owns, or to the bank, and nothing happens when you get there (no fee to pay). If nobody owns a property yet, it takes you straight to the bank.',

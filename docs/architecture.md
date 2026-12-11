@@ -307,6 +307,15 @@ the choice; `status()` shows what is happening; `updateInsets()` moves it bottom
 Stocks, Properties and layout chips under them, tooltips, banners,
 and modals (`modal()` for any centered dialog). It re-renders from the state on `render(G)`.
 
+**Growing action bar** (`Hud.updateGrow`): on small screens (`growScreen`) the pop-ups that offer
+View board (`offerViewBoard`, which also hears them close, and `setPeek`) don't sit above the
+bar: `.hud.grown` turns the action bar into the bottom strip of one full-screen frame
+(`.ab-grow-box`, animated from the bar's rect with the Web Animations API), the pop-up layer
+fills the frame above it, the toolbar slides away, and the status chip (`StatusChip.grow`)
+moves its tab to the frame's top edge with the View board button (`.ab-view`) on its end. The
+pop-up modules need no changes of their own: it is all the HUD, the chip and CSS. It is
+rechecked whenever a pop-up offers or drops View board, on a peek and on every resize.
+
 Hidden stack cards use CSS size containment and stretch within the front card's grid row;
 status rows on hidden cards never change that row's height. Opened/popped cards retain their
 natural height. `Hud.glide` samples current positions but uses explicit intended depth transforms
@@ -418,7 +427,7 @@ second):
   that keeps changing** (the board, floating player cards): the blur is redone every frame, and
   measured with the CPU slowed 4x it halved the arcade's frame rate (about 21 vs 50 frames a
   second). So while a pop-up's blurred wash is up (`.over-cards`, which the phones' full-screen
-  `.stock-layer.fill` also gets), everything behind it is frozen: `Hud.updateLock` sets
+  `.stock-layer.fill` also gets, or the growing action bar's `.ab-grow`), everything behind it is frozen: `Hud.updateLock` sets
   `BoardView.frozen` (the board draws one last frame, then nothing until unfrozen) and `.hud.frozen`
   (animations under the wash paused), so the blur is worked out once. The `.hud::after` strip
   under a spread action bar has no pop-up to freeze for, so it stays a plain wash. The arcade also
