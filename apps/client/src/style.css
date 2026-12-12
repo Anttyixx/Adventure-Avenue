@@ -4854,34 +4854,9 @@ input[type='range'] {
   border-left: 2px solid var(--pc);
   border-right: 2px solid var(--pc);
 }
-/* The viewer's column: a soft glow in their color that pulses slowly. It sits over the column
-   (never catching taps), mostly inside it, spilling only into the 3px gaps between columns. */
+/* The table's wrapper: the reference for anything laid over the table. */
 .m-grid-wrap {
   position: relative;
-}
-.m-glow {
-  position: absolute;
-  pointer-events: none;
-  border-radius: 8px;
-  box-shadow:
-    0 0 4px 1px var(--pc),
-    inset 0 0 10px -2px var(--pc);
-  animation: m-glow 2.4s ease-in-out infinite;
-}
-@keyframes m-glow {
-  0%,
-  100% {
-    opacity: 0.3;
-  }
-  50% {
-    opacity: 0.85;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .m-glow {
-    animation: none;
-    opacity: 0.6;
-  }
 }
 .m-grid tbody tr:nth-last-child(2) .m-cell {
   border-bottom: 2px solid var(--pc);

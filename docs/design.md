@@ -1794,10 +1794,8 @@ by one, wrapping from the last district to the first. Its holder columns come fr
 `holderColumns`: one per player, or in Teams one per team (`.m-ph.pair`: both faces side by side
 in `.m-ph-faces`, 2px apart, on the team's color; `columnShares` counts a shared holding once). The viewer's column (`marketView`'s `viewer`: the
 trader in `stockModal`/`districtStockModal`; on the stocks info page `hud.myPid`, else
-`hud.activePid`) is marked `.mine`, and `placeGlow` lays `.m-glow` over it (absolute in the
-`.m-grid-wrap`, `pointer-events: none`, 8px radius): `0 0 4px 1px --pc` plus an inset 10px glow,
-its opacity pulsing 0.3 to 0.85 over 2.4s (still at 0.6 with reduced motion). The outer glow fits
-the table's 3px column gaps, so it covers nothing.
+`hud.activePid`) is marked `.mine`; it has no glow of its own (a pulsing frame was tried, but measured before
+the action panel had its size it showed as a stray blob).
 Tall narrow screens (760px wide or less,
 600px tall or more) bring back the title, map and shop cards above the table. The live auction
 uses the same frame, and the decision is in the action bar (`.stock-bar`):

@@ -44,6 +44,11 @@ export const CHANGELOG: ChangelogEntry[] = [
         title: 'The action bar bounces',
         text: 'When the action bar, the status line or the action panel changes size, it winds up a touch as it sets off and bounces a little past its new size as it lands. The action panel also opens and closes a bit faster: opening, the pop-up’s pieces, boxes included, pop in one after another as the panel finishes opening; closing, it shrinks straight away, closing over the pop-up as its pieces fade out one by one, its width and height shrinking together. Its background is now the same solid navy as the action bar, so the board no longer shows through.',
       },
+      {
+        tag: 'fix',
+        title: 'No stray glow in the stock market',
+        text: 'A faint glowing blob under your column in the stock market table is gone.',
+      },
     ],
     extras: [],
   },

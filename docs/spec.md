@@ -772,11 +772,7 @@ column is at least 46px wide. In **Teams** the table has one column per team ins
 player, headed by both teammates' faces side by side in the team's color, with the team's shares
 (a solo player keeps a column of their own). In **Partners** each player keeps a column of their own
 (they hold their own stock), but teammates' columns sit side by side, their headers joined into one
-tab in the team's color. The column of the player looking (the one buying or
-selling, or, when just viewing, this device's player online or whoever's turn it is on one device)
-has a soft glow around it in their color (their team's in Teams) that slowly pulses brighter and
-dimmer; it stays in the thin gaps around the column, so it never covers anything, and it holds
-still for players who turn motion down. **It never scrolls.** It sits between the toolbar and the action bar,
+tab in the team's color. **It never scrolls.** It sits between the toolbar and the action bar,
 lined up with the action bar: centered on the screen when the bar is centered, on the left when
 the bar sits bottom left. Centered, it is no wider than leaves the same gap to the player cards on
 both sides; when it is too big for its room it shrinks to fit, and when it would have to shrink a

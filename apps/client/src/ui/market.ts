@@ -51,7 +51,7 @@ export function marketView(
    */
   opts: {
     split?: boolean;
-    /** The player looking (buying, selling or just viewing): their column glows in their color. */
+    /** The player looking (buying, selling or just viewing): their column is marked `.mine`. */
     viewer?: number;
   } = {},
 ): HTMLElement {
@@ -102,29 +102,6 @@ export function marketView(
     clear(grid);
     grid.classList.toggle('all', shown >= n);
     grid.append(holdingsGrid(G, sel, select, order, opts.viewer));
-    placeGlow();
-  };
-  /**
-   * The viewer's column glow: a frame laid over the column (it never catches taps), sized from
-   * the column's heading to its last cell so it follows the table as it redraws or resizes.
-   */
-  const placeGlow = () => {
-    const table = grid.querySelector<HTMLElement>('table');
-    const top = table?.querySelector<HTMLElement>('th.mine');
-    const cells = table?.querySelectorAll<HTMLElement>('td.mine');
-    const last = cells?.[cells.length - 1];
-    grid.querySelector('.m-glow')?.remove();
-    if (!table || !top || !last || !top.offsetWidth) return;
-    const left = table.offsetLeft + top.offsetLeft;
-    const y = table.offsetTop + top.offsetTop;
-    const color = getComputedStyle(top).getPropertyValue('--pc');
-    grid.append(
-      h('div', {
-        class: 'm-glow',
-        'aria-hidden': 'true',
-        style: `--pc:${color};left:${left}px;top:${y}px;width:${top.offsetWidth}px;height:${table.offsetTop + last.offsetTop + last.offsetHeight - y}px`,
-      }),
-    );
   };
   const draw = () => {
     clear(mapWrap);
@@ -160,7 +137,7 @@ export function marketView(
     if (fit !== shown) {
       shown = fit;
       drawTable();
-    } else placeGlow();
+    }
     fitMap();
   }).observe(grid);
   if (split) new ResizeObserver(() => root.isConnected && fitMap()).observe(root);
@@ -382,7 +359,7 @@ function holdingsGrid(
   viewer?: number,
 ): HTMLElement {
   const players = holderColumns(G);
-  /** Marks the viewer's column (see `placeGlow`). */
+  /** Marks the viewer's column. */
   const mine = (col: Player[]) => (col.some((p) => p.id === viewer) ? 'mine' : '');
   /** Partners: teammates' own columns sit side by side; round only the pair's outer corners. */
   const mate = (i: number) => {
