@@ -371,6 +371,13 @@ function leaveCopy(bar: HTMLElement, copy: BarCopy, box: DOMRect) {
   window.setTimeout(() => layer.remove(), waveOut(layer));
 }
 
+/** How open the action panel is (0 to 1) when its pop-up's pieces start popping in. */
+const PART_IN_AT = 0.9;
+/** Over how long (ms) the pieces start, one after another. */
+const PART_IN_SPREAD = 420;
+/** How long (ms) each piece takes to pop in. */
+const PART_IN_MS = 560;
+
 /**
  * When a `bounceFrames` resize lasting `ms` is `t` of the way there (0 to 1), in ms. (Its main
  * stretch eases out, so it gets far fast: roughly the inverse of that curve.)
@@ -398,13 +405,14 @@ function spread(times: number[], gap: number): number[] {
 }
 
 /**
- * The pop-up's pieces (`outUnits`: rows, cards, buttons) pop in one by one as the action panel
- * grows from `from` to `to` over `ms` (after `delay`): each as the panel's edges pass over its
- * middle, with a short rise and a little overshoot, like the pieces of the bar's content. Each is
- * hidden until its turn.
+ * The pop-up's pieces (`outUnits`: rows, cards, buttons) pop in one by one once the action panel,
+ * growing from `from` to `to` over `ms` (after `delay`), is 90% open: in the order its edges
+ * passed over them (bottom first), with a slow rise and a little overshoot, like the pieces of the
+ * bar's content. Each is hidden until its turn.
  */
 function popInParts(layer: HTMLElement, from: DOMRect, to: DOMRect, ms: number, delay: number) {
   const units = outUnits(layer);
+  const start = delay + bounceTime(PART_IN_AT, ms);
   const times = spread(
     units.map((u) => {
       const r = u.getBoundingClientRect();
@@ -415,12 +423,12 @@ function popInParts(layer: HTMLElement, from: DOMRect, to: DOMRect, ms: number, 
         edgeReach(from.right, to.right, x, 0),
         edgeReach(from.left, to.left, x, 0),
       );
-      return delay + Math.max(0, bounceTime(t, ms) - 30);
+      return start + t * PART_IN_SPREAD;
     }),
-    14,
+    Math.min(24, PART_IN_SPREAD / Math.max(1, units.length)),
   );
   units.forEach((el, i) => {
-    const timing = { duration: 340, delay: times[i], fill: 'backwards' as const };
+    const timing = { duration: PART_IN_MS, delay: times[i], fill: 'backwards' as const };
     // The rise adds to any motion the piece has of its own; the fade replaces its opacity.
     el.animate(
       [

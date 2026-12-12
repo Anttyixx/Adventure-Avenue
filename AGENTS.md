@@ -158,7 +158,7 @@ Requests refer to parts of the game by these names:
     screen with the pop-up above its controls, the toolbar slides away and **View board** rides on
     the end of the bar's tab; looking at the board, the bar says so and holds Back
     (`Hud.syncPeekBar`). It morphs like the status line does: the old content waves out, the bar
-    resizes (`morphPanel`), the new content waves in and the pop-up's pieces pop in one by one as the growing panel's edges reach them (`popInParts`);
+    resizes (`morphPanel`), the new content waves in and the pop-up's pieces pop in one by one once the panel is 90% open (`popInParts`);
     shrinking, the panel closes over a still copy of the pop-up (`ghostLayers`), its pieces fading
     as the edges reach them (`popOutParts`), with the tab keeping its heading (`StatusChip.hold`), the board stays frozen until halfway
     (`closeFreeze`) and the bar's content waves in after. Growing waits for the
