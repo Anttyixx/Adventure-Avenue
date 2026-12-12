@@ -326,10 +326,10 @@ pops the pop-up's parts in. `.panel-morph` draws the bar like the panel while it
 blur or glow), and `morphAsk` stands down until the resize is done.
 Growing is deferred a microtask after `offerViewBoard` (pop-ups draw their content after offering
 View board), and `updateInsets` measures the panel's bottom row (`--ask-free`) from its visible
-pieces only. Shrinking holds the full panel while `ghostLayers` pops a still copy of the pop-up
-out (the closing pop-up may already be removed); a frame in, `applyGrow` switches the HUD out of
-the panel's layout and starts `morphPanel` with a delay for the rest of the hold, so no heavy
-layout lands mid-shrink. The tab holds its heading (`StatusChip.hold`) and the board stays
+pieces only. Shrinking swaps the pop-up for a still copy (`ghostLayers`; the closing pop-up may already be
+removed); a frame in, `applyGrow` switches the HUD out of the panel's layout and `morphPanel`
+shrinks the panel at once, clipping the copy to it and fading its pieces as its edges reach them
+(`popOutParts`). The tab holds its heading (`StatusChip.hold`) and the board stays
 frozen (`closeFreeze`) until halfway through the shrink. `morphPanel` only finishes the bar's
 finite animations before measuring (finishing its looping glow would throw).
 Looking at the board from it, `syncPeekBar` shows a Back bar (`.peek-bar`) standing in for

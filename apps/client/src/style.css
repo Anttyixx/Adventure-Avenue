@@ -18829,6 +18829,17 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
   animation: none;
   box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.12);
 }
+/* Only its left, top, width and height move (morphPanel's keyframes, .panel-moving): the other edges and the
+   limits stay out of the way, so every browser moves all four together on a direct path. */
+.hud > .prompt-center.panel-moving {
+  right: auto !important;
+  bottom: auto !important;
+  margin: 0 !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: none !important;
+  max-height: none !important;
+}
 /* The tab stays on top of the resizing panel's edge (it keeps the pop-up's heading as it shrinks). */
 .hud.hud.hud.hud:has(> .prompt-center.panel-morph) > .ab-chip {
   z-index: 8;
@@ -18876,12 +18887,16 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
   /* (Some parts set their own visibility: nothing inside can undo a zero opacity.) */
   opacity: 0 !important;
 }
-.hud > .hud.panel-ghost {
-  z-index: 6;
+/* The closing pop-up's still copy: over the panel (which a closing pop-up raises to 7), under
+   the tab (8). */
+.hud.hud.hud > .hud.panel-ghost {
+  z-index: 7;
   pointer-events: none;
 }
 .hud.panel-ghost * {
   pointer-events: none !important;
+  /* A still copy: copying restarts the pop-up's own opening animations (which start invisible). */
+  animation: none !important;
 }
 /* The pop-up's wash catches no taps on the panel (the panel's own wash does). */
 .hud.grown.grown > .over-cards:not([hidden]) {

@@ -404,19 +404,62 @@ function popInParts(layer: HTMLElement, delay: number) {
   });
 }
 
-/** The parts pop out (last first), sinking and shrinking away; returns when they are gone (ms). */
-function popOutParts(layer: HTMLElement): number {
-  const parts = panelParts(layer).reverse();
-  const step = partStep(parts.length, 80);
-  parts.forEach((el, i) =>
-    el.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(8px) scale(0.9)' }], {
-      duration: 130,
-      delay: i * step,
-      easing: 'ease-in',
-      fill: 'forwards',
-    }),
-  );
-  return 130 + parts.length * step;
+/**
+ * The pieces of a closing pop-up's copy (`root`, the stand-in HUD) that leave one by one: rows,
+ * cards, buttons and the like, about 30 of them.
+ */
+function outUnits(root: HTMLElement): HTMLElement[] {
+  const area = (el: Element) => {
+    const r = el.getBoundingClientRect();
+    return r.width * r.height;
+  };
+  const shown = (el: Element) =>
+    [...el.children].filter((k): k is HTMLElement => k instanceof HTMLElement && area(k) > 0);
+  const whole = Math.max(1, area(root));
+  const units = shown(root).map((el) => ({ el, a: area(el) }));
+  // Split the biggest piece into its children, again and again, until there are enough pieces,
+  // never splitting one smaller than a twentieth of the pop-up (a row, a card, a button).
+  for (let n = 0; n < 60 && units.length < 30; n++) {
+    let best = -1;
+    units.forEach((u, k) => {
+      if (u.a > whole / 20 && shown(u.el).length && (best < 0 || u.a > units[best].a)) best = k;
+    });
+    if (best < 0) break;
+    const kids = shown(units[best].el).map((el) => ({ el, a: area(el) }));
+    units.splice(best, 1, ...kids);
+  }
+  return units.map((u) => u.el);
+}
+
+/**
+ * The closing pop-up's copy (`root`) leaves as the panel shrinks from `from` to `to` over `ms`:
+ * each piece shrinks and fades just before the panel's top or right edge reaches it (top and
+ * right first). Returns when the last one is gone (ms).
+ */
+function popOutParts(root: HTMLElement, from: DOMRect, to: DOMRect, ms: number): number {
+  const units = outUnits(root);
+  let last = 0;
+  const reach = (part: number, whole: number) => (whole > 1 ? Math.max(0, part / whole) : 1);
+  for (const u of units) {
+    const r = u.getBoundingClientRect();
+    // How far through the shrink each edge gets to it (0 at once, 1 at the end).
+    const t = Math.min(
+      reach(r.bottom - from.top - r.height * 0.5, to.top - from.top),
+      reach(from.right - r.right + r.width * 0.5, from.right - to.right),
+      reach(r.left - from.left + r.width * 0.5, to.left - from.left),
+      1,
+    );
+    // The edges move fast early on (ease-out): their time runs ahead of the distance.
+    const at = Math.max(0, t * t * ms * 0.75 - 60);
+    const timing = { duration: 170, delay: at, easing: 'ease-in', fill: 'forwards' as const };
+    u.animate([{ transform: 'none' }, { transform: 'translate(-6px, 8px) scale(0.82)' }], {
+      ...timing,
+      composite: 'add',
+    });
+    u.animate([{ opacity: 1 }, { opacity: 0 }], timing);
+    last = Math.max(last, at + 170);
+  }
+  return Math.min(last, ms);
 }
 
 /** How long the game log takes to slide lines into their new places, and new lines to come in. */
@@ -4314,10 +4357,11 @@ export class Hud {
     this.pendingHold = 0;
     const fromRadius = getComputedStyle(was).borderTopLeftRadius;
     if (!hold) return this.applyGrow(want, start, old, fromRadius);
+    // (`hold`: the closing pop-up's copy is ready to leave as the panel shrinks over it.)
     const bar = this.shownBar();
     this.root
       .querySelectorAll(':scope > .prompt-center.panel-morph')
-      .forEach((b) => b.classList.remove('panel-morph'));
+      .forEach((b) => b.classList.remove('panel-morph', 'panel-moving'));
     bar.classList.add('panel-morph');
     leaveCopy(bar, old, start);
     this.chip.grow(bar, this.growView);
@@ -4325,14 +4369,13 @@ export class Hud {
     // The tab keeps the panel's heading until the panel has shrunk back into the bar.
     this.chip.hold(true);
     this.updateLock();
-    // The heavy part (the HUD leaving the panel's layout) runs a frame in, while the parts pop
-    // out (on the compositor, so it can't stall them), not halfway through the shrink. The panel
-    // keeps its full size until it is empty (`morphPanel`'s delay), then shrinks.
-    const t0 = performance.now();
+    // The heavy part (the HUD leaving the panel's layout) runs a frame in, once the bar's content
+    // has started waving out (on the compositor, so it can't stall it); then the panel shrinks
+    // straight away, the pop-up's parts leaving as it closes over them (`morphPanel`).
     this.shrinkHold = requestAnimationFrame(() => {
       this.shrinkHold = window.setTimeout(() => {
         this.shrinkHold = 0;
-        this.applyGrow(false, start, [], fromRadius, Math.max(0, hold - (performance.now() - t0)));
+        this.applyGrow(false, start, [], fromRadius);
         // Something asked for the panel again meanwhile: grow back.
         this.updateGrow();
       });
@@ -4411,8 +4454,9 @@ export class Hud {
 
   /**
    * Copy the pop-ups on the panel into a stand-in HUD (`.panel-ghost`, with the HUD's classes,
-   * so the panel's layout still applies to them) and pop their parts out, while the real ones
-   * hide (`.panel-gone`) for the shrink: the panel's layout is gone from them at once.
+   * so the panel's layout still applies to them), while the real ones hide (`.panel-gone`) for
+   * the shrink: the panel's layout is gone from them at once. The copy leaves as the panel
+   * shrinks over it (`morphPanel`). Returns 1 if there was anything to copy.
    */
   private ghostLayers(
     layers = [
@@ -4425,7 +4469,6 @@ export class Hud {
     if (!layers.length) return 0;
     const ghost = h('div', { class: `${this.root.className} panel-ghost`, 'aria-hidden': 'true', inert: '' });
     ghost.style.cssText = this.root.style.cssText;
-    let ms = 0;
     for (const layer of layers) {
       const copy = layer.cloneNode(true) as HTMLElement;
       // Canvases copy blank: paint what they show.
@@ -4438,10 +4481,10 @@ export class Hud {
       layer.classList.add('panel-gone');
     }
     this.root.append(ghost);
-    for (const copy of ghost.children) ms = Math.max(ms, popOutParts(copy as HTMLElement));
-    window.setTimeout(() => ghost.remove(), ms + 40);
-    window.setTimeout(() => layers.forEach((l) => l.classList.remove('panel-gone')), ms + SHRINK_MS + 60);
-    return Math.min(ms, 180);
+    // (Gone by then in any case: the panel may stay, with another pop-up taking over.)
+    window.setTimeout(() => ghost.remove(), SHRINK_MS + 400);
+    window.setTimeout(() => layers.forEach((l) => l.classList.remove('panel-gone')), SHRINK_MS + 300);
+    return 1;
   }
 
   /** The action bar resizing into the panel or back (`updateGrow`), while it runs. */
@@ -4489,7 +4532,7 @@ export class Hud {
     this.unpinPanel();
     this.root
       .querySelectorAll(':scope > .prompt-center.panel-morph')
-      .forEach((b) => b.classList.remove('panel-morph'));
+      .forEach((b) => b.classList.remove('panel-morph', 'panel-moving'));
     // Another resize of the bar (its own, or a pop-up's stand-in bar morph) ends now: the panel
     // takes over, and must measure where the bar really goes.
     if (bar === this.ask) this.stopAskMorph();
@@ -4529,13 +4572,8 @@ export class Hud {
       width: `${r.width}px`,
       height: `${r.height}px`,
       borderRadius: radius,
-      right: 'auto',
-      bottom: 'auto',
-      margin: '0px',
-      minWidth: '0px',
-      minHeight: '0px',
-      maxWidth: 'none',
-      maxHeight: 'none',
+      // (The bar's other edges and limits are off while it morphs: `.panel-morph` in the CSS.
+      // Only values that blend go in the keyframes, so every browser moves all four together.)
     });
     bar.classList.add('panel-morph');
     leaveCopy(bar, old, from);
@@ -4564,7 +4602,23 @@ export class Hud {
       ...f,
       borderRadius: i < 2 ? fromRadius : toRadius,
     }));
+    bar.classList.add('panel-moving');
     const anim = bar.animate(frames, { duration: ms, delay, fill: 'backwards' });
+    // Shrinking: the closing pop-up's still copy stays where it was, cut to the panel as it closes
+    // over it, its parts leaving just before the panel's edge reaches them.
+    if (shrinking)
+      for (const ghost of this.root.querySelectorAll<HTMLElement>(':scope > .panel-ghost')) {
+        const clip = bounceFrames(
+          from,
+          to,
+          (r) => ({
+            clipPath: `inset(${r.top - base.top}px ${W - (r.left - base.left) - r.width}px ${H - (r.top - base.top) - r.height}px ${r.left - base.left}px)`,
+          }),
+          inside,
+        );
+        ghost.animate(clip, { duration: ms, delay, fill: 'both' });
+        window.setTimeout(() => ghost.remove(), delay + popOutParts(ghost, from, to, ms) + 40);
+      }
     this.panelAnim = anim;
     const end = () => {
       if (this.panelAnim !== anim) return;
@@ -4575,7 +4629,7 @@ export class Hud {
         bar === this.ask && (replaced || this.askMissed || this.askChanged(this.askChanges.takeRecords()));
       this.askMissed = false;
       this.unpinPanel();
-      bar.classList.remove('panel-morph');
+      bar.classList.remove('panel-morph', 'panel-moving');
       if (replaced) waveIn(bar);
       // ...and may need another size: the bar eases there like any change of content. Nothing
       // changed: it is already its size (and the extra measuring would cost a frame).

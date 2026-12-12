@@ -674,12 +674,16 @@ const yes = await hud.prompt(
   height from its old box to the new one while the new content waves in as it lands, and every
   part of the pop-up pops in, hidden until its turn (`popInParts`: rise 10px and fade in, at most 50ms apart and
   280ms in all, starting 80ms before the bar lands). Shrinking (View board, or the pop-up closing)
-  first holds the panel still while the pop-up's parts pop out (last first, 130ms each, ≤180ms) from a still
-  copy in a stand-in HUD (`ghostLayers`, `.hud.panel-ghost`, so the panel's styles still apply;
-  the real layer hides with `.panel-gone`) and the bar's content waves out; the HUD leaves the
-  panel's layout one frame in (the costly part, done while only compositor animations run), and
-  the bar's resize waits on a delay (`fill: backwards`) until the panel is empty, then shrinks
-  (over the player cards: `.panel-morph` z-index 3, the tab above it at 8). The bar's new content
+  swaps the pop-up for a still copy in a stand-in HUD (`ghostLayers`, `.hud.panel-ghost`, z-index 7
+  over the panel, with the HUD's classes so the panel's styles still apply and its own CSS
+  animations off; the real layer hides with `.panel-gone`) while the bar's content waves out. A
+  frame in, the HUD leaves the panel's layout and the panel shrinks straight away (over the
+  player cards: `.panel-morph` z-index 3, the tab above it at 8): left, top, width and height
+  together on one direct path (only those blend in the keyframes; `.panel-moving` sets the other
+  edges and limits out of the way). The copy is cut to the panel with a `clip-path` on the same
+  keyframes, so the panel closes over it, and its pieces (`outUnits`: the biggest split into its
+  children until about 30, rows and cards kept whole) shrink toward the bottom left and fade
+  (170ms, ease-in) just before the panel's top or right edge reaches them (`popOutParts`). The bar's new content
   waves in once it is its size (text at 85% of the shrink, buttons at the end). The tab tracks
   the panel's top edge every frame (`StatusChip.grow`) and keeps the panel's heading through the
   whole close (`StatusChip.hold`; on the panel it ignores the status line), taking the game's

@@ -47,7 +47,9 @@ When the spec and the code disagree, ask the owner which is right; then fix the 
   `morph-bounce` is the test branch for a bouncier action bar / action panel morph, a solid panel
   background and a faster panel (deploys to `/morph-bounce/`), merged into `dev` only when the
   owner says so.
-  `ui-refresh`, `teams`, `setup-bar`, `team-money`, `stock-layout`, `teams-plus`, `board-carousel` and `action-bar` are already merged into `dev`. A new test branch is made from `dev` and added to the branch list
+  `panel-close` is the test branch for the action panel closing over its pieces (deploys to
+  `/panel-close/`), merged into `dev` only when the owner says so.
+  `ui-refresh`, `teams`, `setup-bar`, `team-money`, `stock-layout`, `teams-plus`, `board-carousel`, `action-bar` and `morph-bounce` are already merged into `dev`. A new test branch is made from `dev` and added to the branch list
   in `.github/workflows/pages.yml` so it deploys to its own folder.
 - **End every reply that changes something with the playable link** for the branch updated, and
   say which build it is (the short commit hash, shown in the game's version chip):
@@ -157,8 +159,8 @@ Requests refer to parts of the game by these names:
     the end of the bar's tab; looking at the board, the bar says so and holds Back
     (`Hud.syncPeekBar`). It morphs like the status line does: the old content waves out, the bar
     resizes (`morphPanel`), the new content waves in and the pop-up's parts pop in (`popInParts`);
-    shrinking, the parts pop out of a still copy first (`ghostLayers`), the empty panel shrinks
-    with the tab keeping its heading (`StatusChip.hold`), the board stays frozen until halfway
+    shrinking, the panel closes over a still copy of the pop-up (`ghostLayers`), its pieces fading
+    as the edges reach them (`popOutParts`), with the tab keeping its heading (`StatusChip.hold`), the board stays frozen until halfway
     (`closeFreeze`) and the bar's content waves in after. Growing waits for the
     pop-up to draw (`offerViewBoard` defers it), so never measure the panel before that. `ui/status-messages.ts` gives new action phases priority over old results, protects brief in-phase overlays and debounces idle activity; actual choices interrupt stale announcements.
   - **player cards** (`.pcard`): bottom right, shown as a **List** or a **Stack** (the stack also
