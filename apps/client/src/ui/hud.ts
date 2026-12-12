@@ -371,27 +371,57 @@ function leaveCopy(bar: HTMLElement, copy: BarCopy, box: DOMRect) {
   window.setTimeout(() => layer.remove(), waveOut(layer));
 }
 
-/** A pop-up layer's parts: the children of its first box with more than one child. */
-function panelParts(layer: HTMLElement): HTMLElement[] {
-  let parts = [...layer.children];
-  while (parts.length === 1 && parts[0].children.length > 1) parts = [...parts[0].children];
-  return parts.filter((el): el is HTMLElement => el instanceof HTMLElement && el.offsetWidth > 0);
+/**
+ * When a `bounceFrames` resize lasting `ms` is `t` of the way there (0 to 1), in ms. (Its main
+ * stretch eases out, so it gets far fast: roughly the inverse of that curve.)
+ */
+function bounceTime(t: number, ms: number) {
+  const y = Math.min(1, Math.max(0, (t + BOUNCE.wind) / (1 + BOUNCE.wind + BOUNCE.over)));
+  const x = 1 - Math.sqrt(1 - y);
+  return (BOUNCE.windAt + (BOUNCE.overAt - BOUNCE.windAt) * x) * ms;
 }
 
-/** The gap between parts popping in or out: the whole run takes at most `total` ms. */
-const partStep = (n: number, total: number) => Math.min(50, total / Math.max(1, n));
+/**
+ * How far (0 to 1) an edge going from `a` to `b` has to go to reach `at`; `still` when the edge
+ * doesn't move.
+ */
+const edgeReach = (a: number, b: number, at: number, still: number) =>
+  Math.abs(b - a) < 1 ? still : Math.min(1, Math.max(0, (at - a) / (b - a)));
+
+/** Spread start times (sorted) at least `gap` ms apart, so pieces come one at a time. */
+function spread(times: number[], gap: number): number[] {
+  const order = times.map((t, i) => i).sort((a, b) => times[a] - times[b]);
+  const out = [...times];
+  let last = -Infinity;
+  for (const i of order) last = out[i] = Math.max(out[i], last + gap);
+  return out;
+}
 
 /**
- * The pop-up's parts pop in one after another once the action panel has grown around it, like
- * the pieces of the bar's content (a short rise with a little overshoot). Every part is hidden
- * until its turn, so nothing shows before the panel is there.
+ * The pop-up's pieces (`outUnits`: rows, cards, buttons) pop in one by one as the action panel
+ * grows from `from` to `to` over `ms` (after `delay`): each as the panel's edges pass over its
+ * middle, with a short rise and a little overshoot, like the pieces of the bar's content. Each is
+ * hidden until its turn.
  */
-function popInParts(layer: HTMLElement, delay: number) {
-  const parts = panelParts(layer);
-  const step = partStep(parts.length, 280);
-  parts.forEach((el, i) => {
-    const timing = { duration: 340, delay: delay + i * step, fill: 'backwards' as const };
-    // The rise adds to any motion the part has of its own; the fade replaces its opacity.
+function popInParts(layer: HTMLElement, from: DOMRect, to: DOMRect, ms: number, delay: number) {
+  const units = outUnits(layer);
+  const times = spread(
+    units.map((u) => {
+      const r = u.getBoundingClientRect();
+      const x = r.left + r.width / 2;
+      const y = r.top + r.height / 2;
+      const t = Math.max(
+        edgeReach(from.top, to.top, y, 0),
+        edgeReach(from.right, to.right, x, 0),
+        edgeReach(from.left, to.left, x, 0),
+      );
+      return delay + Math.max(0, bounceTime(t, ms) - 30);
+    }),
+    14,
+  );
+  units.forEach((el, i) => {
+    const timing = { duration: 340, delay: times[i], fill: 'backwards' as const };
+    // The rise adds to any motion the piece has of its own; the fade replaces its opacity.
     el.animate(
       [
         { transform: 'translateY(10px) scale(0.92)' },
@@ -439,18 +469,24 @@ function outUnits(root: HTMLElement): HTMLElement[] {
 function popOutParts(root: HTMLElement, from: DOMRect, to: DOMRect, ms: number): number {
   const units = outUnits(root);
   let last = 0;
-  const reach = (part: number, whole: number) => (whole > 1 ? Math.max(0, part / whole) : 1);
-  for (const u of units) {
-    const r = u.getBoundingClientRect();
-    // How far through the shrink each edge gets to it (0 at once, 1 at the end).
-    const t = Math.min(
-      reach(r.bottom - from.top - r.height * 0.5, to.top - from.top),
-      reach(from.right - r.right + r.width * 0.5, from.right - to.right),
-      reach(r.left - from.left + r.width * 0.5, to.left - from.left),
-      1,
-    );
-    // The edges move fast early on (ease-out): their time runs ahead of the distance.
-    const at = Math.max(0, t * t * ms * 0.75 - 60);
+  // How far through the shrink the first edge gets to each piece's middle (0 at once, 1 at the
+  // end): it fades out just before.
+  const times = spread(
+    units.map((u) => {
+      const r = u.getBoundingClientRect();
+      const x = r.left + r.width / 2;
+      const y = r.top + r.height / 2;
+      const t = Math.min(
+        edgeReach(from.top, to.top, y, 1),
+        edgeReach(from.right, to.right, x, 1),
+        edgeReach(from.left, to.left, x, 1),
+      );
+      return Math.max(0, bounceTime(t, ms) - 130);
+    }),
+    10,
+  );
+  units.forEach((u, i) => {
+    const at = times[i];
     const timing = { duration: 170, delay: at, easing: 'ease-in', fill: 'forwards' as const };
     u.animate([{ transform: 'none' }, { transform: 'translate(-6px, 8px) scale(0.82)' }], {
       ...timing,
@@ -458,7 +494,7 @@ function popOutParts(root: HTMLElement, from: DOMRect, to: DOMRect, ms: number):
     });
     u.animate([{ opacity: 1 }, { opacity: 0 }], timing);
     last = Math.max(last, at + 170);
-  }
+  });
   return Math.min(last, ms);
 }
 
@@ -1214,12 +1250,18 @@ export class Hud {
     let keepAsk = false;
     if (this.grown) {
       const bar = this.shownBar();
+      // (While it resizes, its controls sit in a stand-in box: count theirs.)
       const tops = [...bar.children]
-        .filter(
-          (c): c is HTMLElement =>
-            c instanceof HTMLElement && !c.classList.contains('ask-leaving') && c.offsetHeight > 0,
+        .flatMap((c) =>
+          c.classList.contains('panel-content')
+            ? [...c.children].map((k) => ({ k, at: (c as HTMLElement).offsetTop }))
+            : [{ k: c, at: 0 }],
         )
-        .map((c) => c.offsetTop);
+        .filter(
+          (o): o is { k: HTMLElement; at: number } =>
+            o.k instanceof HTMLElement && !o.k.classList.contains('ask-leaving') && o.k.offsetHeight > 0,
+        )
+        .map((o) => o.at + o.k.offsetTop);
       if (tops.length) ask = { top: bar.offsetTop + Math.min(...tops) - 10, height: 0 };
       else keepAsk = true;
     }
@@ -4444,12 +4486,6 @@ export class Hud {
         },
         delay + ms / 2,
       );
-    // The pop-up's parts pop in once the panel is nearly there.
-    if (want)
-      for (const layer of this.root.querySelectorAll<HTMLElement>(
-        ':scope > :is(.stock-layer, .venture-layer, .arcade-layer, .info-layer):not([hidden])',
-      ))
-        popInParts(layer, ms - 80);
   }
 
   /**
@@ -4566,6 +4602,9 @@ export class Hud {
     bar.append(content);
     focused?.focus({ preventScroll: true });
     this.panelContent = content;
+    // The pop-up's room above the controls comes from where they now sit, so its pieces are
+    // measured in their real places.
+    this.updateInsets();
     const place = (r: Box, radius: string) => ({
       left: `${r.left - base.left}px`,
       top: `${r.top - base.top}px`,
@@ -4602,21 +4641,36 @@ export class Hud {
       ...f,
       borderRadius: i < 2 ? fromRadius : toRadius,
     }));
+    // The same path as a clip, for the pop-up on the panel.
+    const clipFrames = () =>
+      bounceFrames(
+        from,
+        to,
+        (r) => ({
+          clipPath: `inset(${r.top - base.top}px ${W - (r.left - base.left) - r.width}px ${H - (r.top - base.top) - r.height}px ${r.left - base.left}px)`,
+        }),
+        inside,
+      );
     bar.classList.add('panel-moving');
     const anim = bar.animate(frames, { duration: ms, delay, fill: 'backwards' });
+    // Growing: the pop-up is cut to the panel as it opens, its pieces popping in as the panel's
+    // edges pass over them.
+    if (!shrinking)
+      for (const layer of this.root.querySelectorAll<HTMLElement>(
+        ':scope > :is(.stock-layer, .venture-layer, .arcade-layer, .info-layer):not([hidden])',
+      )) {
+        // The pop-up's own opening (its box rising and fading in) is the panel's job here: jump
+        // it to its end, so the pieces sit where they belong and show as they pop in.
+        for (const a of layer.getAnimations({ subtree: true }))
+          if (a.effect && a.effect.getComputedTiming().endTime !== Infinity) a.finish();
+        layer.animate(clipFrames(), { duration: ms, delay, fill: 'backwards' });
+        popInParts(layer, from, to, ms, delay);
+      }
     // Shrinking: the closing pop-up's still copy stays where it was, cut to the panel as it closes
     // over it, its parts leaving just before the panel's edge reaches them.
     if (shrinking)
       for (const ghost of this.root.querySelectorAll<HTMLElement>(':scope > .panel-ghost')) {
-        const clip = bounceFrames(
-          from,
-          to,
-          (r) => ({
-            clipPath: `inset(${r.top - base.top}px ${W - (r.left - base.left) - r.width}px ${H - (r.top - base.top) - r.height}px ${r.left - base.left}px)`,
-          }),
-          inside,
-        );
-        ghost.animate(clip, { duration: ms, delay, fill: 'both' });
+        ghost.animate(clipFrames(), { duration: ms, delay, fill: 'both' });
         window.setTimeout(() => ghost.remove(), delay + popOutParts(ghost, from, to, ms) + 40);
       }
     this.panelAnim = anim;

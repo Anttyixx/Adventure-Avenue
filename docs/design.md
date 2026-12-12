@@ -671,9 +671,11 @@ const yes = await hud.prompt(
   mid-resize waits (`morphAsk` stands down while `panelAnim` runs) and eases in after. Growing waits for the pop-up to draw (`offerViewBoard` defers it a microtask, so
   the panel measures the real content): the old content is copied (`copyBar`) and waves out from
   where it stood (`leaveCopy`, an `.ask-leaving` layer), the bar animates its left, top, width and
-  height from its old box to the new one while the new content waves in as it lands, and every
-  part of the pop-up pops in, hidden until its turn (`popInParts`: rise 10px and fade in, at most 50ms apart and
-  280ms in all, starting 80ms before the bar lands). Shrinking (View board, or the pop-up closing)
+  height from its old box to the new one while the new content waves in as it lands, the pop-up
+  is cut to the growing panel (a `clip-path` on the same keyframes) while its pieces (`outUnits`, as
+  below) pop in one by one as the panel's top or side edge passes their middle, each hidden until
+  its turn (`popInParts`: rise 10px with a little overshoot and fade in, 340ms, at least 14ms apart).
+  The pop-up's own opening animations are finished first, so the pieces are measured where they sit. Shrinking (View board, or the pop-up closing)
   swaps the pop-up for a still copy in a stand-in HUD (`ghostLayers`, `.hud.panel-ghost`, z-index 7
   over the panel, with the HUD's classes so the panel's styles still apply and its own CSS
   animations off; the real layer hides with `.panel-gone`) while the bar's content waves out. A
