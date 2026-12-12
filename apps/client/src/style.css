@@ -2,6 +2,8 @@
   --navy: #101a33;
   --navy-2: #18244a;
   --glass: rgba(16, 26, 51, 0.82);
+  /* The action panel's background: the action bar's navy, solid (see .hud.grown). */
+  --panel-bg: linear-gradient(180deg, rgb(28, 40, 74), rgb(16, 26, 51));
   --glass-line: rgba(255, 255, 255, 0.12);
   --text: #eef2ff;
   --muted: #a9b4d6;
@@ -18823,6 +18825,7 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
   overflow: hidden;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
+  background: var(--panel-bg);
   animation: none;
   box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.12);
 }
@@ -18848,6 +18851,9 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
   align-items: flex-end;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
+  /* The bar's navy, solid: the bar looks solid because it blurs what is behind it, which the
+     panel can't afford over the whole screen (the tiles and cards would show through). */
+  background: var(--panel-bg);
   border-radius: 18px;
   /* A still shadow (the glow's would be repainted over the whole panel). */
   box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.12);

@@ -44,6 +44,9 @@ When the spec and the code disagree, ask the owner which is right; then fix the 
   second line on buttons; deploys to `/action-bar/`), merged into `dev` only when the owner says so.
   `playtest` is the test branch for fixes found while playtesting (deploys to `/playtest/`),
   merged into `dev` only when the owner says so.
+  `morph-bounce` is the test branch for a bouncier action bar / action panel morph, a solid panel
+  background and a faster panel (deploys to `/morph-bounce/`), merged into `dev` only when the
+  owner says so.
   `ui-refresh`, `teams`, `setup-bar`, `team-money`, `stock-layout`, `teams-plus`, `board-carousel` and `action-bar` are already merged into `dev`. A new test branch is made from `dev` and added to the branch list
   in `.github/workflows/pages.yml` so it deploys to its own folder.
 - **End every reply that changes something with the playable link** for the branch updated, and

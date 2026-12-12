@@ -537,7 +537,8 @@ Each element: **purpose**, **placement**, **anatomy**, **spec**, **behavior**, t
   facts and buttons have `overflow: visible`; too many buttons wrap to a new line instead of
   scrolling), so buttons, glows and every animation always keep clear space to the edge.
 - **Motion:** morphs size between states (520ms, content laid out at its final size so text never
-  jumps). Content changes as a bouncy wave (`waveIn` / `waveOut` in `hud.ts`): the old content
+  jumps), with a bounce (`bounceFrames`, `BOUNCE` in `hud.ts`): it first winds up the other way by
+  4% of the change (at 13% of the time), then goes 6% past its new size (at 70%) and settles back. Content changes as a bouncy wave (`waveIn` / `waveOut` in `hud.ts`): the old content
   is lifted out, pinned to the point the bar grows from (bottom middle, or bottom left), and
   lifts and fades away letter by letter (140ms each, a few ms apart); the new content rises in
   letter by letter and piece by piece (icon, coins, ticket, buttons each move whole: up from 6px
@@ -641,8 +642,9 @@ const yes = await hud.prompt(
   backdrop: a 45% navy wash (`::before`, fading in over 400ms and out over 320ms, opacity only)
   over the frozen board; no blur (the panel covers nearly all of it, and a blur cost every frame
   of the motion). The panel is the action bar itself (`.hud.grown > .prompt-center`): 8px from the
-  sides and bottom, 22px from the top (room for the tab), radius 18px, keeping the bar's own navy
-  gradient and 2px edge, its controls in one row along the bottom (no column layout, no
+  sides and bottom, 22px from the top (room for the tab), radius 18px, with the bar's navy
+  gradient made solid (`--panel-bg`: the bar looks solid because it blurs what is behind, which
+  the panel can't afford; at 94% the tiles would show through) and its 2px edge, its controls in one row along the bottom (no column layout, no
   stretching); `.stock-bar`'s summary card and `.aa`'s text sit left with the controls pushed right. The
   pop-up layer fills the frame above the bar (`--top-free` 38px, `--ask-free` from the bar) with
   its own box made transparent (no background, border or shadow); the stock pop-up drops its
@@ -660,8 +662,8 @@ const yes = await hud.prompt(
   cards keep their stack's z-index inside `.cards-wrap` (`isolation: isolate`), so a front card
   never rises over the frame or a pop-up.
 - **Motion:** status line → action bar → action panel are one morph, built like `morphAsk`.
-  Growing or shrinking (`updateGrow` → `morphPanel`, 520ms both ways, `ASK_MORPH_MS`,
-  `cubic-bezier(0.2, 0.8, 0.2, 1)`; the corners ease between 26px and 18px) pins the new content
+  Growing or shrinking (`updateGrow` → `morphPanel`, `GROW_MS` 440ms and `SHRINK_MS` 420ms, with
+  the bar's bounce, `bounceFrames`, kept inside the screen; the corners ease between 26px and 18px) pins the new content
   where it will sit (`.panel-content`, like `.ask-content`) and waves it in on the bar's timing
   (`ASK_WAVE_WAIT`, `ASK_BUTTONS_WAIT`) while the bar lands. While resizing the bar draws like the
   panel (`.panel-morph`: no blur, no glow, still shadow, over the player cards): the bar's blur
@@ -671,8 +673,8 @@ const yes = await hud.prompt(
   where it stood (`leaveCopy`, an `.ask-leaving` layer), the bar animates its left, top, width and
   height from its old box to the new one while the new content waves in as it lands, and every
   part of the pop-up pops in, hidden until its turn (`popInParts`: rise 10px and fade in, at most 50ms apart and
-  320ms in all, starting 80ms before the bar lands). Shrinking (View board, or the pop-up closing)
-  first holds the panel still while the pop-up's parts pop out (last first, ≤220ms) from a still
+  280ms in all, starting 80ms before the bar lands). Shrinking (View board, or the pop-up closing)
+  first holds the panel still while the pop-up's parts pop out (last first, 130ms each, ≤180ms) from a still
   copy in a stand-in HUD (`ghostLayers`, `.hud.panel-ghost`, so the panel's styles still apply;
   the real layer hides with `.panel-gone`) and the bar's content waves out; the HUD leaves the
   panel's layout one frame in (the costly part, done while only compositor animations run), and
@@ -1539,7 +1541,8 @@ Board rolls, turn-order dice, movement counters, the Teams tray and small motel 
 | Side panel slide-in (16px)                  | 220ms                       | `cubic-bezier(0.2, 0.8, 0.2, 1)`                             |
 | Pop-up open / close                         | 320ms / 220ms               | rise with overshoot / lift then sink (`motion.ts` `POP_OUT`) |
 | Market panel / log morph                    | 260-280ms                   | `cubic-bezier(0.2, 0.8, 0.2, 1)`                             |
-| Action bar morph                            | 520ms                       | `cubic-bezier(0.2, 0.8, 0.2, 1)`                             |
+| Action bar morph                            | 520ms                       | bounce (`bounceFrames`: wind-up, 6% past, settle)            |
+| Action panel grow / shrink                  | 440ms / 420ms               | bounce (`bounceFrames`), kept inside the screen              |
 | Action bar content wave in / out            | 300ms / 140ms per piece     | overshoot `cubic-bezier(0.2,0.9,0.3,1.2)` / ease-in          |
 | Banner rise / fade                          | 350ms / 450ms               | ease-out                                                     |
 | Camera pan / zoom easing (builder and game) | per frame, factor 0.12-0.15 | —                                                            |

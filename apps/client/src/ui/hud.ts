@@ -134,8 +134,34 @@ const ASK_MORPH_MS = 520;
 /** How long the action bar takes to grow into a full-screen pop-up, and to shrink back. */
 /** The player asked for reduced motion. */
 const STILL_MOTION = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const GROW_MS = ASK_MORPH_MS;
-const SHRINK_MS = ASK_MORPH_MS;
+const GROW_MS = 440;
+const SHRINK_MS = 420;
+/**
+ * The bounce of a resize (the bar's own, and into the panel and back): it winds up the other way
+ * by `wind` of the change as it starts (reached at `windAt` of the time), goes `over` past the end
+ * (at `overAt`) and settles back, all scaled to how far it moves.
+ */
+const BOUNCE = { wind: 0.04, windAt: 0.13, over: 0.06, overAt: 0.7 };
+type Box = { left: number; top: number; width: number; height: number };
+/**
+ * The keyframes of a bouncy resize from `a` to `b` (`BOUNCE`). `frame` turns a box into a
+ * keyframe; `fit` may keep the in-between boxes in bounds.
+ */
+function bounceFrames(a: Box, b: Box, frame: (r: Box) => Keyframe, fit = (r: Box) => r): Keyframe[] {
+  const at = (t: number) =>
+    fit({
+      left: a.left + (b.left - a.left) * t,
+      top: a.top + (b.top - a.top) * t,
+      width: Math.max(0, a.width + (b.width - a.width) * t),
+      height: Math.max(0, a.height + (b.height - a.height) * t),
+    });
+  return [
+    { ...frame(a), easing: 'cubic-bezier(0.4, 0, 0.6, 1)' },
+    { ...frame(at(-BOUNCE.wind)), offset: BOUNCE.windAt, easing: 'cubic-bezier(0.25, 0.5, 0.3, 1)' },
+    { ...frame(at(1 + BOUNCE.over)), offset: BOUNCE.overAt, easing: 'cubic-bezier(0.45, 0, 0.5, 1)' },
+    frame(b),
+  ];
+}
 /**
  * Screens where pop-ups (the stock market, the venture board, arcade games, a player's page) grow
  * out of the action bar to fill the screen instead of sitting above it: phones in landscape and
@@ -362,7 +388,7 @@ const partStep = (n: number, total: number) => Math.min(50, total / Math.max(1, 
  */
 function popInParts(layer: HTMLElement, delay: number) {
   const parts = panelParts(layer);
-  const step = partStep(parts.length, 320);
+  const step = partStep(parts.length, 280);
   parts.forEach((el, i) => {
     const timing = { duration: 340, delay: delay + i * step, fill: 'backwards' as const };
     // The rise adds to any motion the part has of its own; the fade replaces its opacity.
@@ -381,16 +407,16 @@ function popInParts(layer: HTMLElement, delay: number) {
 /** The parts pop out (last first), sinking and shrinking away; returns when they are gone (ms). */
 function popOutParts(layer: HTMLElement): number {
   const parts = panelParts(layer).reverse();
-  const step = partStep(parts.length, 100);
+  const step = partStep(parts.length, 80);
   parts.forEach((el, i) =>
     el.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(8px) scale(0.9)' }], {
-      duration: 160,
+      duration: 130,
       delay: i * step,
       easing: 'ease-in',
       fill: 'forwards',
     }),
   );
-  return 160 + parts.length * step;
+  return 130 + parts.length * step;
 }
 
 /** How long the game log takes to slide lines into their new places, and new lines to come in. */
@@ -2593,12 +2619,13 @@ export class Hud {
     this.askContent = content;
     a.classList.add('morphing');
     const anim = a.animate(
-      [
+      bounceFrames(
+        { left: 0, top: 0, width: from.w, height: from.h },
+        { left: 0, top: 0, width: to.w, height: to.h },
         // No minimum while resizing (the tab's min-width would snap the bar wider at once).
-        { width: `${from.w}px`, height: `${from.h}px`, minHeight: '0px', minWidth: '0px' },
-        { width: `${to.w}px`, height: `${to.h}px`, minHeight: '0px', minWidth: '0px' },
-      ],
-      { duration: ASK_MORPH_MS, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
+        (r) => ({ width: `${r.width}px`, height: `${r.height}px`, minHeight: '0px', minWidth: '0px' }),
+      ),
+      { duration: ASK_MORPH_MS },
     );
     this.askAnim = anim;
     const end = () => {
@@ -4414,7 +4441,7 @@ export class Hud {
     for (const copy of ghost.children) ms = Math.max(ms, popOutParts(copy as HTMLElement));
     window.setTimeout(() => ghost.remove(), ms + 40);
     window.setTimeout(() => layers.forEach((l) => l.classList.remove('panel-gone')), ms + SHRINK_MS + 60);
-    return Math.min(ms, 220);
+    return Math.min(ms, 180);
   }
 
   /** The action bar resizing into the panel or back (`updateGrow`), while it runs. */
@@ -4496,7 +4523,7 @@ export class Hud {
     bar.append(content);
     focused?.focus({ preventScroll: true });
     this.panelContent = content;
-    const place = (r: DOMRect, radius: string) => ({
+    const place = (r: Box, radius: string) => ({
       left: `${r.left - base.left}px`,
       top: `${r.top - base.top}px`,
       width: `${r.width}px`,
@@ -4520,12 +4547,24 @@ export class Hud {
     else waveIn(content, delay + ASK_WAVE_WAIT * k, delay + ASK_BUTTONS_WAIT * k);
     if (bar === this.ask) this.askChanges.takeRecords();
     // A delay holds the panel at `from` (it is still emptying), then it resizes.
-    const anim = bar.animate([place(from, fromRadius), place(to, toRadius)], {
-      duration: ms,
-      delay,
-      fill: 'backwards',
-      easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
-    });
+    // It bounces as it sets off and lands (`bounceFrames`), never past the screen's edges.
+    const W = base.width;
+    const H = base.height;
+    const inside = (r: Box) => {
+      const left = Math.max(0, r.left - base.left);
+      const top = Math.max(0, r.top - base.top);
+      return {
+        left: left + base.left,
+        top: top + base.top,
+        width: Math.min(r.width - (left - (r.left - base.left)), W - left),
+        height: Math.min(r.height - (top - (r.top - base.top)), H - top),
+      };
+    };
+    const frames = bounceFrames(from, to, (r) => place(r, ''), inside).map((f, i) => ({
+      ...f,
+      borderRadius: i < 2 ? fromRadius : toRadius,
+    }));
+    const anim = bar.animate(frames, { duration: ms, delay, fill: 'backwards' });
     this.panelAnim = anim;
     const end = () => {
       if (this.panelAnim !== anim) return;

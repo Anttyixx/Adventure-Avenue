@@ -35,6 +35,19 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-12-bouncy-bar',
+    date: 'Dec 12, 2026',
+    title: 'A bouncier action bar',
+    features: [
+      {
+        tag: 'better',
+        title: 'The action bar bounces',
+        text: 'When the action bar, the status line or the action panel changes size, it winds up a touch as it sets off and bounces a little past its new size as it lands. The action panel also opens and closes a bit faster, and its background is now the same solid navy as the action bar, so the board no longer shows through.',
+      },
+    ],
+    extras: [],
+  },
+  {
     id: '2026-12-11-taxi-trades',
     date: 'Dec 11, 2026',
     title: 'Teammates, easier to follow',
