@@ -51,7 +51,7 @@ export function marketView(
    */
   opts: {
     split?: boolean;
-    /** The player looking (buying, selling or just viewing): their column is marked `.mine`. */
+    /** The player looking (buying, selling or just viewing): their column glows in their color. */
     viewer?: number;
   } = {},
 ): HTMLElement {
@@ -90,6 +90,9 @@ export function marketView(
     const foot = table.querySelector<HTMLElement>('.m-arrow-row')?.offsetHeight ?? 0;
     return Math.max(1, Math.min(n, Math.floor((grid.clientHeight - head - foot) / row.offsetHeight)));
   };
+  // The table can settle after it is drawn (the action panel still opening, fonts loading): the
+  // glow follows it whenever it changes size.
+  const tableWatch = new ResizeObserver(() => root.isConnected && placeGlow());
   const drawTable = () => {
     const n = G.districts.length;
     if (shown >= n) first = 0;
@@ -101,7 +104,45 @@ export function marketView(
     const order = Array.from({ length: Math.min(shown, n) }, (_, k) => (first + k) % n);
     clear(grid);
     grid.classList.toggle('all', shown >= n);
-    grid.append(holdingsGrid(G, sel, select, order, opts.viewer));
+    const table = holdingsGrid(G, sel, select, order, opts.viewer);
+    grid.append(table);
+    tableWatch.disconnect();
+    tableWatch.observe(table);
+    placeGlow();
+  };
+  /**
+   * The viewer's column glow: a frame laid over the column (it never catches taps), sized from
+   * the column's heading to its last cell so it follows the table as it redraws or resizes.
+   */
+  const placeGlow = () => {
+    const table = grid.querySelector<HTMLElement>('table');
+    const top = table?.querySelector<HTMLElement>('th.mine');
+    const cells = table?.querySelectorAll<HTMLElement>('td.mine');
+    const last = cells?.[cells.length - 1];
+    grid.querySelector('.m-glow')?.remove();
+    if (!table || !top || !last || !top.offsetWidth) return;
+    // Where a cell sits in the table's wrapper (the glow's frame of reference), adding up its
+    // offsets: a row that is itself positioned would otherwise make its cells' offsets start at 0.
+    // (Layout offsets, so the pop-up's opening animations don't throw them off.)
+    const at = (el: HTMLElement) => {
+      let x = 0;
+      let y = 0;
+      for (let e: HTMLElement | null = el; e && e !== grid; e = e.offsetParent as HTMLElement | null) {
+        x += e.offsetLeft;
+        y += e.offsetTop;
+      }
+      return { x, y };
+    };
+    const head = at(top);
+    const end = at(last).y + last.offsetHeight;
+    const color = getComputedStyle(top).getPropertyValue('--pc');
+    grid.append(
+      h('div', {
+        class: 'm-glow',
+        'aria-hidden': 'true',
+        style: `--pc:${color};left:${head.x}px;top:${head.y}px;width:${top.offsetWidth}px;height:${end - head.y}px`,
+      }),
+    );
   };
   const draw = () => {
     clear(mapWrap);
@@ -137,7 +178,7 @@ export function marketView(
     if (fit !== shown) {
       shown = fit;
       drawTable();
-    }
+    } else placeGlow();
     fitMap();
   }).observe(grid);
   if (split) new ResizeObserver(() => root.isConnected && fitMap()).observe(root);
@@ -359,7 +400,7 @@ function holdingsGrid(
   viewer?: number,
 ): HTMLElement {
   const players = holderColumns(G);
-  /** Marks the viewer's column. */
+  /** Marks the viewer's column (see `placeGlow`). */
   const mine = (col: Player[]) => (col.some((p) => p.id === viewer) ? 'mine' : '');
   /** Partners: teammates' own columns sit side by side; round only the pair's outer corners. */
   const mate = (i: number) => {

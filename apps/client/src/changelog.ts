@@ -46,8 +46,8 @@ export const CHANGELOG: ChangelogEntry[] = [
       },
       {
         tag: 'fix',
-        title: 'No stray glow in the stock market',
-        text: 'A faint glowing blob under your column in the stock market table is gone.',
+        title: 'Your column glows again',
+        text: 'In the stock market, the soft glow around your column covers the whole column again, instead of showing as a stray blob under your face.',
       },
     ],
     extras: [],
