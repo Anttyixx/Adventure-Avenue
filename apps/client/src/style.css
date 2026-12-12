@@ -18816,6 +18816,10 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
 .prompt-center.panel-morph > :not(.ask-leaving) {
   display: none !important;
 }
+/* Shrinking, the panel stays over the player cards until it is the bar again. */
+.hud.hud > .prompt-center.panel-morph {
+  z-index: 3;
+}
 /* The panel: the bar itself, filling the screen with its own look (navy, the 2px border in the
    deciding player's color), its controls along the bottom. It sits under the pop-up layers, so
    the pop-up shows on it; the layers leave its bottom row clear (--ask-free). (.show: it must
@@ -18849,6 +18853,17 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
 }
 .hud.grown.grown > .prompt-center.show > * {
   flex-grow: 0;
+}
+/* Shrinking: the pop-ups hide while their still copies (in a stand-in HUD) pop out. */
+.hud > .panel-gone {
+  visibility: hidden !important;
+}
+.hud > .hud.panel-ghost {
+  z-index: 6;
+  pointer-events: none;
+}
+.hud.panel-ghost * {
+  pointer-events: none !important;
 }
 /* The pop-up's wash catches no taps on the panel (the panel's own wash does). */
 .hud.grown.grown > .over-cards:not([hidden]) {

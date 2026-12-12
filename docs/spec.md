@@ -737,7 +737,8 @@ around."), and a gold **Back to card** / **Back to game** / **Back to info** but
 (the stock market's bar has its own **Back to stocks**); Back grows the bar again. The bar itself
 resizes into the panel and back, the same way the status line turns into the action bar: its old
 text and buttons wave out, the bar grows (or shrinks), then the new ones wave in and the pop-up's
-parts pop in one after another. The player
+parts pop in one after another. Shrinking back, the pop-up's parts pop out of the still panel
+first, then the panel shrinks into the bar and its new text waves in. The player
 cards never show over the grown frame. The Stocks and Properties pop-ups grown this way have a line
 about the page and **Close** along the bottom, the page's name on the tab, and **Back to stocks** /
 **Back to properties** while looking at the board. The board behind the frame is washed navy (no

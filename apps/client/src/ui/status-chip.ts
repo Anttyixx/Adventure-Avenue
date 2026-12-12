@@ -316,6 +316,8 @@ export class StatusChip {
         h: this.tabH,
       };
     }
+    // The bar is resizing into or out of the action panel with its content hidden: so is the icon.
+    if (bar.classList.contains('panel-morph')) return null;
     // The status line keeps an empty slot where its icon goes: sit on it (it is laid out at its
     // final place while the bar resizes, so the chip goes straight there).
     const slot = [...bar.querySelectorAll<HTMLElement>('.ab-slot')].find(

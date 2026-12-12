@@ -661,13 +661,18 @@ const yes = await hud.prompt(
   never rises over the frame or a pop-up.
 - **Motion:** status line → action bar → action panel are one morph. Growing or shrinking
   (`updateGrow` → `morphPanel`, 520ms grow / 440ms shrink, `cubic-bezier(0.2, 0.8, 0.2, 1)`, like
-  `morphAsk`): the old content is copied (`copyBar`) and waves out from where it stood
-  (`leaveCopy`, an `.ask-leaving` layer), the bar animates its left, top, width and height from
-  its old box to the new one while its new content stays hidden (`.panel-morph`), then the new
-  content waves in (`waveIn`) and the pop-up's parts pop in one after another (`popInParts`: up to
-  12 children rise 10px and fade in, 50ms apart, starting 120ms before the bar lands). The tab
-  tracks the panel's top edge every frame (`StatusChip.grow`). Coming back from the board, the
-  Back bar's content waves out the same way. The toolbar and the info chip slide up 70px and fade
+  `morphAsk`). Growing waits for the pop-up to draw (`offerViewBoard` defers it a microtask, so
+  the panel measures the real content): the old content is copied (`copyBar`) and waves out from
+  where it stood (`leaveCopy`, an `.ask-leaving` layer), the bar animates its left, top, width and
+  height from its old box to the new one while its new content stays hidden (`.panel-morph`; the
+  status icon hides too), then the new content waves in (`waveIn`) and every part of the pop-up
+  pops in, hidden until its turn (`popInParts`: rise 10px and fade in, at most 50ms apart and
+  320ms in all, starting 80ms before the bar lands). Shrinking (View board, or the pop-up closing)
+  first holds the panel still while the pop-up's parts pop out (last first, ≤260ms) from a still
+  copy in a stand-in HUD (`ghostLayers`, `.hud.panel-ghost`, so the panel's styles still apply;
+  the real layer hides with `.panel-gone`) and the bar's content waves out, then the bar shrinks
+  (over the player cards: `.panel-morph` z-index 3) and its new content waves in. The tab tracks
+  the panel's top edge every frame (`StatusChip.grow`). The toolbar and the info chip slide up 70px and fade
   while it is grown and slide back after it shrinks. The board holds still (`BoardView.frozen`)
   the whole time; its camera move waits for the shrink. View board pops in with a spring after
   300ms. Reduced motion: no animations.

@@ -322,6 +322,10 @@ button (`.ab-view`) on its end. The change morphs like the status line ↔ actio
 `copyBar` snapshots the old content, `morphPanel` animates the bar's box from its old rect to its
 new one (`.panel-morph` hides the new content meanwhile) while `leaveCopy` waves the old content
 out, then `waveIn` brings the new content in and `popInParts` pops the pop-up's parts in.
+Growing is deferred a microtask after `offerViewBoard` (pop-ups draw their content after offering
+View board), and `updateInsets` measures the panel's bottom row (`--ask-free`) from its visible
+pieces only. Shrinking holds the full panel while `ghostLayers` pops a still copy of the pop-up
+out (the closing pop-up may already be removed), then shrinks (`applyGrow`).
 Looking at the board from it, `syncPeekBar` shows a Back bar (`.peek-bar`) standing in for
 the bar, and `setPeek` changes the bar's content before the panel shrinks into it. The
 pop-up modules need no changes of their own: it is all the HUD, the chip and CSS. It is

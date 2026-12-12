@@ -171,7 +171,18 @@ export class InfoPopup {
     // The chip goes back to the game's bar as the stand-in bar hands over to it.
     hud.coverBar(null);
     this.backFromBoard(true);
+    // On the action panel, the panel pops the page out and shrinks into the game's bar itself:
+    // the stand-in bar just goes.
+    const panel = hud.grown;
     this.dropViewBoard();
+    if (panel) {
+      this.bar.getAnimations({ subtree: true }).forEach((a) => a.cancel());
+      this.bar.classList.remove('morphing');
+      clear(this.bar);
+      delete this.bar.dataset.page;
+      this.bar.hidden = true;
+      hud.root.classList.remove('info-open');
+    }
     this.unplace();
     const reopened = () => hud.infoPage != null;
     const finish = () => {
