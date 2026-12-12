@@ -134,8 +134,8 @@ const ASK_MORPH_MS = 520;
 /** How long the action bar takes to grow into a full-screen pop-up, and to shrink back. */
 /** The player asked for reduced motion. */
 const STILL_MOTION = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const GROW_MS = 520;
-const SHRINK_MS = 440;
+const GROW_MS = ASK_MORPH_MS;
+const SHRINK_MS = ASK_MORPH_MS;
 /**
  * Screens where pop-ups (the stock market, the venture board, arcade games, a player's page) grow
  * out of the action bar to fill the screen instead of sitting above it: phones in landscape and
@@ -2535,6 +2535,8 @@ export class Hud {
   /** Measure once, then resize the shell without repeatedly rewrapping its text. */
   private morphAsk(from: { w: number; h: number } | null) {
     const a = this.ask;
+    // The bar is resizing into or out of the action panel: that resize settles it (`morphPanel`).
+    if (this.panelAnim && a.classList.contains('panel-morph')) return;
     this.chip.kick(ASK_MORPH_MS + 400);
     this.updateInsets();
     this.chooseAskLayout();
@@ -4276,7 +4278,8 @@ export class Hud {
     // out as it was) and the bar's content waves out, then it shrinks.
     const hold = want || still ? 0 : this.pendingHold || this.ghostLayers();
     this.pendingHold = 0;
-    if (!hold) return this.applyGrow(want, start, old);
+    const fromRadius = getComputedStyle(was).borderTopLeftRadius;
+    if (!hold) return this.applyGrow(want, start, old, fromRadius);
     const bar = this.shownBar();
     this.root
       .querySelectorAll(':scope > .prompt-center.panel-morph')
@@ -4286,7 +4289,7 @@ export class Hud {
     this.chip.grow(bar, this.growView);
     this.shrinkHold = window.setTimeout(() => {
       this.shrinkHold = 0;
-      this.applyGrow(false, start, []);
+      this.applyGrow(false, start, [], fromRadius);
       // Something asked for the panel again meanwhile: grow back.
       this.updateGrow();
     }, hold);
@@ -4298,7 +4301,7 @@ export class Hud {
   private pendingHold = 0;
 
   /** Grow the bar into the panel or shrink it (`updateGrow`), from the rect `start`. */
-  private applyGrow(want: boolean, start: DOMRect, old: BarCopy) {
+  private applyGrow(want: boolean, start: DOMRect, old: BarCopy, fromRadius: string) {
     const wrap = this.growWrap;
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (want) {
@@ -4328,7 +4331,7 @@ export class Hud {
     };
     if (still || !bar.classList.contains('show') || start.width < 2) return done();
     const ms = want ? GROW_MS : SHRINK_MS;
-    this.morphPanel(bar, start, ms, old, done);
+    this.morphPanel(bar, start, fromRadius, ms, old, done);
     // The pop-up's parts pop in once the panel is nearly there.
     if (want)
       for (const layer of this.root.querySelectorAll<HTMLElement>(
@@ -4369,17 +4372,43 @@ export class Hud {
     for (const copy of ghost.children) ms = Math.max(ms, popOutParts(copy as HTMLElement));
     window.setTimeout(() => ghost.remove(), ms + 40);
     window.setTimeout(() => layers.forEach((l) => l.classList.remove('panel-gone')), ms + SHRINK_MS + 60);
-    return Math.min(ms, 260);
+    return Math.min(ms, 220);
   }
 
   /** The action bar resizing into the panel or back (`updateGrow`), while it runs. */
   private panelAnim: Animation | null = null;
 
+  /** The new content pinned in place while the panel resizes (`morphPanel`). */
+  private panelContent: HTMLElement | null = null;
+
+  /** Put the pinned content back into the bar's own layout. */
+  private unpinPanel() {
+    const content = this.panelContent;
+    this.panelContent = null;
+    if (!content?.parentElement) return;
+    const bar = content.parentElement;
+    const focused = bar.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null;
+    content.replaceWith(...content.childNodes);
+    focused?.focus({ preventScroll: true });
+    if (bar === this.ask) this.askChanges.takeRecords();
+  }
+
   /**
-   * Resize `bar` from the rect `from` to where it now sits, empty meanwhile (`.panel-morph`):
-   * `old` (what it showed) waves out first, and its own content waves in at the end.
+   * Resize `bar` from the rect `from` (corners `fromRadius`) to where it now sits, exactly like the
+   * bar's own resize between the status line and a question (`morphAsk`): `old` (what it showed)
+   * waves out, the bar's new content is pinned where it will sit once the resize is done (so it
+   * never rewraps) and waves in on the same timing as the bar's, while the bar resizes around it.
+   * No blur or glow meanwhile (`.panel-morph`): redrawn over a box this big every frame, they
+   * would stutter.
    */
-  private morphPanel(bar: HTMLElement, from: DOMRect, ms: number, old: BarCopy, done: () => void) {
+  private morphPanel(
+    bar: HTMLElement,
+    from: DOMRect,
+    fromRadius: string,
+    ms: number,
+    old: BarCopy,
+    done: () => void,
+  ) {
     const prev = this.panelAnim;
     this.panelAnim = null;
     if (prev) {
@@ -4387,19 +4416,47 @@ export class Hud {
       prev.oncancel = null;
       prev.cancel();
     }
+    this.unpinPanel();
     this.root
       .querySelectorAll(':scope > .prompt-center.panel-morph')
       .forEach((b) => b.classList.remove('panel-morph'));
-    // Another resize of the bar (a pop-up's own stand-in bar morph) ends now: the panel takes over,
-    // and must measure where the bar really goes.
+    // Another resize of the bar (its own, or a pop-up's stand-in bar morph) ends now: the panel
+    // takes over, and must measure where the bar really goes.
+    if (bar === this.ask) this.stopAskMorph();
     bar.getAnimations().forEach((a) => a.finish());
     const base = this.root.getBoundingClientRect();
     const to = bar.getBoundingClientRect();
-    const place = (r: DOMRect) => ({
+    const style = getComputedStyle(bar);
+    const toRadius = style.borderTopLeftRadius;
+    const bx = (k: string) => parseFloat(style.getPropertyValue(k)) || 0;
+    // The destination layout, pinned to the bar's bottom left (which barely moves: the bar and
+    // the panel both sit at the bottom left).
+    const content = h('div', { class: 'ask-content panel-content' });
+    Object.assign(content.style, {
+      position: 'absolute',
+      left: `${bx('padding-left')}px`,
+      bottom: `${bx('padding-bottom')}px`,
+      width: `${to.width - bx('border-left-width') - bx('border-right-width') - bx('padding-left') - bx('padding-right')}px`,
+      height: `${to.height - bx('border-top-width') - bx('border-bottom-width') - bx('padding-top') - bx('padding-bottom')}px`,
+      flexDirection: style.flexDirection,
+      flexWrap: style.flexWrap,
+      alignItems: style.alignItems,
+      justifyContent: style.justifyContent,
+      gap: style.gap,
+    });
+    const focused = bar.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null;
+    content.append(
+      ...[...bar.childNodes].filter((n) => !(n instanceof Element && n.classList.contains('ask-leaving'))),
+    );
+    bar.append(content);
+    focused?.focus({ preventScroll: true });
+    this.panelContent = content;
+    const place = (r: DOMRect, radius: string) => ({
       left: `${r.left - base.left}px`,
       top: `${r.top - base.top}px`,
       width: `${r.width}px`,
       height: `${r.height}px`,
+      borderRadius: radius,
       right: 'auto',
       bottom: 'auto',
       margin: '0px',
@@ -4410,9 +4467,12 @@ export class Hud {
     });
     bar.classList.add('panel-morph');
     leaveCopy(bar, old, from);
+    // The new content waves in as the bar's does: text once the bar is nearly its new size, the
+    // buttons as it lands.
+    const k = ms / ASK_MORPH_MS;
+    waveIn(content, ASK_WAVE_WAIT * k, ASK_BUTTONS_WAIT * k);
     if (bar === this.ask) this.askChanges.takeRecords();
-    // The same easing as the bar's own resize (`morphAsk`).
-    const anim = bar.animate([place(from), place(to)], {
+    const anim = bar.animate([place(from, fromRadius), place(to, toRadius)], {
       duration: ms,
       easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
     });
@@ -4420,9 +4480,16 @@ export class Hud {
     const end = () => {
       if (this.panelAnim !== anim) return;
       this.panelAnim = null;
+      // The bar's content changed meanwhile (a new status line): it waves in now.
+      const replaced = !content.isConnected;
+      this.unpinPanel();
       bar.classList.remove('panel-morph');
-      waveIn(bar);
-      if (bar === this.ask) this.askChanges.takeRecords();
+      if (replaced) waveIn(bar);
+      if (bar === this.ask) {
+        this.askChanges.takeRecords();
+        // ...and may need another size: the bar eases there like any change of content.
+        this.morphAsk({ w: to.width, h: to.height });
+      }
       this.updateInsets();
       done();
     };

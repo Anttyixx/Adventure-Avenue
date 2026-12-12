@@ -18810,15 +18810,21 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
 .ab-grow.ungrowing {
   visibility: visible;
 }
-/* While the bar resizes it is empty (its new content waves in once it is done; the old waves
-   out from .ask-leaving). Taken out of the layout, not just hidden, so each frame of the resize
-   lays out nothing inside it. */
-.prompt-center.panel-morph > :not(.ask-leaving) {
+/* While the bar resizes into the panel or back (morphPanel, like .morphing for the bar's own
+   resize): its new content is pinned where it will sit (.panel-content) and waves in as the bar
+   lands, the old waves out from .ask-leaving; content that arrives meanwhile waits for the end.
+   It draws like the panel the whole time: no blur, no glow (both would be redrawn over the big
+   box every frame), and it stays over the player cards. */
+.prompt-center.panel-morph > :not(.ask-leaving, .panel-content) {
   display: none !important;
 }
-/* Shrinking, the panel stays over the player cards until it is the bar again. */
-.hud.hud > .prompt-center.panel-morph {
+.hud.hud > .prompt-center.panel-morph.panel-morph {
   z-index: 3;
+  overflow: hidden;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  animation: none;
+  box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.12);
 }
 /* The panel: the bar itself, filling the screen with its own look (navy, the 2px border in the
    deciding player's color), its controls along the bottom. It sits under the pop-up layers, so
@@ -18857,6 +18863,8 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
 /* Shrinking: the pop-ups hide while their still copies (in a stand-in HUD) pop out. */
 .hud > .panel-gone {
   visibility: hidden !important;
+  /* (Some parts set their own visibility: nothing inside can undo a zero opacity.) */
+  opacity: 0 !important;
 }
 .hud > .hud.panel-ghost {
   z-index: 6;

@@ -659,16 +659,20 @@ const yes = await hud.prompt(
   null when the bar has its own Back, as the stock deal's does). The player
   cards keep their stack's z-index inside `.cards-wrap` (`isolation: isolate`), so a front card
   never rises over the frame or a pop-up.
-- **Motion:** status line → action bar → action panel are one morph. Growing or shrinking
-  (`updateGrow` → `morphPanel`, 520ms grow / 440ms shrink, `cubic-bezier(0.2, 0.8, 0.2, 1)`, like
-  `morphAsk`). Growing waits for the pop-up to draw (`offerViewBoard` defers it a microtask, so
+- **Motion:** status line → action bar → action panel are one morph, built like `morphAsk`.
+  Growing or shrinking (`updateGrow` → `morphPanel`, 520ms both ways, `ASK_MORPH_MS`,
+  `cubic-bezier(0.2, 0.8, 0.2, 1)`; the corners ease between 26px and 18px) pins the new content
+  where it will sit (`.panel-content`, like `.ask-content`) and waves it in on the bar's timing
+  (`ASK_WAVE_WAIT`, `ASK_BUTTONS_WAIT`) while the bar lands. While resizing the bar draws like the
+  panel (`.panel-morph`: no blur, no glow, still shadow, over the player cards): the bar's blur
+  and glow redrawn over a box that big every frame made shrinking stutter. A status line arriving
+  mid-resize waits (`morphAsk` stands down while `panelAnim` runs) and eases in after. Growing waits for the pop-up to draw (`offerViewBoard` defers it a microtask, so
   the panel measures the real content): the old content is copied (`copyBar`) and waves out from
   where it stood (`leaveCopy`, an `.ask-leaving` layer), the bar animates its left, top, width and
-  height from its old box to the new one while its new content stays hidden (`.panel-morph`; the
-  status icon hides too), then the new content waves in (`waveIn`) and every part of the pop-up
-  pops in, hidden until its turn (`popInParts`: rise 10px and fade in, at most 50ms apart and
+  height from its old box to the new one while the new content waves in as it lands, and every
+  part of the pop-up pops in, hidden until its turn (`popInParts`: rise 10px and fade in, at most 50ms apart and
   320ms in all, starting 80ms before the bar lands). Shrinking (View board, or the pop-up closing)
-  first holds the panel still while the pop-up's parts pop out (last first, ≤260ms) from a still
+  first holds the panel still while the pop-up's parts pop out (last first, ≤220ms) from a still
   copy in a stand-in HUD (`ghostLayers`, `.hud.panel-ghost`, so the panel's styles still apply;
   the real layer hides with `.panel-gone`) and the bar's content waves out, then the bar shrinks
   (over the player cards: `.panel-morph` z-index 3) and its new content waves in. The tab tracks

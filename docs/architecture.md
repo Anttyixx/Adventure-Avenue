@@ -319,9 +319,11 @@ bar: `.hud.grown` makes the action bar itself fill the screen (the action panel)
 along the bottom, the pop-up layer filling the room above them, the toolbar sliding away, and the
 status chip (`StatusChip.grow`) keeping its tab on the panel's top edge with the View board
 button (`.ab-view`) on its end. The change morphs like the status line ↔ action bar one:
-`copyBar` snapshots the old content, `morphPanel` animates the bar's box from its old rect to its
-new one (`.panel-morph` hides the new content meanwhile) while `leaveCopy` waves the old content
-out, then `waveIn` brings the new content in and `popInParts` pops the pop-up's parts in.
+`copyBar` snapshots the old content, `morphPanel` animates the bar's box (rect and corners) from
+its old rect to its new one while `leaveCopy` waves the old content out and the new content,
+pinned in `.panel-content` at its final place, waves in on `morphAsk`'s timing; `popInParts`
+pops the pop-up's parts in. `.panel-morph` draws the bar like the panel while it resizes (no
+blur or glow), and `morphAsk` stands down until the resize is done.
 Growing is deferred a microtask after `offerViewBoard` (pop-ups draw their content after offering
 View board), and `updateInsets` measures the panel's bottom row (`--ask-free`) from its visible
 pieces only. Shrinking holds the full panel while `ghostLayers` pops a still copy of the pop-up
