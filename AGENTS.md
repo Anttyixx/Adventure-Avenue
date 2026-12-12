@@ -154,7 +154,9 @@ Requests refer to parts of the game by these names:
     the end of the bar's tab; looking at the board, the bar says so and holds Back
     (`Hud.syncPeekBar`). It morphs like the status line does: the old content waves out, the bar
     resizes (`morphPanel`), the new content waves in and the pop-up's parts pop in (`popInParts`);
-    shrinking, the parts pop out of a still copy first (`ghostLayers`). Growing waits for the
+    shrinking, the parts pop out of a still copy first (`ghostLayers`), the empty panel shrinks
+    with the tab keeping its heading (`StatusChip.hold`), the board stays frozen until halfway
+    (`closeFreeze`) and the bar's content waves in after. Growing waits for the
     pop-up to draw (`offerViewBoard` defers it), so never measure the panel before that. `ui/status-messages.ts` gives new action phases priority over old results, protects brief in-phase overlays and debounces idle activity; actual choices interrupt stale announcements.
   - **player cards** (`.pcard`): bottom right, shown as a **List** or a **Stack** (the stack also
     keeps an internal saved `smart` mode). All cards share one width: what the longest name

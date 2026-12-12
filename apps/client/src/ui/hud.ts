@@ -855,17 +855,21 @@ export class Hud {
     this.askChanges = new MutationObserver((records) => {
       // Prices, coin icons and form details can change after prompt() has returned.
       // Ignore our own shell/wrapper moves so they cannot trigger an animation loop.
-      const changed = records.some(
-        ({ target }) =>
-          target !== this.ask && !(target instanceof Element && target.classList.contains('ask-content')),
-      );
-      if (!changed || this.askFrame || !this.ask.classList.contains('show')) return;
+      if (!this.askChanged(records) || this.askFrame || !this.ask.classList.contains('show')) return;
       this.askFrame = requestAnimationFrame(() => {
         this.askFrame = 0;
         this.morphAsk(this.askSize());
       });
     });
     this.askChanges.observe(this.ask, { childList: true, characterData: true, subtree: true });
+  }
+
+  /** Whether `records` change the bar's content (not just our own shell/wrapper moves). */
+  private askChanged(records: MutationRecord[]) {
+    return records.some(
+      ({ target }) =>
+        target !== this.ask && !(target instanceof Element && target.classList.contains('ask-content')),
+    );
   }
 
   destroy() {
@@ -2167,7 +2171,7 @@ export class Hud {
     // don't share the device's time and stutter.
     const frozen =
       (up && (this.grown || this.root.querySelector(':scope > .over-cards:not([hidden])') != null)) ||
-      this.growWrap.classList.contains('ungrowing');
+      this.closeFreeze;
     this.root.classList.toggle('frozen', frozen);
     this.board.frozen = frozen;
     if (up === this.locked) return;
@@ -2536,7 +2540,10 @@ export class Hud {
   private morphAsk(from: { w: number; h: number } | null) {
     const a = this.ask;
     // The bar is resizing into or out of the action panel: that resize settles it (`morphPanel`).
-    if (this.panelAnim && a.classList.contains('panel-morph')) return;
+    if (this.panelAnim && a.classList.contains('panel-morph')) {
+      this.askMissed = true;
+      return;
+    }
     this.chip.kick(ASK_MORPH_MS + 400);
     this.updateInsets();
     this.chooseAskLayout();
@@ -4287,13 +4294,27 @@ export class Hud {
     bar.classList.add('panel-morph');
     leaveCopy(bar, old, start);
     this.chip.grow(bar, this.growView);
-    this.shrinkHold = window.setTimeout(() => {
-      this.shrinkHold = 0;
-      this.applyGrow(false, start, [], fromRadius);
-      // Something asked for the panel again meanwhile: grow back.
-      this.updateGrow();
-    }, hold);
+    this.closeFreeze = true;
+    // The tab keeps the panel's heading until the panel has shrunk back into the bar.
+    this.chip.hold(true);
+    this.updateLock();
+    // The heavy part (the HUD leaving the panel's layout) runs a frame in, while the parts pop
+    // out (on the compositor, so it can't stall them), not halfway through the shrink. The panel
+    // keeps its full size until it is empty (`morphPanel`'s delay), then shrinks.
+    const t0 = performance.now();
+    this.shrinkHold = requestAnimationFrame(() => {
+      this.shrinkHold = window.setTimeout(() => {
+        this.shrinkHold = 0;
+        this.applyGrow(false, start, [], fromRadius, Math.max(0, hold - (performance.now() - t0)));
+        // Something asked for the panel again meanwhile: grow back.
+        this.updateGrow();
+      });
+    });
   }
+
+  /** The board stays still while the panel closes, until halfway through the shrink. */
+  private closeFreeze = false;
+  private thawTimer = 0;
 
   /** The panel's hold before shrinking (`updateGrow`), while it runs. */
   private shrinkHold = 0;
@@ -4301,15 +4322,20 @@ export class Hud {
   private pendingHold = 0;
 
   /** Grow the bar into the panel or shrink it (`updateGrow`), from the rect `start`. */
-  private applyGrow(want: boolean, start: DOMRect, old: BarCopy, fromRadius: string) {
+  private applyGrow(want: boolean, start: DOMRect, old: BarCopy, fromRadius: string, delay = 0) {
     const wrap = this.growWrap;
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    clearTimeout(this.thawTimer);
     if (want) {
       this.grown = true;
+      this.closeFreeze = false;
+      this.chip.hold(false);
       wrap.classList.remove('ungrowing');
       this.root.classList.add('grown', 'growing');
     } else {
       this.grown = false;
+      this.closeFreeze = !still;
+      if (!still) this.chip.hold(true);
       this.root.classList.remove('grown', 'growing');
       if (!still) wrap.classList.add('ungrowing');
     }
@@ -4326,12 +4352,28 @@ export class Hud {
         return;
       }
       wrap.classList.remove('ungrowing');
+      clearTimeout(this.thawTimer);
+      this.closeFreeze = false;
       this.updateLock();
-      if (!this.grown) this.chip.grow(null, null);
+      if (this.grown) return;
+      this.chip.grow(null, null);
+      // The tab takes the game's heading as the bar's own content waves in.
+      this.chip.hold(false);
     };
     if (still || !bar.classList.contains('show') || start.width < 2) return done();
     const ms = want ? GROW_MS : SHRINK_MS;
-    this.morphPanel(bar, start, fromRadius, ms, old, done);
+    this.morphPanel(bar, start, fromRadius, ms, old, done, delay);
+    // The tab rides the panel's edge for the whole close, hold included.
+    this.chip.kick(delay + ms + 200);
+    // Shrinking, the board behind starts moving again halfway through.
+    if (!want)
+      this.thawTimer = window.setTimeout(
+        () => {
+          this.closeFreeze = false;
+          this.updateLock();
+        },
+        delay + ms / 2,
+      );
     // The pop-up's parts pop in once the panel is nearly there.
     if (want)
       for (const layer of this.root.querySelectorAll<HTMLElement>(
@@ -4408,6 +4450,7 @@ export class Hud {
     ms: number,
     old: BarCopy,
     done: () => void,
+    delay = 0,
   ) {
     const prev = this.panelAnim;
     this.panelAnim = null;
@@ -4423,7 +4466,9 @@ export class Hud {
     // Another resize of the bar (its own, or a pop-up's stand-in bar morph) ends now: the panel
     // takes over, and must measure where the bar really goes.
     if (bar === this.ask) this.stopAskMorph();
-    bar.getAnimations().forEach((a) => a.finish());
+    // (Only the finite ones: the bar's looping glow can't be finished, and keeps going.)
+    for (const a of bar.getAnimations())
+      if (a.effect && a.effect.getComputedTiming().endTime !== Infinity) a.finish();
     const base = this.root.getBoundingClientRect();
     const to = bar.getBoundingClientRect();
     const style = getComputedStyle(bar);
@@ -4468,12 +4513,17 @@ export class Hud {
     bar.classList.add('panel-morph');
     leaveCopy(bar, old, from);
     // The new content waves in as the bar's does: text once the bar is nearly its new size, the
-    // buttons as it lands.
+    // buttons as it lands. Shrinking into the bar, it waits until the bar is its size.
     const k = ms / ASK_MORPH_MS;
-    waveIn(content, ASK_WAVE_WAIT * k, ASK_BUTTONS_WAIT * k);
+    const shrinking = to.width * to.height < from.width * from.height;
+    if (shrinking) waveIn(content, delay + ms * 0.85, delay + ms);
+    else waveIn(content, delay + ASK_WAVE_WAIT * k, delay + ASK_BUTTONS_WAIT * k);
     if (bar === this.ask) this.askChanges.takeRecords();
+    // A delay holds the panel at `from` (it is still emptying), then it resizes.
     const anim = bar.animate([place(from, fromRadius), place(to, toRadius)], {
       duration: ms,
+      delay,
+      fill: 'backwards',
       easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
     });
     this.panelAnim = anim;
@@ -4482,14 +4532,15 @@ export class Hud {
       this.panelAnim = null;
       // The bar's content changed meanwhile (a new status line): it waves in now.
       const replaced = !content.isConnected;
+      const changed =
+        bar === this.ask && (replaced || this.askMissed || this.askChanged(this.askChanges.takeRecords()));
+      this.askMissed = false;
       this.unpinPanel();
       bar.classList.remove('panel-morph');
       if (replaced) waveIn(bar);
-      if (bar === this.ask) {
-        this.askChanges.takeRecords();
-        // ...and may need another size: the bar eases there like any change of content.
-        this.morphAsk({ w: to.width, h: to.height });
-      }
+      // ...and may need another size: the bar eases there like any change of content. Nothing
+      // changed: it is already its size (and the extra measuring would cost a frame).
+      if (changed) this.morphAsk({ w: to.width, h: to.height });
       this.updateInsets();
       done();
     };
@@ -4497,6 +4548,8 @@ export class Hud {
     anim.oncancel = end;
   }
   private growTimer = 0;
+  /** The bar's content changed while the panel resized it (`morphAsk` waited). */
+  private askMissed = false;
 
   /**
    * Hide a pop-up with the pop-ups' closing motion (sinking and fading out), or show it again

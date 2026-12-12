@@ -18826,6 +18826,10 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
   animation: none;
   box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.12);
 }
+/* The tab stays on top of the resizing panel's edge (it keeps the pop-up's heading as it shrinks). */
+.hud.hud.hud.hud:has(> .prompt-center.panel-morph) > .ab-chip {
+  z-index: 8;
+}
 /* The panel: the bar itself, filling the screen with its own look (navy, the 2px border in the
    deciding player's color), its controls along the bottom. It sits under the pop-up layers, so
    the pop-up shows on it; the layers leave its bottom row clear (--ask-free). (.show: it must

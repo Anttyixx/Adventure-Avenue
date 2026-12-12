@@ -674,12 +674,18 @@ const yes = await hud.prompt(
   320ms in all, starting 80ms before the bar lands). Shrinking (View board, or the pop-up closing)
   first holds the panel still while the pop-up's parts pop out (last first, ≤220ms) from a still
   copy in a stand-in HUD (`ghostLayers`, `.hud.panel-ghost`, so the panel's styles still apply;
-  the real layer hides with `.panel-gone`) and the bar's content waves out, then the bar shrinks
-  (over the player cards: `.panel-morph` z-index 3) and its new content waves in. The tab tracks
-  the panel's top edge every frame (`StatusChip.grow`). The toolbar and the info chip slide up 70px and fade
-  while it is grown and slide back after it shrinks. The board holds still (`BoardView.frozen`)
-  the whole time; its camera move waits for the shrink. View board pops in with a spring after
-  300ms. Reduced motion: no animations.
+  the real layer hides with `.panel-gone`) and the bar's content waves out; the HUD leaves the
+  panel's layout one frame in (the costly part, done while only compositor animations run), and
+  the bar's resize waits on a delay (`fill: backwards`) until the panel is empty, then shrinks
+  (over the player cards: `.panel-morph` z-index 3, the tab above it at 8). The bar's new content
+  waves in once it is its size (text at 85% of the shrink, buttons at the end). The tab tracks
+  the panel's top edge every frame (`StatusChip.grow`) and keeps the panel's heading through the
+  whole close (`StatusChip.hold`; on the panel it ignores the status line), taking the game's
+  heading when the shrink ends. The toolbar and the info chip slide up 70px and fade while it is
+  grown and slide back after it shrinks. The board holds still (`BoardView.frozen`) while the
+  panel is up and through its close until halfway through the shrink (`closeFreeze`); then the
+  board draws again and its camera move starts. View board pops in with a spring after 300ms.
+  Reduced motion: no animations.
 - **Fitting:** `fitInLayer(box, min, grow)` may zoom a box _up_ to `grow` in the grown frame (the
   arcade games use 1.8); it watches the layer's size so it refits when the bar grows or shrinks.
 - **Filling the frame** (`.hud.grown` rules in `style.css`): Coin Derby's paving stones grow with

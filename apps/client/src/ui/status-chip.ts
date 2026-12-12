@@ -83,11 +83,15 @@ export class StatusChip {
   private side: HTMLElement | null = null;
   private sideW = 0;
   grow(frame: HTMLElement | null, side: HTMLElement | null) {
+    const left = this.frameEl && !frame;
     this.frameEl = frame;
     if (this.side && this.side !== side) this.side.classList.remove('show');
     this.side = side;
     this.sideW = side ? side.offsetWidth || 104 : 0;
-    if (this.mode === 'ask' || this.over || this.coverBar) this.measure();
+    // Off the panel: the tab shows what the bar now holds (unless it is still held), as the
+    // status line it kept back while on the panel (`status`).
+    if (left && !this.held && !this.coverBar) this.restore();
+    else if (this.mode === 'ask' || this.over || this.coverBar) this.measure();
     this.move(false);
     this.kick(GROW_FOLLOW_MS);
   }
@@ -126,7 +130,8 @@ export class StatusChip {
       title: null,
       color: color ?? this.real.color,
     };
-    if (this.coverBar) return;
+    // On the action panel the tab keeps its heading: the status line shows once it is the bar.
+    if (this.coverBar || this.held || this.frameEl) return;
     const down = this.mode === 'ask';
     this.mode = 'status';
     this.el.classList.remove('ask', 'wrap');
@@ -142,7 +147,8 @@ export class StatusChip {
    */
   ask(kind: IconKind | undefined, title: string | null, color: string | null) {
     this.real = { mode: 'ask', kind: kind ?? this.real.kind, title, color: color ?? this.real.color };
-    if (this.coverBar) return;
+    if (this.coverBar || this.held) return;
+    this.heading = { kind: kind ?? this.kind, title, color };
     const up = this.mode === 'status';
     const before = `${this.kind}|${this.el.querySelector('.abc-text')?.textContent ?? ''}`;
     this.mode = 'ask';
@@ -163,19 +169,7 @@ export class StatusChip {
     if (!bar) {
       if (!this.coverBar) return;
       this.coverBar = null;
-      const r = this.real;
-      if (r.mode === 'ask') {
-        this.mode = 'ask';
-        this.el.classList.add('ask');
-        this.paint(r.kind ?? this.kind, r.title, r.color);
-        this.measure();
-      } else {
-        this.mode = 'status';
-        this.el.classList.remove('ask', 'wrap');
-        this.paint(r.kind ?? this.kind, null, r.color);
-      }
-      this.move(false);
-      this.kick();
+      if (!this.held) this.restore();
       return;
     }
     const same = this.coverBar === bar && this.el.querySelector('.abc-text')?.textContent === title;
@@ -189,8 +183,51 @@ export class StatusChip {
     this.mode = 'ask';
     this.el.classList.add('ask');
     this.paint(kind ?? this.kind, title ?? null, color ?? null);
+    this.heading = { kind: kind ?? this.kind, title: title ?? null, color: color ?? null };
     this.measure();
     this.move(up);
+    this.kick();
+  }
+
+  /** Show what the game's bar now holds (its question, or the status line). */
+  private restore() {
+    const r = this.real;
+    if (r.mode === 'ask') {
+      this.mode = 'ask';
+      this.el.classList.add('ask');
+      this.paint(r.kind ?? this.kind, r.title, r.color);
+      this.measure();
+    } else {
+      this.mode = 'status';
+      this.el.classList.remove('ask', 'wrap');
+      this.paint(r.kind ?? this.kind, null, r.color);
+    }
+    this.move(false);
+    this.kick();
+  }
+
+  /** The last heading the tab showed (a question's or a pop-up's). */
+  private heading: { kind: IconKind; title: string | null; color: string | null } | null = null;
+  private held = false;
+  /**
+   * The action panel is closing (`Hud.updateGrow`): the tab keeps the heading it had (shown
+   * again if the question has just ended) and ignores the game until `hold(false)`, when it takes
+   * the game's current one as the bar's content waves in.
+   */
+  hold(on: boolean) {
+    if (on === this.held) return;
+    this.held = on;
+    if (!on) {
+      if (!this.coverBar) this.restore();
+      return;
+    }
+    const k = this.heading;
+    if (this.mode === 'ask' || this.coverBar || !k) return;
+    this.mode = 'ask';
+    this.el.classList.add('ask');
+    this.paint(k.kind, k.title, k.color);
+    this.measure();
+    this.move(false);
     this.kick();
   }
 
@@ -285,12 +322,16 @@ export class StatusChip {
   /** Where the chip belongs now, relative to the HUD, or null when the bar is hidden. */
   private target(): Rect | null {
     const bar = this.over ?? this.coverBar ?? this.bar;
-    if (!bar.classList.contains('show') || bar.hidden) return null;
+    // On the action panel the tab goes with the panel (a closed pop-up's bar may be hidden while
+    // the panel shrinks, with the tab still holding its heading).
+    const framed = this.frameEl && (this.mode === 'ask' || this.coverBar || this.over) ? this.frameEl : null;
+    const shown = framed ?? bar;
+    if (!shown.classList.contains('show') || shown.hidden) return null;
     const base = this.root.getBoundingClientRect();
     const b = bar.getBoundingClientRect();
     // Grown: the tab straddles the frame's top edge, at its left.
-    if (this.frameEl && (this.mode === 'ask' || this.coverBar || this.over)) {
-      const f = this.frameEl.getBoundingClientRect();
+    if (framed) {
+      const f = framed.getBoundingClientRect();
       return {
         l: f.left - base.left + 14,
         t: f.top - base.top - this.tabH / 2,
