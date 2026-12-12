@@ -28,6 +28,10 @@ body {
   font-family: var(--body);
   overflow: hidden;
   -webkit-tap-highlight-color: transparent;
+  /* No double-tap zoom anywhere, so a tap acts at once instead of the browser first waiting to
+     see whether a second tap follows (iPad Safari). Pinching still zooms where it is allowed;
+     the board's own `touch-action: none` still applies there. */
+  touch-action: manipulation;
 }
 
 #app {

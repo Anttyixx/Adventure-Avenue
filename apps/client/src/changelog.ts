@@ -50,7 +50,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         text: 'In the stock market, the soft glow around your column covers the whole column again, instead of showing as a stray blob under your face.',
       },
     ],
-    extras: [],
+    extras: ['Taps act at once on iPad'],
   },
   {
     id: '2026-12-11-taxi-trades',

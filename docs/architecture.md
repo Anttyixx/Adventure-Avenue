@@ -422,6 +422,9 @@ What keeps the game quick to load and smooth to play (measured with a throttled 
 browser: start-up went from 14.4 MB and 4.6 s to 4.4 MB and 1.7 s, and frames from 17 to 40+ a
 second):
 
+- **Taps act at once:** `html, body` set `touch-action: manipulation`, so iPad Safari doesn't
+  wait after each tap to see whether it is the start of a double-tap zoom. (Elements that set
+  `touch-action: none`, such as the board, keep it.)
 - **Only the art that is drawn is downloaded** (`props.ts`). `loadProps()` skips `LAZY_FILES`:
   the painted-ground sets (`terrain-v12`, `terrain-v8`, `terrain-details-v9`,
   `park-modules-v10`, `landscape-v4`, `scenery-v5`, `park-v6`) that `GROUND_SET = 'solid'` never
