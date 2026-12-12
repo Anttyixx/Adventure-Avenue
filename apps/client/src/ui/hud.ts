@@ -374,7 +374,7 @@ function leaveCopy(bar: HTMLElement, copy: BarCopy, box: DOMRect) {
 /** How open the action panel is (0 to 1) when its pop-up's pieces start popping in. */
 const PART_IN_AT = 0.9;
 /** Over how long (ms) the pieces start, one after another. */
-const PART_IN_SPREAD = 420;
+const PART_IN_SPREAD = 240;
 /** How long (ms) each piece takes to pop in. */
 const PART_IN_MS = 560;
 
@@ -411,7 +411,8 @@ function spread(times: number[], gap: number): number[] {
  * bar's content. Each is hidden until its turn.
  */
 function popInParts(layer: HTMLElement, from: DOMRect, to: DOMRect, ms: number, delay: number) {
-  const units = outUnits(layer);
+  const boxes: HTMLElement[] = [];
+  const units = outUnits(layer, boxes);
   const start = delay + bounceTime(PART_IN_AT, ms);
   const times = spread(
     units.map((u) => {
@@ -425,10 +426,17 @@ function popInParts(layer: HTMLElement, from: DOMRect, to: DOMRect, ms: number, 
       );
       return start + t * PART_IN_SPREAD;
     }),
-    Math.min(24, PART_IN_SPREAD / Math.max(1, units.length)),
+    Math.min(12, PART_IN_SPREAD / Math.max(1, units.length)),
   );
-  units.forEach((el, i) => {
-    const timing = { duration: PART_IN_MS, delay: times[i], fill: 'backwards' as const };
+  // A box that was split into its pieces (the mini board's frame, say) pops in just before the
+  // first of them, so it is not left standing empty.
+  const shells = boxes.map((box) => {
+    const inside = units.flatMap((u, i) => (box.contains(u) ? [times[i]] : []));
+    return inside.length ? Math.max(start, Math.min(...inside) - 40) : start;
+  });
+  [...units, ...boxes].forEach((el, i) => {
+    const at = i < units.length ? times[i] : shells[i - units.length];
+    const timing = { duration: PART_IN_MS, delay: at, fill: 'backwards' as const };
     // The rise adds to any motion the piece has of its own; the fade replaces its opacity.
     el.animate(
       [
@@ -442,11 +450,24 @@ function popInParts(layer: HTMLElement, from: DOMRect, to: DOMRect, ms: number, 
   });
 }
 
+/** Whether an element draws a box of its own: a background, a border or a shadow. */
+function drawsBox(el: HTMLElement): boolean {
+  const s = getComputedStyle(el);
+  const seen = (c: string) => !/^rgba\(.*,\s*0\)$|^transparent$/.test(c);
+  return (
+    seen(s.backgroundColor) ||
+    s.backgroundImage !== 'none' ||
+    (parseFloat(s.borderTopWidth) > 0 && seen(s.borderTopColor)) ||
+    s.boxShadow !== 'none'
+  );
+}
+
 /**
  * The pieces of a closing pop-up's copy (`root`, the stand-in HUD) that leave one by one: rows,
- * cards, buttons and the like, about 30 of them.
+ * cards, buttons and the like, about 30 of them. Pieces split up that draw a box of their own
+ * (a background or a border) go in `boxes`, if given.
  */
-function outUnits(root: HTMLElement): HTMLElement[] {
+function outUnits(root: HTMLElement, boxes?: HTMLElement[]): HTMLElement[] {
   const area = (el: Element) => {
     const r = el.getBoundingClientRect();
     return r.width * r.height;
@@ -463,7 +484,9 @@ function outUnits(root: HTMLElement): HTMLElement[] {
       if (u.a > whole / 20 && shown(u.el).length && (best < 0 || u.a > units[best].a)) best = k;
     });
     if (best < 0) break;
-    const kids = shown(units[best].el).map((el) => ({ el, a: area(el) }));
+    const split = units[best].el;
+    if (boxes && drawsBox(split)) boxes.push(split);
+    const kids = shown(split).map((el) => ({ el, a: area(el) }));
     units.splice(best, 1, ...kids);
   }
   return units.map((u) => u.el);

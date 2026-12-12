@@ -323,7 +323,8 @@ button (`.ab-view`) on its end. The change morphs like the status line ↔ actio
 its old rect to its new one while `leaveCopy` waves the old content out and the new content,
 pinned in `.panel-content` at its final place, waves in on `morphAsk`'s timing; growing,
 the pop-up is clipped to the panel and `popInParts` pops its pieces (`outUnits`) in one by one once
-the panel is 90% open, in the order its edges passed them (the pop-up's own opening animations are finished first, and `updateInsets` runs
+the panel is 90% open, in the order its edges passed them (boxes that were split
+up but draw a background, from `outUnits`' `boxes`, pop in just before their first piece) (the pop-up's own opening animations are finished first, and `updateInsets` runs
 once the controls sit in `.panel-content`, counting their children, so the pieces are measured in
 their final places). `.panel-morph` draws the bar like the panel while it resizes (no
 blur or glow), and `morphAsk` stands down until the resize is done.

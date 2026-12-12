@@ -675,7 +675,9 @@ const yes = await hud.prompt(
   is cut to the growing panel (a `clip-path` on the same keyframes) while its pieces (`outUnits`, as
   below) pop in one by one once the panel is 90% open, in the order its edges passed them (bottom
   first), each hidden until its turn (`popInParts`: rise 10px with a little overshoot and fade in,
-  560ms each, starting over 420ms; `PART_IN_AT`, `PART_IN_SPREAD`, `PART_IN_MS`).
+  560ms each, starting over 240ms, at most 12ms apart; `PART_IN_AT`, `PART_IN_SPREAD`,
+  `PART_IN_MS`). A box split into its pieces that draws a background or border (the stock market's
+  mini board frame) pops in just before the first of them, so it never stands empty.
   The pop-up's own opening animations are finished first, so the pieces are measured where they sit. Shrinking (View board, or the pop-up closing)
   swaps the pop-up for a still copy in a stand-in HUD (`ghostLayers`, `.hud.panel-ghost`, z-index 7
   over the panel, with the HUD's classes so the panel's styles still apply and its own CSS
