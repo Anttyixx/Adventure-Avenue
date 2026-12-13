@@ -1,3 +1,4 @@
+import { screenBelow } from './viewport';
 import { neighborCells, nextSteps, transportColor, type PortalWay, type TravelKind } from '@aa/engine';
 import { feeRaised, motelFee, buildingLandingLabel } from './names';
 /**
@@ -2276,10 +2277,15 @@ export class BoardView {
     this.w = Math.max(1, r.width);
     this.h = Math.max(1, r.height);
     this.dpr = Math.min(this.dprCap, window.devicePixelRatio || 1);
+    // The picture reaches on below the game, into any strip of screen under it (the curved bottom
+    // edge on iPads and iPhones), so the town fills the screen; the camera still frames the board
+    // in the game's own height (`h`), so nothing the player needs sits down there.
+    const app = this.host.closest<HTMLElement>('#app');
+    const below = app ? screenBelow(app) : 0;
     this.canvas.width = Math.round(this.w * this.dpr);
-    this.canvas.height = Math.round(this.h * this.dpr);
+    this.canvas.height = Math.round((this.h + below) * this.dpr);
     this.canvas.style.width = `${this.w}px`;
-    this.canvas.style.height = `${this.h}px`;
+    this.canvas.style.height = `${this.h + below}px`;
   };
 
   // ------------------------------------------------------------ ground warm-up

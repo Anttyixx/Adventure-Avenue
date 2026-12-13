@@ -89,3 +89,26 @@ export function keepViewportFull() {
   window.addEventListener('resize', () => settle(true));
   window.addEventListener('orientationchange', () => settle(true));
 }
+
+let probe: HTMLElement | null = null;
+
+/**
+ * How far the screen reaches below the game (px): on iPads and iPhones the browser can report a
+ * window height that stops above the curved bottom edge (the home bar), and tints the strip
+ * below with the page's edge color. The board draws on into it so the game reaches the bottom.
+ * Measured against the large viewport (`100lvh`) and the bottom safe area.
+ */
+export function screenBelow(app: HTMLElement): number {
+  if (!probe) {
+    probe = document.createElement('div');
+    probe.setAttribute('aria-hidden', 'true');
+    probe.style.cssText =
+      'position:fixed;top:0;left:0;width:0;height:100vh;height:100lvh;' +
+      'padding-bottom:env(safe-area-inset-bottom,0px);visibility:hidden;pointer-events:none';
+    document.body.append(probe);
+  }
+  const big = probe.offsetHeight - parseFloat(getComputedStyle(probe).paddingBottom || '0');
+  const safe = parseFloat(getComputedStyle(probe).paddingBottom || '0');
+  const bottom = app.getBoundingClientRect().bottom;
+  return Math.max(0, Math.round(Math.max(big - bottom, 0) + safe));
+}

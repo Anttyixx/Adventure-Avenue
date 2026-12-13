@@ -422,6 +422,11 @@ What keeps the game quick to load and smooth to play (measured with a throttled 
 browser: start-up went from 14.4 MB and 4.6 s to 4.4 MB and 1.7 s, and frames from 17 to 40+ a
 second):
 
+- **The board reaches the screen's bottom:** iPad and iPhone Safari can report a window height
+  that stops above the curved bottom edge and tint the strip below. `BoardView.resize` makes the
+  canvas taller by `screenBelow` (`viewport.ts`: the large viewport, `100lvh`, past the game's
+  bottom, plus the bottom safe area), so the town is drawn down there; `h`, which the camera
+  frames, stays the game's own height, so nothing the player needs sits in the strip.
 - **Taps act at once:** `html, body` set `touch-action: manipulation`, so iPad Safari doesn't
   wait after each tap to see whether it is the start of a double-tap zoom. (Elements that set
   `touch-action: none`, such as the board, keep it.)

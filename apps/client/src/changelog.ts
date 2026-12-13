@@ -35,6 +35,19 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-13-full-screen',
+    date: 'Dec 13, 2026',
+    title: 'The town fills the screen',
+    features: [
+      {
+        tag: 'fix',
+        title: 'The town reaches the bottom of the screen',
+        text: 'On iPads and iPhones the game no longer stops short of the curved bottom edge: the town is drawn all the way down, with no plain green band under it.',
+      },
+    ],
+    extras: [],
+  },
+  {
     id: '2026-12-12-bouncy-bar',
     date: 'Dec 12, 2026',
     title: 'A bouncier action bar',
