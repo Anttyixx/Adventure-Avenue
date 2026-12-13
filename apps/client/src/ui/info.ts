@@ -126,7 +126,16 @@ export class InfoPopup {
     const back = player ? 'Back to info' : page === 'stocks' ? 'Back to stocks' : 'Back to properties';
     if (this.offered && (this.offered !== back || !(player || wide))) this.dropViewBoard();
     if ((player || wide) && !this.offered) {
-      this.release = hud.offerViewBoard(this.layer, undefined, back);
+      // The stock market and the properties just close: no View board on them.
+      this.release = hud.offerViewBoard(
+        this.layer,
+        // Back from a property found on the board (small screens): it is no longer shown.
+        (on) => {
+          if (!on) this.backFromBoard(true);
+        },
+        back,
+        player,
+      );
       this.offered = back;
     }
   }
@@ -390,11 +399,20 @@ export class InfoPopup {
     const G = hud.G;
     const sq = G.nodes[id];
     const owner = G.players[sq.owner];
+    const who = owner
+      ? `Owned by ${teamMode(G) && G.players.some((q) => q.id !== owner.id && allies(G, q, owner)) ? teamColorName(owner.color) : owner.name}`
+      : 'For sale';
     this.finding = id;
     hud.board.spot = id;
     hud.board.spotColor = owner ? PLAYER_COLORS[owner.color] : '#ffffff';
     hud.board.focusSquare = id;
     hud.board.overviewHold = true;
+    // In the action panel (small screens) the panel shrinks back into the bar, as for View board,
+    // its Back bar naming the property.
+    if (hud.grown && this.offered) {
+      hud.setPeek(true, { title: shortName(G, sq), line: who });
+      return;
+    }
     if (STILL()) this.layer.hidden = true;
     else
       this.box.animate([HERE, AWAY], { duration: 180, easing: 'ease-in', fill: 'forwards' }).onfinish = (
@@ -407,18 +425,7 @@ export class InfoPopup {
     this.syncBar(hud.infoPage);
     this.swapBar(() =>
       this.bar.append(
-        h(
-          'div',
-          { class: 'ib-note' },
-          h('b', null, shortName(G, sq)),
-          h(
-            'span',
-            null,
-            owner
-              ? `Owned by ${teamMode(G) && G.players.some((q) => q.id !== owner.id && allies(G, q, owner)) ? teamColorName(owner.color) : owner.name}`
-              : 'For sale',
-          ),
-        ),
+        h('div', { class: 'ib-note' }, h('b', null, shortName(G, sq)), h('span', null, who)),
         h(
           'button',
           { class: 'btn main ib-back', onclick: () => this.backFromBoard() },

@@ -740,8 +740,10 @@ text and buttons wave out, the bar grows (or shrinks), then the new ones wave in
 parts pop in one after another. Shrinking back, the pop-up's parts pop out of the still panel
 first, then the panel shrinks into the bar and its new text waves in. The player
 cards never show over the grown frame. The Stocks and Properties pop-ups grown this way have a line
-about the page and **Close** along the bottom, the page's name on the tab, and **Back to stocks** /
-**Back to properties** while looking at the board. The board behind the frame is washed navy (no
+about the page and **Close** along the bottom and the page's name on the tab, but no **View
+board** (the player opened them and can simply close them). **View** on a property picked in the
+properties pop-up shrinks the frame back into the bar the same way, the bar naming the property
+and its owner with **Back to properties**, and the board showing that property. The board behind the frame is washed navy (no
 blur, so growing and shrinking stay smooth on tablets) and holds still while the frame grows and
 shrinks; the camera's move to the whole board starts once the frame is small. When the
 pop-up closes, the frame shrinks back into the bar. The arcade games grow (up to 1.8 times) to fill

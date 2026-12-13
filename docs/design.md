@@ -954,7 +954,9 @@ small`, 14px) in the top right (`.info-close`; `.pv-close` elsewhere), with a so
   (`.info-scroll`, the property list's right side) so popping and hovered parts are never clipped. Player pages: columns 26px apart (rows 18px),
   sections 16px apart, the first column at least 300px; a container query keeps the top-right
   heading (or the name, single column) 70px clear of Back.
-- **Action bar:** Game info, the stock market and the properties leave the real bar showing
+- **Action bar:** (Small screens: the stock market and the properties grow the action panel with no
+  View board on its tab, `offerViewBoard(..., chip = false)`; finding a property there peeks at the
+  board with `hud.setPeek(true, note)`, the Back bar naming it.) Game info and the stock market leave the real bar showing
   (`.hud.info-plain`, `InfoPopup.syncBar`) and offer no View board chip: View board is only for
   pop-ups that can't be closed until a choice is made. Player pages (and finding a property) use a
   stand-in `.prompt-center.info-bar` over the real bar (`.hud.info-open` hides the real one and

@@ -625,7 +625,14 @@ export class Hud {
   viewChip = h('button', { class: 'view-chip', hidden: true }, 'View board');
   /** Pop-ups offering the chip, newest last (the info pop-up can open over the stock market). */
   /** `back`: the Back chip's words on small screens, or null when the pop-up's bar has its own. */
-  private peekTargets: { el: HTMLElement; onChange?: (peeking: boolean) => void; back: string | null }[] = [];
+  /** `chip`: false for a pop-up the player opened themselves (it just closes): it grows the action
+   *  bar on small screens like the others, but offers no View board. */
+  private peekTargets: {
+    el: HTMLElement;
+    onChange?: (peeking: boolean) => void;
+    back: string | null;
+    chip: boolean;
+  }[] = [];
   private get peekTarget() {
     return this.peekTargets.at(-1) ?? null;
   }
@@ -4257,18 +4264,20 @@ export class Hud {
 
   /**
    * Offer the View board chip while the pop-up `el` is on screen. `onChange` hears when the player
-   * hides or brings it back. Returns the function to call when the pop-up closes.
+   * hides or brings it back. Returns the function to call when the pop-up closes. `chip` false:
+   * no View board (the pop-up still grows the action bar on small screens).
    */
   offerViewBoard(
     el: HTMLElement,
     onChange?: (peeking: boolean) => void,
     back: string | null = 'Back',
+    chip = true,
   ): () => void {
     if (this.peeking) this.setPeek(false);
-    const target = { el, onChange, back };
+    const target = { el, onChange, back, chip };
     this.peekTargets.push(target);
     el.classList.remove('panel-gone');
-    if (this.viewChip.hidden) {
+    if (chip && this.viewChip.hidden) {
       this.viewChip.hidden = false;
       this.viewChip.classList.remove('pop-in');
       void this.viewChip.offsetWidth;
@@ -4294,7 +4303,7 @@ export class Hud {
         this.viewChip.textContent = 'View board';
       }
       this.peekTargets.splice(i, 1);
-      if (!this.peekTargets.length) this.viewChip.hidden = true;
+      if (!this.peekTargets.some((t) => t.chip)) this.viewChip.hidden = true;
       // The pop-up is going: copy it now (its owner may remove it at once) to pop its parts out of
       // the panel, and shrink once the owner has changed the bar (from the panel as it is now).
       if (this.grown && !this.peekTargets.length && !this.shrinkHold && !STILL_MOTION()) {
@@ -4312,6 +4321,8 @@ export class Hud {
     };
   }
 
+  /** The grown panel offers View board on its tab (its pop-up's `chip`). */
+  private grownChip = true;
   /** Bumped on each grow request, so a grow deferred by `offerViewBoard` stands down for a newer one. */
   private growToken = 0;
 
@@ -4344,12 +4355,13 @@ export class Hud {
     const bar = this.peekBar;
     if (show && t?.back) {
       const back = t.back;
+      const note = this.peekNote;
       bar.replaceChildren(
         h(
           'div',
           { class: 'pk-note' },
-          h('b', null, 'Looking at the board'),
-          h('span', null, `${peekThing(back)} is hidden while you look around.`),
+          h('b', null, note?.title ?? 'Looking at the board'),
+          h('span', null, note?.line ?? `${peekThing(back)} is hidden while you look around.`),
         ),
         h('button', { class: 'btn main', onclick: () => this.setPeek(false) }, back),
       );
@@ -4360,10 +4372,18 @@ export class Hud {
     this.chip.overBar(show ? bar : null);
   }
 
-  /** Hide the offered pop-up to look at the whole board (an auto zoom), or bring it back. */
-  setPeek(on: boolean) {
+  /** What the Back bar says while looking at the board, when the pop-up sent the player there
+   *  to see something (a property found from the properties pop-up), instead of the usual words. */
+  private peekNote: { title: string; line: string } | null = null;
+
+  /**
+   * Hide the offered pop-up to look at the whole board (an auto zoom), or bring it back. `note`:
+   * what the Back bar says meanwhile (small screens), if not "Looking at the board".
+   */
+  setPeek(on: boolean, note: { title: string; line: string } | null = null) {
     const t = this.peekTarget;
     if (!t || on === this.peeking) return;
+    this.peekNote = on ? note : null;
     const grows = this.growsHere;
     this.peeking = on;
     this.updateLock();
@@ -4440,7 +4460,7 @@ export class Hud {
       .forEach((b) => b.classList.remove('panel-morph', 'panel-moving'));
     bar.classList.add('panel-morph');
     leaveCopy(bar, old, start);
-    this.chip.grow(bar, this.growView);
+    this.chip.grow(bar, this.grownChip ? this.growView : null);
     this.closeFreeze = true;
     // The tab keeps the panel's heading until the panel has shrunk back into the bar.
     this.chip.hold(true);
@@ -4491,7 +4511,9 @@ export class Hud {
     this.updateLock();
     const bar = this.shownBar();
     // The tab rides the bar's top edge while it resizes (and View board joins it on the panel).
-    this.chip.grow(bar, want ? this.growView : null);
+    // (Shrinking, it keeps what the panel had: its pop-up has already let go of it.)
+    if (want) this.grownChip = this.peekTarget?.chip !== false;
+    this.chip.grow(bar, want && this.grownChip ? this.growView : null);
     const done = () => {
       if (want) {
         this.root.classList.remove('growing');
