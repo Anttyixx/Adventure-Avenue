@@ -5,7 +5,8 @@
  * player cards), and a player's page (their card). Player pages share a stand-in action bar laid
  * over the real one, holding a button per player (whatever the game shows meanwhile is still there
  * when it closes). The other three are separate pop-ups that leave the real action bar showing
- * what is happening in the game, and offer no View board chip (they can simply be closed).
+ * what is happening in the game, and offer no View board chip (they can simply be closed), except
+ * that a property picked on the Properties page shows its details in the stand-in bar.
  */
 import {
   PLAYER_COLORS,
@@ -28,7 +29,7 @@ import { POP_OUT } from './motion';
 import { marketView } from './market';
 import { shortName, teamColorName } from '../names';
 import { blurOverCards } from './modals';
-import { ordinal, playerOverview, propertyCard, section } from './overview';
+import { ordinal, playerOverview, propertyCard, propertyInfo, section } from './overview';
 
 /** Unowned property art is grey, as on the board. */
 const UNOWNED_ART = '#9aa3b8';
@@ -110,7 +111,7 @@ export class InfoPopup {
     const player = typeof page === 'number';
     // On small screens the stock market and the properties grow out of the bar too.
     const wide = this.wide(page);
-    const stand = player || wide || this.finding >= 0;
+    const stand = player || wide || this.finding >= 0 || this.chosenHere(page);
     hud.root.classList.toggle('info-plain', !stand);
     if (stand) this.bar.hidden = false;
     else if (!this.bar.hidden) {
@@ -151,6 +152,15 @@ export class InfoPopup {
         owner >= 0 ? PLAYER_COLORS[G.players[owner].color] : null,
       );
     }
+    if (this.chosenHere(page)) {
+      const owner = G.nodes[this.chosen].owner;
+      return hud.coverBar(
+        this.bar,
+        'Property',
+        'property',
+        owner >= 0 ? PLAYER_COLORS[G.players[owner].color] : null,
+      );
+    }
     if (this.wide(page))
       return page === 'stocks'
         ? hud.coverBar(this.bar, 'Stock market', 'stock', null)
@@ -171,6 +181,7 @@ export class InfoPopup {
     // The chip goes back to the game's bar as the stand-in bar hands over to it.
     hud.coverBar(null);
     this.backFromBoard(true);
+    this.chosen = -1;
     // On the action panel, the panel pops the page out and shrinks into the game's bar itself:
     // the stand-in bar just goes.
     const panel = hud.grown;
@@ -276,6 +287,110 @@ export class InfoPopup {
 
   /** The property being shown on the board from the pop-up, or -1. */
   private finding = -1;
+  /** On the Properties page: the property picked to read about in the action bar, or -1. */
+  private chosen = -1;
+
+  /** A property is picked on the Properties page (now showing). */
+  private chosenHere(page: InfoPage) {
+    return page === 'props' && this.chosen >= 0;
+  }
+
+  /**
+   * A property tapped on the Properties page: its art glows and the action bar shows what it is,
+   * its owner, rent and value, with View on board. Tapping it again (or Back) lets it go. On wide
+   * screens the bar was the real one (the page leaves it alone): the stand-in morphs out of it.
+   */
+  choose(id: number) {
+    const hud = this.hud;
+    const page = hud.infoPage;
+    if (page !== 'props' || this.finding >= 0) return;
+    const next = this.chosen === id ? -1 : id;
+    if (next < 0) return this.unchoose();
+    const ask =
+      this.bar.hidden && hud.ask.classList.contains('show') ? hud.ask.getBoundingClientRect() : null;
+    const fresh = this.bar.hidden;
+    this.chosen = next;
+    this.syncBar(page);
+    if (fresh) {
+      clear(this.bar);
+      this.drawBar(hud.G, page);
+      if (!STILL()) this.morphBar(ask, null);
+    } else this.swapBar(() => this.drawBar(hud.G, page));
+    this.markChosen();
+  }
+
+  /** Let the picked property go: the bar goes back to the page's own (or to the game's). */
+  private unchoose() {
+    const hud = this.hud;
+    const page = hud.infoPage;
+    if (this.chosen < 0 || page == null) return;
+    this.chosen = -1;
+    this.markChosen();
+    if (this.wide(page)) {
+      this.swapBar(() => this.drawBar(hud.G, page));
+      this.syncTab(page);
+      return;
+    }
+    // The stand-in shrinks back to the game's bar, then hands over to it.
+    const ask = hud.ask.classList.contains('show') ? hud.ask.getBoundingClientRect() : null;
+    const done = () => {
+      if (this.chosen >= 0 || hud.infoPage == null) return;
+      this.bar.getAnimations().forEach((a) => a.cancel());
+      this.syncBar(hud.infoPage);
+    };
+    hud.coverBar(null);
+    if (STILL()) return done();
+    hud.root.classList.add('info-plain');
+    this.morphBar(null, ask, () =>
+      this.bar
+        .animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: 'forwards' })
+        .finished.then(done, done),
+    );
+  }
+
+  /** The picked property's card glows (no redraw, so the page keeps its place). */
+  private markChosen() {
+    this.pageEl?.querySelectorAll<HTMLElement>('.info-props .pv-card').forEach((c) => {
+      c.classList.toggle('chosen', Number(c.dataset.id) === this.chosen);
+    });
+  }
+
+  /** The action bar for a picked property: its art, what it is and who owns it, its rent and value. */
+  private drawChosen(G: GameState) {
+    const sq = G.nodes[this.chosen];
+    const owner = sq.owner >= 0 ? G.players[sq.owner] : null;
+    const info = propertyInfo(G, sq, owner ? PLAYER_COLORS[owner.color] : UNOWNED_ART);
+    const team = owner && teamMode(G) && G.players.some((q) => q.id !== owner.id && allies(G, q, owner));
+    const who = owner ? `Owned by ${team ? teamColorName(owner.color) : owner.name}` : 'For sale';
+    const stat = (label: string, value: string) =>
+      h('div', { class: 'ib-stat' }, h('span', null, label), h('b', null, value));
+    this.bar.dataset.page = `prop:${sq.id}`;
+    this.bar.append(
+      h(
+        'div',
+        { class: 'ib-prop' },
+        info.src ? h('img', { class: 'ib-prop-art', src: info.src, alt: '' }) : null,
+        h(
+          'div',
+          { class: 'ib-note' },
+          h('b', null, info.name),
+          h('span', null, owner ? `${info.kind} · ${who}` : info.kind),
+        ),
+      ),
+      h(
+        'div',
+        { class: 'ib-stats' },
+        owner ? stat(info.closed ? 'Rent (closed)' : 'Rent', info.rent) : null,
+        stat(owner ? 'Value' : 'Price', fmt(sq.value)),
+      ),
+      h(
+        'div',
+        { class: 'ib-btns' },
+        h('button', { class: 'btn ghost ib-back', onclick: () => this.unchoose() }, 'Back'),
+        h('button', { class: 'btn main ib-view', onclick: () => this.showOnBoard(sq.id) }, 'View on board'),
+      ),
+    );
+  }
   /** On the Properties page: the player whose properties are picked out, or -1. */
   private pickedOwner = -1;
 
@@ -319,7 +434,11 @@ export class InfoPopup {
               : 'For sale',
           ),
         ),
-        h('button', { class: 'btn main ib-back', onclick: () => this.backFromBoard() }, 'Back to info'),
+        h(
+          'button',
+          { class: 'btn main ib-back', onclick: () => this.backFromBoard() },
+          hud.infoPage === 'props' ? 'Back to properties' : 'Back to info',
+        ),
       ),
     );
   }
@@ -385,6 +504,7 @@ export class InfoPopup {
     if (page == null || !G) return;
     // Another page picked (e.g. a player card) while a property is on the board: back first.
     if (changed && this.finding >= 0) this.backFromBoard();
+    if (page !== 'props') this.chosen = -1;
     const old = this.pageEl;
     if (this.finding < 0) {
       this.syncBar(page);
@@ -474,7 +594,8 @@ export class InfoPopup {
       // The player chips stay pinned at the top; the properties scroll under a soft fade.
       const { owners, list } = propertiesPage(
         G,
-        (id) => this.showOnBoard(id),
+        (id) => this.choose(id),
+        this.chosen,
         this.pickedOwner,
         (pid) => {
           this.pickedOwner = this.pickedOwner === pid ? -1 : pid;
@@ -515,6 +636,12 @@ export class InfoPopup {
 
   /** The stand-in action bar on a player's page: a button per player (the tabs only change state). */
   private drawBar(G: GameState, page: InfoPage) {
+    if (this.chosenHere(page)) {
+      // Already showing this property: leave it (live refreshes would restart its motion).
+      if (this.bar.dataset.page === `prop:${this.chosen}` && this.bar.querySelector('.ib-view')) return;
+      clear(this.bar);
+      return this.drawChosen(G);
+    }
     if (this.wide(page)) {
       // The stock market or the properties, grown: a line about the page, then Close.
       // Already drawn (and still there: closing the pop-up empties the bar but used to leave the
@@ -613,7 +740,7 @@ function riseIn(box: HTMLElement, delay: number) {
 function popParts(page: HTMLElement): HTMLElement[] {
   const all = [
     ...page.querySelectorAll<HTMLElement>(
-      '.modal-head, .pv-head, .pv-nw, .pv-sec, .m-map, .m-shops, .m-grid-wrap, .info-owners',
+      '.modal-head, .pv-head, .pv-effects, .pv-nw, .pv-sec, .m-map, .m-shops, .m-grid-wrap, .info-owners',
     ),
   ];
   return all.filter((el) => !all.some((o) => o !== el && o.contains(el)));
@@ -750,11 +877,12 @@ function standingCard(G: GameState, p: Player, place: number, onclick: () => voi
 /**
  * The Properties page: every property (owned or not), district by district (rows in Easy rules), each as
  * a card in its owner's color with their portrait, under a chip per player with how many they own
- * and what they are worth. Tap a card to find it on the board.
+ * and what they are worth. Tap a card to read about it in the action bar (`onFind`).
  */
 function propertiesPage(
   G: GameState,
   onFind: (id: number) => void,
+  chosen: number,
   picked: number,
   onPick: (pid: number) => void,
 ): { owners: HTMLElement; list: HTMLElement } {
@@ -790,6 +918,8 @@ function propertiesPage(
             // Unowned properties are drawn in grey and dimmed, with no owner badge.
             const color = owner ? PLAYER_COLORS[owner.color] : UNOWNED_ART;
             const card = propertyCard(G, s, color, { onFind });
+            card.dataset.id = String(s.id);
+            if (s.id === chosen) card.classList.add('chosen');
             if (!owner) {
               card.classList.add('unowned');
               return card;

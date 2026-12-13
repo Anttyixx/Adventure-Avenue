@@ -963,16 +963,19 @@ small`, 14px) in the top right (`.info-close`; `.pv-close` elsewhere), with a so
   cards, the game screen's player card markup, in a ~320px column); Properties (rounded player
   chips `.info-owner` pinned above the scroll area (`.info-fade` masks the top 20px), 2px `--pc`
   border and tint, name in Lilita over "N properties · worth X"; tap to pick: `.on` glows white +
-  `--pc`, other chips fade, cards `.picked` glow and `.faded` drop to 30%; then a grid of two districts per row,
-  four properties each (`.info-props`, eight columns, one district a row below 640px). Each
-  district is one panel styled like a player card (`.pv-pgroup`: 12px radius, 1px `--dc` 70%
-  border with a 5px `--dc` left edge, a `--dc` 24% wash fading out by 70% over `--glass`, its name
-  inside along the top); its properties sit side by side in it with no box of their own (a 1px
-  white 10% line between them, inset 12% top and bottom; hover tints the property 8%): 64px art,
-  owned properties `.pv-card.owned-by` with the owner's whole sprite (`.pv-card-who`, `bodyURL`,
-  34px tall) at the art's bottom right, overlapping it a little, with a soft `--pc` drop shadow,
-  and a `--pc` bottom edge; unowned cards `.unowned` dimmed to 55% with "For sale", or the grey
-  vacant plot art and "Plot");
+  `--pc`, other chips fade, `.picked` cards' art glows in `--pc` and `.faded` cards drop to 30%; then the
+  districts wrapped as many to a row as fit, centered (`.info-props`, flex). Each district is one
+  panel styled like a player card and only as wide as its four properties (`.pv-pgroup`: 12px
+  radius, a uniform 2px `--dc` border, a `--dc` 24% wash fading out by 70% over `--glass`, its
+  name inside along the top); its properties sit side by side in 76px columns with no box, line or
+  edge of their own: 64px art (hover: a white drop-shadow glow on the art; `.chosen`, the one
+  read about in the action bar: a gold `--accent` glow), owned properties `.pv-card.owned-by` with
+  the owner's whole sprite (`.pv-card-who`, `bodyURL`, 34px tall) at the art's bottom right,
+  overlapping it a little, with a soft `--pc` drop shadow; unowned cards `.unowned` dimmed to 55%
+  with "For sale", or the grey vacant plot art and "Plot"). Tapping a property puts it in the
+  stand-in action bar (`InfoPopup.choose`): `.ib-prop` (44px art, name in Lilita, kind · owner),
+  `.ib-stats` (Rent / Value or Price: 11px muted uppercase label over Lilita 17px), then ghost
+  Back and main View on board; the tab reads "Property" in the owner's color;
   Stocks (`marketView(..., { split: true })`);
   a player (`playerOverview`: three columns. First: the head (sprite, name + CPU tag,
   level/rank/suits, net worth in Lilita 26px at the right; the head wraps, so on a narrow page

@@ -506,7 +506,7 @@ export function section(title: string, aside: string | null, ...body: Node[]): H
 
 /** A little card for one property: its picture, its rent (the fee a rival pays) and its value. */
 /** What a property card or row shows: its art (in `color`), kind, rent and value. */
-function propertyInfo(G: GameState, s: Square, color: string) {
+export function propertyInfo(G: GameState, s: Square, color: string) {
   const building = s.b ? BUILDINGS.find((b) => b.b === s.b) : null;
   let src = '';
   let kind = building?.name ?? 'Vacant plot';

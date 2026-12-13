@@ -44,9 +44,15 @@ export const CHANGELOG: ChangelogEntry[] = [
         title: 'The town reaches the bottom of the screen',
         text: 'On iPads and iPhones the game no longer stops short of the curved bottom edge: the town is drawn all the way down, with no plain green band under it.',
       },
+      {
+        tag: 'better',
+        title: 'Read about a property in the action bar',
+        text: 'Tap a property in the properties pop-up and the action bar shows what it is, who owns it, its rent and its value, with a View on board button to find it on the board.',
+      },
     ],
     extras: [
-      'The properties pop-up shows each district as one panel, with each owner’s sprite on their properties',
+      'The properties pop-up shows each district as one snug panel, with each owner’s sprite on their properties',
+      'The effects on player and team pages pop in with the rest of the page',
     ],
   },
   {
