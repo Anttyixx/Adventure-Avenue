@@ -2205,10 +2205,13 @@ nothing behind the tint reacts at all: no taps, no hover effects on the board or
   sprite at the art's bottom right (a little over it, with a soft glow in their color), and its
   rent and value; unowned ones are dimmed, in grey, and say "For sale" with their price (a
   vacant plot shows the vacant plot art and "Plot"). Pointing at a property makes its art glow.
-  Tapping one picks it (its art glows gold) and the action bar shows it: its picture, name, kind
-  and owner, its rent and value (or price), with **Back** (lets it go) and **View on board**
-  (the pop-up steps aside and the board shows that property, with Back to properties). Tapping
-  it again also lets it go.
+  While the pop-up is open the action bar belongs to it (its tab says "Property info"): a short
+  line about the page and **Close** at the right. On big screens the pop-up sits a little higher,
+  leaving the bar room to grow. Tapping a property picks it (its art glows gold) and the action
+  bar grows to show it: its picture, name, kind and owner, its district and how many of its
+  squares are owned, its rent, value (or price) and how high its value can go, with **Back**
+  (lets it go) and **View** (the pop-up steps aside and the board shows that property, with
+  Back to properties). Tapping it again also lets it go.
 - **Stocks:** the stock market view (mini map, shop list, district table), as on the buy/sell
   screen, filling a set height (600px at most; the whole room on small screens, where it spreads
   over the player cards) and never scrolling: the map takes the room the shop list leaves and the

@@ -21,6 +21,7 @@ import { installCoins } from './coins';
 import { loadCoinArt } from './icons';
 import { loadDieArt } from './dice-art';
 import { keepViewportFull } from './viewport';
+import { installScrollFades } from './ui/scroll-fade';
 import type { GuestEvents, GuestRoom } from './net/guestroom';
 import type { HostRoom } from './net/hostroom';
 import { cleanCode, type StartInfo } from './net/protocol';
@@ -436,6 +437,7 @@ function showEditor(board: BoardDef | null, back: () => void = showStart, opts: 
 void checkForUpdate();
 installCoins();
 keepViewportFull();
+installScrollFades();
 installVersionChip();
 // Dev builds can play with the Stocks lab's settings (see the lab).
 /** Dev builds can play games with the Stocks lab's settings (the lab loads only when they are on). */

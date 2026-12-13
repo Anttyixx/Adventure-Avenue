@@ -136,6 +136,7 @@ two options (use segmented pills), tiny ✕ glyphs as close buttons.
 | Twenty near-identical UI Lab buttons                                 | A few controls that open meaningful states                             |
 | A link line that only arcs upward when tiles are side by side        | A bend at the middle, at right angles to the line (always an arc)      |
 | Color pickers for things the game can decide (transport pair colors) | Let the game assign; show the result                                   |
+| Content cut off in a hard line at a scroll area's edge               | A `scroll-fade` area (or one in `SCROLLERS`) inside the pop-up         |
 
 ---
 
@@ -755,6 +756,13 @@ panel.append(
 - **Behavior:** Escape, Close or clicking the backdrop closes it; **Escape only closes the top
   pop-up** (stop the event so nothing underneath reacts). Use `hud.modal()` in games; the builder
   has its own `modal()` with the same look.
+- **Scrolling (every pop-up and the action panel):** whatever scrolls fades out at its top and
+  bottom instead of being cut off in a hard line. `ui/scroll-fade.ts` does it for every area in
+  its `SCROLLERS` list or with the `scroll-fade` class: a mask (`.sfade`) whose top and bottom
+  fades reach up to 24px, each only while there is more to see that way (none at the top until
+  you scroll down, none at the bottom at the end). A new scroll area must use one of those (dev
+  builds warn about one that doesn't). Scroll an inner part, never the pop-up box itself: a box
+  with its own background is left alone, as fading it would fade its frame too.
 
 ### 5.7 Question pop-up — `ask()`
 
@@ -972,10 +980,13 @@ small`, 14px) in the top right (`.info-close`; `.pv-close` elsewhere), with a so
   read about in the action bar: a gold `--accent` glow), owned properties `.pv-card.owned-by` with
   the owner's whole sprite (`.pv-card-who`, `bodyURL`, 34px tall) at the art's bottom right,
   overlapping it a little, with a soft `--pc` drop shadow; unowned cards `.unowned` dimmed to 55%
-  with "For sale", or the grey vacant plot art and "Plot"). Tapping a property puts it in the
-  stand-in action bar (`InfoPopup.choose`): `.ib-prop` (44px art, name in Lilita, kind · owner),
-  `.ib-stats` (Rent / Value or Price: 11px muted uppercase label over Lilita 17px), then ghost
-  Back and main View on board; the tab reads "Property" in the owner's color;
+  with "For sale", or the grey vacant plot art and "Plot"). The page always takes over the
+  action bar (the stand-in morphs out of it on opening; tab "Property info"): a muted line ("Every
+  property on the board. Tap one to see more about it.") and Close at its right end. On big
+  screens the pop-up sits higher (150px below it) so the bar can grow taller. Tapping a property
+  puts it in the bar (`InfoPopup.choose`, the tab turns the owner's color): `.ib-prop` (60px art;
+  name in Lilita, kind · owner, district dot · "N of 4 owned"), `.ib-stats` (Rent / Value or
+  Price / Max value: 11px muted uppercase label over Lilita 17px), then ghost Back and main View;
   Stocks (`marketView(..., { split: true })`);
   a player (`playerOverview`: three columns. First: the head (sprite, name + CPU tag,
   level/rank/suits, net worth in Lilita 26px at the right; the head wraps, so on a narrow page

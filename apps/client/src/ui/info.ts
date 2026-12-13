@@ -4,9 +4,9 @@
  * standings), the stock market and the properties (the Stocks and Properties chips under the
  * player cards), and a player's page (their card). Player pages share a stand-in action bar laid
  * over the real one, holding a button per player (whatever the game shows meanwhile is still there
- * when it closes). The other three are separate pop-ups that leave the real action bar showing
- * what is happening in the game, and offer no View board chip (they can simply be closed), except
- * that a property picked on the Properties page shows its details in the stand-in bar.
+ * when it closes). The Properties page takes over the bar too (a line about it, Close, and a picked
+ * property's details). Game info and the stock market leave the real action bar showing what is
+ * happening in the game (on big screens), and offer no View board chip (they can simply be closed).
  */
 import {
   PLAYER_COLORS,
@@ -111,7 +111,8 @@ export class InfoPopup {
     const player = typeof page === 'number';
     // On small screens the stock market and the properties grow out of the bar too.
     const wide = this.wide(page);
-    const stand = player || wide || this.finding >= 0 || this.chosenHere(page);
+    // The properties always take over the action bar (its words, Close, and a picked property).
+    const stand = player || wide || page === 'props' || this.finding >= 0;
     hud.root.classList.toggle('info-plain', !stand);
     if (stand) this.bar.hidden = false;
     else if (!this.bar.hidden) {
@@ -152,19 +153,17 @@ export class InfoPopup {
         owner >= 0 ? PLAYER_COLORS[G.players[owner].color] : null,
       );
     }
-    if (this.chosenHere(page)) {
-      const owner = G.nodes[this.chosen].owner;
+    if (page === 'props') {
+      // In the picked property's owner's color.
+      const owner = this.chosen >= 0 ? G.nodes[this.chosen].owner : -1;
       return hud.coverBar(
         this.bar,
-        'Property',
+        'Property info',
         'property',
         owner >= 0 ? PLAYER_COLORS[G.players[owner].color] : null,
       );
     }
-    if (this.wide(page))
-      return page === 'stocks'
-        ? hud.coverBar(this.bar, 'Stock market', 'stock', null)
-        : hud.coverBar(this.bar, 'Properties', 'property', null);
+    if (this.wide(page)) return hud.coverBar(this.bar, 'Stock market', 'stock', null);
     if (typeof page !== 'number') return hud.coverBar(null);
     const p = G.players[page];
     hud.coverBar(this.bar, teamMode(G) ? 'Team info' : 'Player info', 'card', PLAYER_COLORS[p.color]);
@@ -297,55 +296,28 @@ export class InfoPopup {
 
   /**
    * A property tapped on the Properties page: its art glows and the action bar shows what it is,
-   * its owner, rent and value, with View on board. Tapping it again (or Back) lets it go. On wide
-   * screens the bar was the real one (the page leaves it alone): the stand-in morphs out of it.
+   * its owner, district, rent and value, with View. Tapping it again (or Back) lets it go.
    */
   choose(id: number) {
     const hud = this.hud;
     const page = hud.infoPage;
     if (page !== 'props' || this.finding >= 0) return;
-    const next = this.chosen === id ? -1 : id;
-    if (next < 0) return this.unchoose();
-    const ask =
-      this.bar.hidden && hud.ask.classList.contains('show') ? hud.ask.getBoundingClientRect() : null;
-    const fresh = this.bar.hidden;
-    this.chosen = next;
-    this.syncBar(page);
-    if (fresh) {
-      clear(this.bar);
-      this.drawBar(hud.G, page);
-      if (!STILL()) this.morphBar(ask, null);
-    } else this.swapBar(() => this.drawBar(hud.G, page));
+    if (this.chosen === id) return this.unchoose();
+    this.chosen = id;
+    this.swapBar(() => this.drawBar(hud.G, page));
+    this.syncTab(page);
     this.markChosen();
   }
 
-  /** Let the picked property go: the bar goes back to the page's own (or to the game's). */
+  /** Let the picked property go: the bar goes back to the page's words and Close. */
   private unchoose() {
     const hud = this.hud;
     const page = hud.infoPage;
     if (this.chosen < 0 || page == null) return;
     this.chosen = -1;
     this.markChosen();
-    if (this.wide(page)) {
-      this.swapBar(() => this.drawBar(hud.G, page));
-      this.syncTab(page);
-      return;
-    }
-    // The stand-in shrinks back to the game's bar, then hands over to it.
-    const ask = hud.ask.classList.contains('show') ? hud.ask.getBoundingClientRect() : null;
-    const done = () => {
-      if (this.chosen >= 0 || hud.infoPage == null) return;
-      this.bar.getAnimations().forEach((a) => a.cancel());
-      this.syncBar(hud.infoPage);
-    };
-    hud.coverBar(null);
-    if (STILL()) return done();
-    hud.root.classList.add('info-plain');
-    this.morphBar(null, ask, () =>
-      this.bar
-        .animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: 'forwards' })
-        .finished.then(done, done),
-    );
+    this.swapBar(() => this.drawBar(hud.G, page));
+    this.syncTab(page);
   }
 
   /** The picked property's card glows (no redraw, so the page keeps its place). */
@@ -355,13 +327,19 @@ export class InfoPopup {
     });
   }
 
-  /** The action bar for a picked property: its art, what it is and who owns it, its rent and value. */
+  /**
+   * The action bar for a picked property (it grows taller for it): its art; its name, what it is
+   * and who owns it, and its district; its rent, value and how high its value can go; Back and View.
+   */
   private drawChosen(G: GameState) {
     const sq = G.nodes[this.chosen];
     const owner = sq.owner >= 0 ? G.players[sq.owner] : null;
     const info = propertyInfo(G, sq, owner ? PLAYER_COLORS[owner.color] : UNOWNED_ART);
     const team = owner && teamMode(G) && G.players.some((q) => q.id !== owner.id && allies(G, q, owner));
-    const who = owner ? `Owned by ${team ? teamColorName(owner.color) : owner.name}` : 'For sale';
+    const who = owner ? `Owned by ${team ? teamColorName(owner.color) : owner.name}` : null;
+    const dist = G.rules === 'standard' ? G.districts[sq.d] : null;
+    const mates = G.nodes.filter((q) => q.d >= 0 && (dist ? q.d === sq.d : q.g === sq.g));
+    const taken = mates.filter((q) => q.owner >= 0).length;
     const stat = (label: string, value: string) =>
       h('div', { class: 'ib-stat' }, h('span', null, label), h('b', null, value));
     this.bar.dataset.page = `prop:${sq.id}`;
@@ -374,7 +352,13 @@ export class InfoPopup {
           'div',
           { class: 'ib-note' },
           h('b', null, info.name),
-          h('span', null, owner ? `${info.kind} · ${who}` : info.kind),
+          h('span', null, who ? `${info.kind} · ${who}` : info.kind),
+          h(
+            'span',
+            { class: 'ib-dist', style: `--dc:${dist?.color ?? '#8a94a8'}` },
+            h('i', { class: 'pv-dot' }),
+            `${dist?.name ?? 'Row'} · ${taken} of ${mates.length} owned`,
+          ),
         ),
       ),
       h(
@@ -382,12 +366,13 @@ export class InfoPopup {
         { class: 'ib-stats' },
         owner ? stat(info.closed ? 'Rent (closed)' : 'Rent', info.rent) : null,
         stat(owner ? 'Value' : 'Price', fmt(sq.value)),
+        info.capped ? stat('Max value', fmt(info.capped)) : null,
       ),
       h(
         'div',
         { class: 'ib-btns' },
         h('button', { class: 'btn ghost ib-back', onclick: () => this.unchoose() }, 'Back'),
-        h('button', { class: 'btn main ib-view', onclick: () => this.showOnBoard(sq.id) }, 'View on board'),
+        h('button', { class: 'btn main ib-view', onclick: () => this.showOnBoard(sq.id) }, 'View'),
       ),
     );
   }
@@ -576,6 +561,7 @@ export class InfoPopup {
     const p = typeof page === 'number' ? G.players[page] : null;
     this.box.classList.toggle('player', !!p);
     this.box.classList.toggle('stocks', page === 'stocks');
+    this.box.classList.toggle('props', page === 'props');
     this.box.style.setProperty('--pc', p ? PLAYER_COLORS[p.color] : 'var(--accent)');
     this.box.setAttribute(
       'aria-label',
@@ -642,8 +628,8 @@ export class InfoPopup {
       clear(this.bar);
       return this.drawChosen(G);
     }
-    if (this.wide(page)) {
-      // The stock market or the properties, grown: a line about the page, then Close.
+    if (this.wide(page) || page === 'props') {
+      // The stock market grown, or the properties (any screen): a line about the page, then Close.
       // Already drawn (and still there: closing the pop-up empties the bar but used to leave the
       // page's name, so reopening it showed an empty bar with no way out).
       if (this.bar.dataset.page === page && this.bar.querySelector('.ib-close')) return;
@@ -656,7 +642,9 @@ export class InfoPopup {
           h(
             'span',
             null,
-            page === 'stocks' ? 'Prices and shares in every district.' : 'Every property on the board.',
+            page === 'stocks'
+              ? 'Prices and shares in every district.'
+              : 'Every property on the board. Tap one to see more about it.',
           ),
         ),
         h('button', { class: 'btn main ib-close', onclick: () => this.hud.toggleInfo(null) }, 'Close'),

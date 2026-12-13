@@ -47,7 +47,12 @@ export const CHANGELOG: ChangelogEntry[] = [
       {
         tag: 'better',
         title: 'Read about a property in the action bar',
-        text: 'Tap a property in the properties pop-up and the action bar shows what it is, who owns it, its rent and its value, with a View on board button to find it on the board.',
+        text: 'The properties pop-up now uses the action bar, with a Close button at its right end. Tap a property and the bar grows to show what it is, who owns it, its district, its rent, its value and how high it can go, with a View button to find it on the board.',
+      },
+      {
+        tag: 'better',
+        title: 'Soft edges when scrolling',
+        text: 'Anything that scrolls in a pop-up or the action panel now fades out at its top and bottom while there is more to see, instead of being cut off in a hard line.',
       },
     ],
     extras: [

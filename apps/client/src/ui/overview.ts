@@ -538,7 +538,7 @@ export function propertyInfo(G: GameState, s: Square, color: string) {
   const name = s.t === 'shop' ? `${shortName(G, s)} (${s.base}G)` : shortName(G, s);
   if (!owner) kind = s.t === 'plot' && !s.b ? 'Vacant plot' : 'For sale';
   const title = `${name}: ${kind}. Rent ${rent}${closed ? ' (closed now)' : ''}, value ${fmt(s.value)}${capped ? `, up to ${fmt(capped)}` : ''}. Click to find it on the board.`;
-  return { src, kind, closed, rent, name, title };
+  return { src, kind, closed, rent, name, title, capped };
 }
 
 /** Clicking (or Enter/Space on) a property finds it on the board. */

@@ -117,6 +117,9 @@ When the spec and the code disagree, ask the owner which is right; then fix the 
   the menu or a game uses; art the default look doesn't draw is not downloaded at start-up
   (`LAZY_FILES` in `props.ts`); built images ship as lossless WebP (source art stays PNG); the
   board draws 30 frames a second while nothing moves (`BoardView.pace`).
+- **Scroll areas in pop-ups and the action panel fade at their top and bottom** (`ui/scroll-fade.ts`):
+  give every new one the `scroll-fade` class (or add it to `SCROLLERS`), and scroll an inner part,
+  never the pop-up box itself.
 - **UI look and feel follows `docs/design.md`.** Use its color tokens, fonts, button variants,
   surfaces and motion patterns; copy the nearest existing element instead of inventing a new
   style. If a change sets a new pattern (a new kind of element, color meaning or animation), add

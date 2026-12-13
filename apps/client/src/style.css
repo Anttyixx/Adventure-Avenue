@@ -5686,6 +5686,17 @@ input[type='range'] {
   flex-direction: column;
   gap: 14px;
 }
+/* The results scroll inside the pop-up (fading at their edges), never the pop-up box itself. */
+.results-modal {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.results-modal .results {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
 @media (min-height: 800px) and (min-width: 900px) {
   .results-modal {
     display: flex;
@@ -10813,6 +10824,16 @@ input[type='range'] {
 }
 .modal.char-pick {
   width: min(560px, 100%);
+  /* The characters scroll inside the pop-up (fading at their edges), never the pop-up itself. */
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.char-pick .char-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px;
 }
 /* The color row (game setup): one round swatch per player color; taken ones are faded. */
 .char-colors {
@@ -15918,9 +15939,34 @@ div.sl-inline label {
   min-width: 0;
 }
 .ib-prop-art {
-  width: 44px;
-  height: 44px;
+  width: 60px;
+  height: 60px;
   flex: none;
+}
+.ib-prop .ib-note {
+  gap: 2px;
+}
+/* The picked property's district: its dot and how many of its squares are owned. */
+.ib-note .ib-dist {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.ib-dist .pv-dot {
+  width: 8px;
+  height: 8px;
+}
+/* The properties' Close sits at the bar's right end on every screen. */
+.prompt-center.info-bar[data-page='props'] .ib-close {
+  display: block;
+  margin-left: auto;
+  flex: none;
+}
+/* The properties pop-up sits higher on big screens, so the action bar below it has room to grow
+   taller for a picked property. */
+.hud:not(.grown) > .info-layer:has(> .info-pop.props) {
+  padding-top: calc(var(--top-free, 50px) + 4px);
+  padding-bottom: 150px;
 }
 .ib-stats {
   display: flex;
@@ -19193,4 +19239,24 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
   margin: -2px;
   border-radius: 50%;
   background: currentColor;
+}
+
+/* Scrolling areas in pop-ups and the action panel fade out at their top and bottom while there is
+   more to see that way (ui/scroll-fade.ts sets the class and how far each fade reaches). It
+   replaces any fixed fade the area has of its own, hence !important. */
+.sfade {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 var(--fade-t, 0px),
+    #000 calc(100% - var(--fade-b, 0px)),
+    transparent 100%
+  ) !important;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 var(--fade-t, 0px),
+    #000 calc(100% - var(--fade-b, 0px)),
+    transparent 100%
+  ) !important;
 }
