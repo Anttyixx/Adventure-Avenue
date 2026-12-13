@@ -4127,6 +4127,9 @@ export class Hud {
         );
         if (b.big) el.insertAdjacentHTML('afterbegin', ROLL_DIE);
         el.onclick = () => {
+          // A pop-up that leaves the game's own options showing (the stock market or properties
+          // on a big screen) closes when one of them is picked: the game moves on.
+          if (this.infoPage != null && this.root.classList.contains('info-plain')) this.toggleInfo(null);
           this.finishPrompt();
           resolve(b.value);
         };

@@ -18779,6 +18779,17 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
   > :is(.prompt-center, .ab-chip, .toolbar) {
   z-index: 7;
 }
+/* The tab stands on the bar's top edge, so it is drawn over the bar (the pop-up's own bar, such
+   as a player page's, comes later in the page and would otherwise cover its foot). */
+.hud.hud.hud:has(
+    > .stock-layer:not([hidden]),
+    > .venture-layer:not([hidden]),
+    > .arcade-layer:not([hidden]),
+    > .info-layer:not([hidden])
+  )
+  > .ab-chip {
+  z-index: 8;
+}
 
 /* The action panel (small screens, hud.ts updateGrow): while a pop-up that offers View board is
    up (the stock market, the venture board, an arcade game, a player's page), the action bar

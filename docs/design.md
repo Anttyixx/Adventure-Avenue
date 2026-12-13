@@ -1365,7 +1365,8 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
   slowed 4x on a phone-sized stock market: about 52 frames a second frozen, against about 22 for a
   plain wash or a blur over the live board). The action
   bar, its tab and the toolbar always sit above every pop-up layer (`z-index: 7` while any
-  stock, venture, arcade or info layer is up), under tooltips, banners and dialogs.
+  stock, venture, arcade or info layer is up; the tab at 8, so it stays on top of a pop-up's own
+  bar, such as a player page's), under tooltips, banners and dialogs.
 
 ### 5.18 Game log
 

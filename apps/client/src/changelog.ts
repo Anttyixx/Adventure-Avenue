@@ -50,7 +50,11 @@ export const CHANGELOG: ChangelogEntry[] = [
         text: 'In the stock market, the soft glow around your column covers the whole column again, instead of showing as a stray blob under your face.',
       },
     ],
-    extras: ['Taps act at once on iPad'],
+    extras: [
+      'Taps act at once on iPad',
+      'The action bar’s tab sits on top on player pages',
+      'Picking an option closes the Stocks or Properties pop-up',
+    ],
   },
   {
     id: '2026-12-11-taxi-trades',

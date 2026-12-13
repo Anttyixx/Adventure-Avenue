@@ -2179,7 +2179,9 @@ closes it. It updates live as the game goes on.
 
 **Pop-up lock.** While any pop-up is on the screen (the info pop-ups, the stock market or venture
 board during a choice, an arcade game, a dialog or the Menu), only these still work: the action bar's
-buttons, the View board chip (when it is shown), Game log, the Music chip and Menu. The info chip
+buttons, the View board chip (when it is shown), Game log, the Music chip and Menu. When the stock
+market or properties pop-up leaves the game's own options in the action bar (big screens), picking
+one of them closes the pop-up, as the game moves on. The info chip
 and its Info and Room buttons, the zoom chip, the player cards (no taps; mouse hover can still expand the stack, except behind a dark tint) and the chips under them, and the board (no tile or portal info on hover or tap, no wheel or
 pinch zoom) do nothing until the pop-up closes. Squares glowing for a choice can still be tapped.
 While View board has the pop-up out of the way, the screen is unlocked. When the screen behind a
