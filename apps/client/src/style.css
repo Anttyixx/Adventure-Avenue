@@ -16021,7 +16021,7 @@ div.sl-inline label {
   flex-wrap: wrap;
   justify-content: center;
   align-items: flex-start;
-  gap: 12px 14px;
+  gap: 12px 10px;
 }
 /* Each district is one panel, styled like a player card: a 2px border in the district's color
    all the way round and a soft wash of that color fading in from the left. Its name runs along
@@ -16029,7 +16029,7 @@ div.sl-inline label {
 .info-props > .pv-pgroup {
   flex: none;
   gap: 4px;
-  padding: 8px 8px 6px;
+  padding: 8px 6px 6px;
   border: 2px solid var(--dc);
   border-radius: 12px;
   background:
@@ -16038,10 +16038,11 @@ div.sl-inline label {
 .info-props .pv-group {
   padding: 0 2px;
 }
+/* A little room between the properties (two panels still fit side by side in a 680px pop-up). */
 .info-props .pv-cards {
   display: grid;
-  grid-template-columns: repeat(4, 76px);
-  gap: 0;
+  grid-template-columns: repeat(4, 70px);
+  gap: 12px;
 }
 .info-props .pv-card {
   position: relative;

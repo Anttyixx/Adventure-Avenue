@@ -975,7 +975,7 @@ small`, 14px) in the top right (`.info-close`; `.pv-close` elsewhere), with a so
   districts wrapped as many to a row as fit, centered (`.info-props`, flex). Each district is one
   panel styled like a player card and only as wide as its four properties (`.pv-pgroup`: 12px
   radius, a uniform 2px `--dc` border, a `--dc` 24% wash fading out by 70% over `--glass`, its
-  name inside along the top); its properties sit side by side in 76px columns with no box, line or
+  name inside along the top); its properties sit side by side in 70px columns 12px apart with no box, line or
   edge of their own: 64px art (hover: a white drop-shadow glow on the art; `.chosen`, the one
   read about in the action bar: a gold `--accent` glow), owned properties `.pv-card.owned-by` with
   the owner's whole sprite (`.pv-card-who`, `bodyURL`, 34px tall) at the art's bottom right,
