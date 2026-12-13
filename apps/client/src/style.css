@@ -16028,26 +16028,37 @@ div.sl-inline label {
    the top; its properties sit side by side inside, with no box or line of their own. */
 .info-props > .pv-pgroup {
   flex: none;
-  gap: 4px;
-  padding: 8px 6px 6px;
+  gap: 6px;
+  /* Even all round, and wide enough for an owner's sprite poking out past the last property. */
+  padding: 12px;
   border: 2px solid var(--dc);
   border-radius: 12px;
   background:
     linear-gradient(90deg, color-mix(in srgb, var(--dc) 24%, transparent), transparent 70%), var(--glass);
 }
 .info-props .pv-group {
-  padding: 0 2px;
+  padding: 0;
 }
-/* A little room between the properties (two panels still fit side by side in a 680px pop-up). */
+/* Room between the properties: 24px, or 20px where two panels would otherwise not fit side by
+   side (a narrow pop-up, or one with a scroll bar taking room). */
 .info-props .pv-cards {
   display: grid;
-  grid-template-columns: repeat(4, 70px);
-  gap: 12px;
+  grid-template-columns: repeat(4, 60px);
+  gap: 24px;
+}
+@container (max-width: 689px) {
+  .info-props .pv-cards {
+    gap: 20px;
+  }
+}
+/* The properties page has a little less side padding, leaving the panels more room. */
+.info-pop.props {
+  --pad-x: 10px;
 }
 .info-props .pv-card {
   position: relative;
   width: auto;
-  padding: 4px 2px 2px;
+  padding: 4px 0 0;
   border-top: 0;
   background: transparent;
 }
@@ -16058,9 +16069,18 @@ div.sl-inline label {
 }
 .info-props .pv-card-art > img:first-child,
 .info-props .pv-card > img {
-  width: 64px;
-  height: 64px;
+  width: 60px;
+  height: 60px;
   transition: filter 0.15s;
+}
+/* The vacant plot art fills more of its picture than a shop does: drawn smaller (in the same
+   room, sitting on the same line) to look the same size, and nudged left a touch, as its weight
+   sits right of center. */
+.info-props .pv-card > img.pv-plot {
+  width: 52px;
+  height: 52px;
+  margin: 6px 4px 2px;
+  translate: -2px 0;
 }
 /* Hover: the building glows (white); picked to read about in the action bar: a gold glow. */
 .info-props .pv-card:hover .pv-card-art > img:first-child,
@@ -16082,7 +16102,7 @@ div.sl-inline label {
 .info-props .pv-card-val {
   font-size: 12px;
 }
-/* Not owned yet: "For sale" (or "Plot" under the vacant plot art) in place of the rent. */
+/* Not owned yet: "For sale" in place of the rent (an empty plot's value: a dash and a coin). */
 .pv-card-sale {
   font-size: 12px;
   font-weight: 700;
@@ -16105,7 +16125,7 @@ div.sl-inline label {
 }
 .pv-card .pv-card-who {
   position: absolute;
-  right: -10px;
+  right: -6px;
   bottom: -4px;
   width: auto;
   height: 34px;

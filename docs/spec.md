@@ -2204,7 +2204,8 @@ nothing behind the tint reacts at all: no taps, no hover effects on the board or
   each property). Owned properties show the property's art in its owner's color, the owner's
   sprite at the art's bottom right (a little over it, with a soft glow in their color), and its
   rent and value; unowned ones are dimmed, in grey, and say "For sale" with their price (a
-  vacant plot shows the vacant plot art and "Plot"). Pointing at a property makes its art glow.
+  vacant plot shows the vacant plot art, the same size as the shops, over "For sale" and a dash
+  with a coin). Pointing at a property makes its art glow.
   While the pop-up is open the action bar belongs to it (its tab says "Property info"): a short
   line about the page and **Close** at the right. On big screens the pop-up sits a little higher,
   leaving the bar room to grow. Tapping a property picks it (its art glows gold) and the action

@@ -974,13 +974,15 @@ small`, 14px) in the top right (`.info-close`; `.pv-close` elsewhere), with a so
   `--pc`, other chips fade, `.picked` cards' art glows in `--pc` and `.faded` cards drop to 30%; then the
   districts wrapped as many to a row as fit, centered (`.info-props`, flex). Each district is one
   panel styled like a player card and only as wide as its four properties (`.pv-pgroup`: 12px
-  radius, a uniform 2px `--dc` border, a `--dc` 24% wash fading out by 70% over `--glass`, its
-  name inside along the top); its properties sit side by side in 70px columns 12px apart with no box, line or
-  edge of their own: 64px art (hover: a white drop-shadow glow on the art; `.chosen`, the one
+  radius, a uniform 2px `--dc` border, 12px padding all round (room for an owner's sprite past the
+  last property), a `--dc` 24% wash fading out by 70% over `--glass`, its name inside along the
+  top); its properties sit side by side in 60px columns 24px apart (20px where two panels would
+  not fit; the page's side padding is 10px) with no box, line or edge of their own: 60px art (hover: a white drop-shadow glow on the art; `.chosen`, the one
   read about in the action bar: a gold `--accent` glow), owned properties `.pv-card.owned-by` with
   the owner's whole sprite (`.pv-card-who`, `bodyURL`, 34px tall) at the art's bottom right,
   overlapping it a little, with a soft `--pc` drop shadow; unowned cards `.unowned` dimmed to 55%
-  with "For sale", or the grey vacant plot art and "Plot"). The page always takes over the
+  with "For sale"; an empty plot shows the grey vacant plot art, drawn at 52px (`.pv-plot`, nudged
+  2px left) so it looks the size of the shops, over "For sale" and "–" with a coin). The page always takes over the
   action bar (the stand-in morphs out of it on opening; tab "Property info"): a muted line ("Every
   property on the board. Tap one to see more about it.") and Close at its right end. On big
   screens the pop-up sits higher (150px below it) so the bar can grow taller. Tapping a property

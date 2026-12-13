@@ -557,15 +557,21 @@ function findable(el: HTMLElement, id: number, hooks: OverviewHooks) {
 /** A little card for one property: its picture, its rent (the fee a rival pays) and its value. */
 export function propertyCard(G: GameState, s: Square, color: string, hooks: OverviewHooks): HTMLElement {
   const info = propertyInfo(G, s, color);
+  const plot = s.t === 'plot' && !s.b;
   const card = h(
     'div',
     { class: `pv-card ${info.closed ? 'closed' : ''}`, tabindex: '0', role: 'button', title: info.title },
-    info.src ? h('img', { src: info.src, alt: '' }) : h('span', { class: 'pv-card-none' }, '·'),
-    // Nobody owns it yet: "For sale" (or "Plot") instead of a rent.
+    info.src
+      ? h('img', { class: plot ? 'pv-plot' : '', src: info.src, alt: '' })
+      : h('span', { class: 'pv-card-none' }, '·'),
+    // Nobody owns it yet: "For sale" instead of a rent.
     s.owner < 0
-      ? h('span', { class: 'pv-card-sale' }, s.t === 'plot' && !s.b ? 'Plot' : 'For sale')
+      ? h('span', { class: 'pv-card-sale' }, 'For sale')
       : h('span', { class: 'pv-card-rent' }, info.rent),
-    s.owner < 0 && s.t === 'plot' && !s.b ? null : h('span', { class: 'pv-card-val' }, fmt(s.value)),
+    // An empty plot has no value of its own yet: a dash and a coin.
+    plot && s.owner < 0
+      ? h('span', { class: 'pv-card-val' }, '–', h('span', { class: 'gc', role: 'img', 'aria-label': 'G' }))
+      : h('span', { class: 'pv-card-val' }, fmt(s.value)),
   );
   return findable(card, s.id, hooks);
 }
