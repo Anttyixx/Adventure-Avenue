@@ -518,6 +518,9 @@ function propertyInfo(G: GameState, s: Square, color: string) {
   } else if (s.b) {
     // Other buildings: the same art as the build choice (a circus by its tier).
     src = propIconURL((s.b === 'circus' ? `circus${Math.min(3, s.lv)}` : s.b) as PropKey, color);
+  } else if (s.t === 'plot') {
+    // An empty plot: the vacant plot art from the board.
+    src = propIconURL('vacant', color);
   }
   const owner = G.players[s.owner];
   const closed = !!owner && shopsClosed(G, owner);
@@ -557,11 +560,7 @@ export function propertyCard(G: GameState, s: Square, color: string, hooks: Over
   const card = h(
     'div',
     { class: `pv-card ${info.closed ? 'closed' : ''}`, tabindex: '0', role: 'button', title: info.title },
-    info.src
-      ? h('img', { src: info.src, alt: '' })
-      : s.t === 'plot' && !s.b
-        ? h('span', { class: 'pv-card-vacant' }, 'VACANT')
-        : h('span', { class: 'pv-card-none' }, '·'),
+    info.src ? h('img', { src: info.src, alt: '' }) : h('span', { class: 'pv-card-none' }, '·'),
     // Nobody owns it yet: "For sale" (or "Plot") instead of a rent.
     s.owner < 0
       ? h('span', { class: 'pv-card-sale' }, s.t === 'plot' && !s.b ? 'Plot' : 'For sale')

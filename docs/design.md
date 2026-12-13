@@ -965,11 +965,14 @@ small`, 14px) in the top right (`.info-close`; `.pv-close` elsewhere), with a so
   border and tint, name in Lilita over "N properties · worth X"; tap to pick: `.on` glows white +
   `--pc`, other chips fade, cards `.picked` glow and `.faded` drop to 30%; then a grid of two districts per row,
   four properties each (`.info-props`, eight columns, one district a row below 640px). Each
-  district is one panel (`.pv-pgroup`: 12px radius, 4px `--dc` top edge, white 7% fill, its name
+  district is one panel styled like a player card (`.pv-pgroup`: 12px radius, 1px `--dc` 70%
+  border with a 5px `--dc` left edge, a `--dc` 24% wash fading out by 70% over `--glass`, its name
   inside along the top); its properties sit side by side in it with no box of their own (a 1px
   white 10% line between them, inset 12% top and bottom; hover tints the property 8%): 64px art,
-  owned properties `.pv-card.owned-by` with a 26px owner portrait badge top left and a `--pc` bottom
-  edge, unowned cards `.unowned` dimmed to 55% with "For sale" or a dashed VACANT box);
+  owned properties `.pv-card.owned-by` with the owner's whole sprite (`.pv-card-who`, `bodyURL`,
+  34px tall) at the art's bottom right, overlapping it a little, with a soft `--pc` drop shadow,
+  and a `--pc` bottom edge; unowned cards `.unowned` dimmed to 55% with "For sale", or the grey
+  vacant plot art and "Plot");
   Stocks (`marketView(..., { split: true })`);
   a player (`playerOverview`: three columns. First: the head (sprite, name + CPU tag,
   level/rank/suits, net worth in Lilita 26px at the right; the head wraps, so on a narrow page

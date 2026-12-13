@@ -45,7 +45,9 @@ export const CHANGELOG: ChangelogEntry[] = [
         text: 'On iPads and iPhones the game no longer stops short of the curved bottom edge: the town is drawn all the way down, with no plain green band under it.',
       },
     ],
-    extras: ['The properties pop-up shows each district as one panel holding its properties'],
+    extras: [
+      'The properties pop-up shows each district as one panel, with each owner’s sprite on their properties',
+    ],
   },
   {
     id: '2026-12-12-bouncy-bar',

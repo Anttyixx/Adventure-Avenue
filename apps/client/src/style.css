@@ -15942,14 +15942,17 @@ div.sl-inline label {
     grid-column: 1 / -1;
   }
 }
-/* Each district is one panel: its name along the top (the district's color on the top edge),
-   its properties side by side inside, split by thin lines rather than boxed one by one. */
+/* Each district is one panel, styled like a player card: a border in the district's color
+   (thicker on the left) and a soft wash of that color fading in from the left. Its name runs
+   along the top; its properties sit side by side inside, split by thin lines. */
 .info-props > .pv-pgroup {
   gap: 6px;
   padding: 8px 6px 6px;
+  border: 1px solid color-mix(in srgb, var(--dc) 70%, transparent);
+  border-left: 5px solid var(--dc);
   border-radius: 12px;
-  border-top: 4px solid var(--dc);
-  background: rgba(255, 255, 255, 0.07);
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--dc) 24%, transparent), transparent 70%), var(--glass);
 }
 .info-props .pv-group {
   padding: 0 4px;
@@ -15984,7 +15987,8 @@ div.sl-inline label {
 .info-props .pv-card {
   position: relative;
 }
-.info-props .pv-card img:not(.pv-card-owner) {
+.info-props .pv-card-art > img:first-child,
+.info-props .pv-card > img {
   width: 64px;
   height: 64px;
 }
@@ -15994,21 +15998,10 @@ div.sl-inline label {
 .info-props .pv-card-val {
   font-size: 12px;
 }
-/* Not owned yet: "For sale" (or a dashed VACANT box and "Plot") in place of the rent. */
+/* Not owned yet: "For sale" (or "Plot" under the vacant plot art) in place of the rent. */
 .pv-card-sale {
   font-size: 12px;
   font-weight: 700;
-  color: var(--muted);
-}
-.pv-card-vacant {
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 40px;
-  margin: 12px 0;
-  border: 2px dashed rgba(255, 255, 255, 0.45);
-  border-radius: 6px;
-  font: 700 9px var(--body);
   color: var(--muted);
 }
 /* Nobody owns it yet: grey art, dimmed. */
@@ -16023,17 +16016,22 @@ div.sl-inline label {
   position: relative;
   border-bottom: 3px solid var(--pc);
 }
-.pv-card .pv-card-owner {
+/* The owner's sprite at the building's bottom right, a little over it; a soft glow in their
+   color keeps the two pictures apart. */
+.pv-card-art {
+  position: relative;
+  display: block;
+  line-height: 0;
+}
+.pv-card .pv-card-who {
   position: absolute;
-  top: 4px;
-  left: 4px;
-  width: 26px;
-  height: 26px;
-  border: 2px solid var(--pc);
-  box-sizing: border-box;
-  border-radius: 50%;
-  background: var(--pc);
+  right: -10px;
+  bottom: -4px;
+  width: auto;
+  height: 34px;
   image-rendering: pixelated;
+  filter: drop-shadow(0 0 2px var(--pc)) drop-shadow(0 1px 2px color-mix(in srgb, var(--pc) 60%, transparent));
+  pointer-events: none;
 }
 
 /* A player's properties as one list going down: the building on the left, what it is, its

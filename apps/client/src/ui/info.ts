@@ -799,14 +799,13 @@ function propertiesPage(
             // (Teams: a team is picked, so both teammates' properties glow.)
             if (picked >= 0) card.classList.add(allies(G, owner, picked) ? 'picked' : 'faded');
             card.style.setProperty('--pc', color);
-            card.prepend(
-              h('img', {
-                class: 'pv-card-owner',
-                src: portraitURL(owner.ch),
-                alt: owner.name,
-                title: owner.name,
-              }),
-            );
+            // The owner's whole sprite sits at the bottom right of the building, a little over it.
+            const art = card.firstElementChild;
+            if (art) {
+              const box = h('span', { class: 'pv-card-art' });
+              art.replaceWith(box);
+              box.append(art, h('img', { class: 'pv-card-who', src: bodyURL(owner.ch), alt: owner.name }));
+            }
             return card;
           }),
         ),
