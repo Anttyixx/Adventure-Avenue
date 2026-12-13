@@ -74,6 +74,11 @@ export class StatusChip {
     return this.raised && !this.frameEl ? this.tabH - TAB_OVERLAP : 0;
   }
 
+  /** How far the tab will reach above the bar once the panel has shrunk back into it. */
+  get restHeadroom() {
+    return this.raised ? this.tabH - TAB_OVERLAP : 0;
+  }
+
   /**
    * The action panel (`Hud.updateGrow`): while `frame` (the grown bar) is set, the tab sits on its
    * top edge and `side` (View board) rides on the tab's end, which widens to hold it. The tab

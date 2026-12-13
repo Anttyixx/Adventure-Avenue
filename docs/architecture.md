@@ -290,7 +290,10 @@ stand-in in their own style) instead of asking, a guest's bot leaving `G.rng` un
   - While `frozen`, the camera holds too (`updateCamera` is skipped), so it moves on smoothly
     after the HUD unfreezes (e.g. the grown action bar finishing its shrink).
   - `insets` (set by `hud.updateInsets`) is the screen area covered by HUD panels, so framing
-    keeps squares out from under them.
+    keeps squares out from under them. They are where the panels rest, not where they are
+    mid-animation: while the action panel shrinks back into the bar, the bar counts where it
+    lands (`Hud.barRest`, with the tab's `restHeadroom`), and the toolbar and info chip count
+    without their slide, so the camera aims straight for its final view.
 
 Camera zooms stay smooth because background chunks follow `chunk-budget.ts`: chunks use half
 resolution at a canvas scale of 0.5 or less and 2x only from 1.5, a live frame builds at most one new chunk

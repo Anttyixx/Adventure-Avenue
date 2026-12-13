@@ -1282,6 +1282,13 @@ export class Hud {
     // While asking, the status chip is a tab standing on the bar's top edge: count it too.
     const tab = this.chip ? this.chip.headroom : 0;
     let ask = a.classList.contains('show') ? { top: a.offsetTop - tab, height: a.offsetHeight + tab } : null;
+    // The panel shrinking back into the bar: count the bar (and its tab) where they land, so the
+    // camera aims for the board's final view once it thaws, never an in-between one.
+    const rest = this.barRest;
+    if (!this.grown && rest && a.classList.contains('show')) {
+      const hr = this.chip ? this.chip.restHeadroom : 0;
+      ask = { top: rest.top - this.root.getBoundingClientRect().top - hr, height: rest.height + hr };
+    }
     // The action panel fills the screen: what the pop-up must keep clear of is its bottom row of
     // controls (the panel's content), not the panel.
     // While its content is hidden (resizing) it keeps the room it had.
@@ -1313,9 +1320,14 @@ export class Hud {
     const lineTop = cards.top;
     // Upright phones: the options sit above the cards.
     if (portraitStack) this.root.style.setProperty('--cards-h', `${H - lineTop + 6}px`);
-    const tools = this.toolbar.getBoundingClientRect();
-    const topLeftBottom = this.infoChip.getBoundingClientRect().bottom;
-    this.root.style.setProperty('--top-free', `${tools.bottom + 6}px`);
+    // (Where they rest: the toolbar and the info chip slide up out of the way while the panel is
+    // grown, and the camera must not follow them as they slide.)
+    const slid = (el: Element | null) => (el ? new DOMMatrix(getComputedStyle(el).transform).m42 : 0);
+    const toolsRect = this.toolbar.getBoundingClientRect();
+    const tools = { bottom: toolsRect.bottom - slid(this.toolbar) };
+    const topLeftBottom =
+      this.infoChip.getBoundingClientRect().bottom - slid(this.infoChip.closest('.top-left'));
+    this.root.style.setProperty('--top-free', `${toolsRect.bottom + 6}px`);
     let right = 0;
     if (!portraitStack && cards.width) right = Math.min(W * 0.4, W - cards.left + 8);
     const top = Math.min(ask ? ask.top : Infinity, portraitStack ? lineTop : Infinity);
@@ -1332,7 +1344,12 @@ export class Hud {
       bottom: Math.max(0, bottom),
       left: this.leftInset,
       cardsTop: cards.width ? cards.top : undefined,
-      barRight: ask && abLeft ? a.offsetLeft + a.offsetWidth : undefined,
+      barRight:
+        ask && abLeft
+          ? rest && !this.grown
+            ? rest.right - this.root.getBoundingClientRect().left
+            : a.offsetLeft + a.offsetWidth
+          : undefined,
     };
     // Center the options between the left edge (or lab panel) and the player cards.
     this.root.style.setProperty('--free-left', `${this.leftInset}px`);
@@ -4635,6 +4652,7 @@ export class Hud {
     const to = bar.getBoundingClientRect();
     const style = getComputedStyle(bar);
     const toRadius = style.borderTopLeftRadius;
+    const shrinking = to.width * to.height < from.width * from.height;
     const bx = (k: string) => parseFloat(style.getPropertyValue(k)) || 0;
     // The destination layout, pinned to the bar's bottom left (which barely moves: the bar and
     // the panel both sit at the bottom left).
@@ -4658,6 +4676,7 @@ export class Hud {
     bar.append(content);
     focused?.focus({ preventScroll: true });
     this.panelContent = content;
+    this.barRest = shrinking && bar === this.ask ? to : null;
     // The pop-up's room above the controls comes from where they now sit, so its pieces are
     // measured in their real places.
     this.updateInsets();
@@ -4675,7 +4694,6 @@ export class Hud {
     // The new content waves in as the bar's does: text once the bar is nearly its new size, the
     // buttons as it lands. Shrinking into the bar, it waits until the bar is its size.
     const k = ms / ASK_MORPH_MS;
-    const shrinking = to.width * to.height < from.width * from.height;
     if (shrinking) waveIn(content, delay + ms * 0.85, delay + ms);
     else waveIn(content, delay + ASK_WAVE_WAIT * k, delay + ASK_BUTTONS_WAIT * k);
     if (bar === this.ask) this.askChanges.takeRecords();
@@ -4733,6 +4751,7 @@ export class Hud {
     const end = () => {
       if (this.panelAnim !== anim) return;
       this.panelAnim = null;
+      this.barRest = null;
       // The bar's content changed meanwhile (a new status line): it waves in now.
       const replaced = !content.isConnected;
       const changed =
@@ -4744,13 +4763,16 @@ export class Hud {
       // ...and may need another size: the bar eases there like any change of content. Nothing
       // changed: it is already its size (and the extra measuring would cost a frame).
       if (changed) this.morphAsk({ w: to.width, h: to.height });
-      this.updateInsets();
+      // (Done first: the tab lets go of the panel, so it counts above the bar again.)
       done();
+      this.updateInsets();
     };
     anim.onfinish = end;
     anim.oncancel = end;
   }
   private growTimer = 0;
+  /** Where the bar lands while the panel shrinks back into it (`morphPanel`; for `updateInsets`). */
+  private barRest: DOMRect | null = null;
   /** The bar's content changed while the panel resized it (`morphAsk` waited). */
   private askMissed = false;
 

@@ -59,6 +59,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       'The properties pop-up shows each district as one snug panel, with each owner’s sprite on their properties',
       'The effects on player and team pages pop in with the rest of the page',
       'On phones, the stock market and properties panels no longer show View board',
+      'The board no longer zooms in and back out when a panel closes',
     ],
   },
   {
