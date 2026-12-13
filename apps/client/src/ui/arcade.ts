@@ -165,7 +165,10 @@ export class ArcadeStage {
       const url = arcadeURL(name);
       if (url) this.box.style.setProperty(`--arcade-${name}`, `url("${url}")`);
     }
-    this.layer = h('div', { class: 'arcade-layer' }, this.box);
+    // The whole screen behind the game blurs under a wash (`.wash-all`), and the board and the
+    // HUD under it stand still (`Hud.updateLock` freezes them), so nothing behind is redrawn
+    // while the game plays.
+    this.layer = h('div', { class: 'arcade-layer wash-all' }, this.box);
     hud.root.append(this.layer);
     // The player cards' idle floating pauses while the game covers them (unseen work).
     hud.root.classList.add('arcade-open');
@@ -179,6 +182,8 @@ export class ArcadeStage {
         if (!this.closed) hud.board.backdropMs = peeking ? 0 : BACKDROP_MS;
       },
       'Back to game',
+      // (On the grown panel the game is all there is to look at: no View board on its tab.)
+      'toolbar',
     );
     // Small screens: the whole game shrinks to fit rather than scrolling.
     // Bigger in the grown action bar (small screens), where the game has the whole frame.

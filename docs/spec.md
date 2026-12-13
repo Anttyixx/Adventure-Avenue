@@ -756,7 +756,10 @@ zoom chip, and pulses with a gold glow to catch the eye (a steady glow with redu
 it hides the pop-up and the camera shows the whole board (auto zoom, so the player can still
 zoom); the pop-up plays its closing animation as it goes, the action bar morphs to its new
 content, and the chip morphs (its width easing, the words cross-fading) into a gold **Back**, and tapping it again brings the pop-up back as it
-was, with its opening animation. While the stock market is hidden the action bar says "Looking at the board" with a gold
+was, with its opening animation. On a phone's action panel the arcade games offer no View board
+(the game is all there is to look at); bigger screens still show the chip. While an arcade game is
+up, the whole screen behind it (board and player cards) blurs under a light wash and stands still,
+with the game and the action bar sharp above it. While the stock market is hidden the action bar says "Looking at the board" with a gold
 **Back to stocks** button too. The chip goes away when the pop-up closes. The bar has the same padding on all
 four sides (12px; 8px on phones). The venture cards that pick a
 district (Gift shares, Bull and Bear market) work the same, with one button naming the district.

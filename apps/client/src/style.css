@@ -17248,8 +17248,9 @@ button.char-btn:hover img {
    moving content is redone every frame (it halved the frame rate on slower devices), so behind
    it everything is frozen (.hud.frozen, `BoardView.frozen`, set by hud.ts updateLock): the board
    stops drawing and the HUD's animations under the wash pause, and the blur is worked out once.
-   The wash catches the pointer, so nothing behind it (board, cards) takes taps or shows hover. */
-.hud > .over-cards:not([hidden]) {
+   The wash catches the pointer, so nothing behind it (board, cards) takes taps or shows hover.
+   `.wash-all`: a pop-up that always has the wash, wherever it sits (the arcade games). */
+.hud > :is(.over-cards, .wash-all):not([hidden]) {
   pointer-events: auto;
   background: rgba(16, 26, 51, 0.3);
   -webkit-backdrop-filter: blur(6px);
@@ -17272,9 +17273,9 @@ button.char-btn:hover img {
 .hud.ab-over > .arcade-layer,
 .hud.ab-over > .info-layer,
 .hud.ab-over > .toolbar,
-.hud:has(> .over-cards:not([hidden])) > .toolbar,
-.hud:has(> .over-cards:not([hidden])) > .prompt-center,
-.hud:has(> .over-cards:not([hidden])) > .ab-chip {
+.hud:has(> :is(.over-cards, .wash-all):not([hidden])) > .toolbar,
+.hud:has(> :is(.over-cards, .wash-all):not([hidden])) > .prompt-center,
+.hud:has(> :is(.over-cards, .wash-all):not([hidden])) > .ab-chip {
   z-index: 6;
 }
 /* The status chip's tab stays sharp with the bar, just above it. */
@@ -19045,7 +19046,7 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
   animation: none !important;
 }
 /* The pop-up's wash catches no taps on the panel (the panel's own wash does). */
-.hud.grown.grown > .over-cards:not([hidden]) {
+.hud.grown.grown > :is(.over-cards, .wash-all):not([hidden]) {
   pointer-events: none;
 }
 /* The pop-up fills the frame above the bar, without a box of its own either. */
@@ -19059,7 +19060,7 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
   place-items: center;
   justify-items: center;
 }
-.hud.grown.grown > .over-cards:not([hidden]) {
+.hud.grown.grown > :is(.over-cards, .wash-all):not([hidden]) {
   background: none;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;

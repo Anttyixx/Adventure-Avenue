@@ -626,12 +626,13 @@ export class Hud {
   /** Pop-ups offering the chip, newest last (the info pop-up can open over the stock market). */
   /** `back`: the Back chip's words on small screens, or null when the pop-up's bar has its own. */
   /** `chip`: false for a pop-up the player opened themselves (it just closes): it grows the action
-   *  bar on small screens like the others, but offers no View board. */
+   *  bar on small screens like the others, but offers no View board. `'toolbar'`: View board only
+   *  on the toolbar, never on the grown panel's tab. */
   private peekTargets: {
     el: HTMLElement;
     onChange?: (peeking: boolean) => void;
     back: string | null;
-    chip: boolean;
+    chip: boolean | 'toolbar';
   }[] = [];
   private get peekTarget() {
     return this.peekTargets.at(-1) ?? null;
@@ -2336,7 +2337,9 @@ export class Hud {
     // (e.g. out to the whole board for View board) waits until the frame is small, so the two
     // don't share the device's time and stutter.
     const frozen =
-      (up && (this.grown || this.root.querySelector(':scope > .over-cards:not([hidden])') != null)) ||
+      (up &&
+        (this.grown ||
+          this.root.querySelector(':scope > :is(.over-cards, .wash-all):not([hidden])') != null)) ||
       this.closeFreeze;
     this.root.classList.toggle('frozen', frozen);
     this.board.frozen = frozen;
@@ -2359,7 +2362,7 @@ export class Hud {
   private tinted(): boolean {
     return (
       this.modalLayer.querySelector('.modal-wrap:not(.closing)') != null ||
-      this.root.querySelector(':scope > .over-cards:not([hidden])') != null
+      this.root.querySelector(':scope > :is(.over-cards, .wash-all):not([hidden])') != null
     );
   }
 
@@ -4282,13 +4285,14 @@ export class Hud {
   /**
    * Offer the View board chip while the pop-up `el` is on screen. `onChange` hears when the player
    * hides or brings it back. Returns the function to call when the pop-up closes. `chip` false:
-   * no View board (the pop-up still grows the action bar on small screens).
+   * no View board (the pop-up still grows the action bar on small screens); `'toolbar'`: only
+   * the toolbar's, never on the grown panel's tab (the arcade games).
    */
   offerViewBoard(
     el: HTMLElement,
     onChange?: (peeking: boolean) => void,
     back: string | null = 'Back',
-    chip = true,
+    chip: boolean | 'toolbar' = true,
   ): () => void {
     if (this.peeking) this.setPeek(false);
     const target = { el, onChange, back, chip };
@@ -4529,7 +4533,7 @@ export class Hud {
     const bar = this.shownBar();
     // The tab rides the bar's top edge while it resizes (and View board joins it on the panel).
     // (Shrinking, it keeps what the panel had: its pop-up has already let go of it.)
-    if (want) this.grownChip = this.peekTarget?.chip !== false;
+    if (want) this.grownChip = this.peekTarget?.chip === true;
     this.chip.grow(bar, want && this.grownChip ? this.growView : null);
     const done = () => {
       if (want) {

@@ -1381,7 +1381,8 @@ Arcade art uses the same rounded painted style as board props (`arcade-v19/`). M
   (screen center, the stock pop-up no wider than `100vw - 2 * (max(--free-left, --free-right) +
 14px)`, the info pop-up `max(720px, that)` up to 1000px) or, with `.ab-left`, from the left in
   the room up to the cards. `blurOverCards` (stock, info, venture, arcade) marks a layer whose
-  pop-up overlaps the player cards (`.over-cards`): a full-screen navy 30% wash with a 6px
+  pop-up overlaps the player cards (`.over-cards`; the arcade layer always has the wash,
+  `.wash-all`, wherever it sits): a full-screen navy 30% wash with a 6px
   backdrop blur, which catches the pointer. A blur over moving content is redrawn every frame (it
   halved the frame rate), so everything behind it is frozen while it is up (`.hud.frozen`,
   `BoardView.frozen`, set in `Hud.updateLock`): the board draws one last frame and stops, and the

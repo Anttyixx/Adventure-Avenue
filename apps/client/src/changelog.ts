@@ -46,6 +46,11 @@ export const CHANGELOG: ChangelogEntry[] = [
       },
       {
         tag: 'better',
+        title: 'Smoother arcade games',
+        text: 'While an arcade game is up, the town and the player cards behind it blur and hold still, so the game has the device to itself. On phones the game’s panel no longer shows View board.',
+      },
+      {
+        tag: 'better',
         title: 'Read about a property in the action bar',
         text: 'The properties pop-up now uses the action bar, with a Close button at its right end. Tap a property and the bar grows to show what it is, who owns it, its district, its rent, its value and how high it can go, with a View button to find it on the board.',
       },

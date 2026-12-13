@@ -462,7 +462,7 @@ second):
   frame: they are redrawn each frame. **Never put a full-screen `backdrop-filter` over content
   that keeps changing** (the board, floating player cards): the blur is redone every frame, and
   measured with the CPU slowed 4x it halved the arcade's frame rate (about 21 vs 50 frames a
-  second). So while a pop-up's blurred wash is up (`.over-cards`, which the phones' full-screen
+  second). So while a pop-up's blurred wash is up (`.over-cards`, or `.wash-all`, which the arcade layer always has; which the phones' full-screen
   `.stock-layer.fill` also gets, or the growing action bar's `.ab-grow`), everything behind it is frozen: `Hud.updateLock` sets
   `BoardView.frozen` (the board draws one last frame, then nothing until unfrozen) and `.hud.frozen`
   (animations under the wash paused), so the blur is worked out once. The `.hud::after` strip
