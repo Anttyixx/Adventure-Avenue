@@ -15942,14 +15942,47 @@ div.sl-inline label {
     grid-column: 1 / -1;
   }
 }
+/* Each district is one panel: its name along the top (the district's color on the top edge),
+   its properties side by side inside, split by thin lines rather than boxed one by one. */
+.info-props > .pv-pgroup {
+  gap: 6px;
+  padding: 8px 6px 6px;
+  border-radius: 12px;
+  border-top: 4px solid var(--dc);
+  background: rgba(255, 255, 255, 0.07);
+}
+.info-props .pv-group {
+  padding: 0 4px;
+}
 .info-props .pv-cards {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  gap: 0;
 }
 .info-props .pv-card {
   width: auto;
   padding: 8px 4px 8px;
+  border-top: 0;
+  border-radius: 8px;
+  background: transparent;
+}
+.info-props .pv-card:hover,
+.info-props .pv-card:focus-visible {
+  background: rgba(255, 255, 255, 0.08);
+  transform: none;
+}
+/* The thin line between two properties (on the right one's left edge, inset top and bottom). */
+.info-props .pv-card + .pv-card::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 12%;
+  bottom: 12%;
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  pointer-events: none;
+}
+.info-props .pv-card {
+  position: relative;
 }
 .info-props .pv-card img:not(.pv-card-owner) {
   width: 64px;

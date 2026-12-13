@@ -49,6 +49,8 @@ When the spec and the code disagree, ask the owner which is right; then fix the 
   owner says so.
   `panel-close` is the test branch for the action panel closing over its pieces (deploys to
   `/panel-close/`), merged into `dev` only when the owner says so.
+  `prop-groups` is the test branch for the properties pop-up showing each district as one panel
+  holding its properties (deploys to `/prop-groups/`), merged into `dev` only when the owner says so.
   `ui-refresh`, `teams`, `setup-bar`, `team-money`, `stock-layout`, `teams-plus`, `board-carousel`, `action-bar`, `morph-bounce` and `panel-close` are already merged into `dev`. A new test branch is made from `dev` and added to the branch list
   in `.github/workflows/pages.yml` so it deploys to its own folder.
 - **End every reply that changes something with the playable link** for the branch updated, and

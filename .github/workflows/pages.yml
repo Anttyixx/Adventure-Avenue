@@ -12,6 +12,7 @@
 #   playtest -> /playtest/ preview (a test branch for fixes found while playtesting)
 #   morph-bounce -> /morph-bounce/ preview (a test branch for a bouncier action bar morph)
 #   panel-close -> /panel-close/ preview (a test branch for the action panel's close)
+#   prop-groups -> /prop-groups/ preview (a test branch for one panel per district on the properties page)
 # GitHub Pages must be set to "Deploy from a branch" -> gh-pages / (root).
 name: Deploy to GitHub Pages
 
@@ -32,6 +33,7 @@ on:
         playtest,
         morph-bounce,
         panel-close,
+        prop-groups,
       ]
   workflow_dispatch:
 
@@ -79,7 +81,7 @@ jobs:
           cd "$SITE"
           if [ "$BRANCH" = "main" ]; then
             # Replace the live site but keep the preview folders.
-            find . -mindepth 1 -maxdepth 1 ! -name .git ! -name dev ! -name ui-refresh ! -name teams ! -name setup-bar ! -name team-money ! -name stock-layout ! -name teams-plus ! -name board-carousel ! -name action-bar ! -name playtest ! -name morph-bounce ! -name panel-close -exec rm -rf {} +
+            find . -mindepth 1 -maxdepth 1 ! -name .git ! -name dev ! -name ui-refresh ! -name teams ! -name setup-bar ! -name team-money ! -name stock-layout ! -name teams-plus ! -name board-carousel ! -name action-bar ! -name playtest ! -name morph-bounce ! -name panel-close ! -name prop-groups -exec rm -rf {} +
             cp -r "$SRC"/. .
           else
             # Each preview branch has its own folder, named after the branch.

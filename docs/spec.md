@@ -2197,9 +2197,10 @@ nothing behind the tint reacts at all: no taps, no hover effects on the board or
   under it fades out at its edge): portrait, name and "6 properties · worth 2,610G", bordered in
   their color (all on one row on phones). Tapping a chip picks that player: their properties glow
   in their color and everything else fades back (tap again for everyone). Under the chips, every
-  property of the board (owned or not), two districts to a row with each district's four
-  properties side by side (eight columns; one district a row on narrow screens), with how many of
-  each district's squares are owned. Owned cards show the property's art in its owner's color, a
+  property of the board (owned or not), two districts to a row (one district a row on narrow
+  screens). Each district is one panel, edged on top in its color, with its name and how many of
+  its squares are owned, then its four properties side by side inside it, split by thin lines
+  (no box around each property). Owned properties show the property's art in its owner's color, a
   large portrait of the owner in the corner, its rent and value, and a bottom edge in the owner's
   color; unowned ones are dimmed, in grey, and say "For sale" with their price (a vacant plot
   shows a dashed VACANT box and "Plot"). Tap any card to find it on the board.
