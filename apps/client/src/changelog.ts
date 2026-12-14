@@ -47,7 +47,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       {
         tag: 'better',
         title: 'A clearer shop list in the stock market',
-        text: 'Each shop’s row is a little bigger and always the same size, so the list never jumps between districts, and every building and empty plot shows its picture from the board.',
+        text: 'A district’s shops now sit in one row of cards with bigger pictures, always the same size so nothing jumps between districts, and every building and empty plot shows its picture from the board.',
       },
     ],
     extras: [

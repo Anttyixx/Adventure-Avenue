@@ -1793,10 +1793,10 @@ digit picker (`suffix: 'G'`, 0 and Max), then Invest (the amount under it) stack
 
 Buying and selling stock and the district venture cards (Gift shares, Bull/Bear market) follow the
 same pattern as the venture board: the stock market (`marketView(..., { split: true })`: a grid
-(`.m-split`, areas `map` / `shops` / `table`) with the map top left, the shop list (`shopList`,
-`.m-shoplist`: fixed 46px rows, 32px on small screens, with 42x36 board art from `shopIcon`
-for every kind of property, and empty `.ms-fill` rows up to the biggest district's count so the
-list never changes size) under it and the table on the right filling the height; the table keeps its width
+(`.m-split`, areas `map` / `shops` / `table`) with the map top left, the shop cards (`shopCards`,
+`.m-shopcards`: a label column then one card per shop, 58px-tall board art from `shopIcon` for
+every kind of property (40px on small screens), fixed row heights, and faint `.msc-fill` cards up
+to the biggest district's count so the row never changes size) under it and the table on the right filling the height; the table keeps its width
 and the left column (`minmax(min-content, 1fr)`) gives up room first; upright screens
 (`orientation: portrait`) stack the three) sits in a centered glass pop-up that does not
 dim the board (`.stock-layer > .modal.stock-pop`, only the pop-up catches clicks; the layer's room is
@@ -1811,11 +1811,9 @@ above the action bar) and the layer behind it is a 30% navy wash with a 6px back
 (`.stock-layer.fill` and `.info-pop`, which gives the stocks page a set height: `.info-pop.stocks`,
 600px at most, the whole room on small screens): rows `minmax(0, 1fr) auto`, the map canvas
 `object-fit: contain` up to its natural size (`--map-w`/`--map-h`), and `fitMap` adds `.no-map` when
-less than `MAP_MIN` (70px) is left for it; the shop list is a size container (`container-type:
-inline-size`) that drops the names under 300px and the max. capital under 210px. Shop list rows:
-2px apart, 6% white fill, 8px end radii, numbers right-aligned in Lilita 15px (13px on small
-screens), names in bold body 13px with the building in muted 10px under it, 30 x 26px pictures;
-owned rows 22% the owner's color with a 3px inset strip on the left. The district table then
+less than `MAP_MIN` (70px) is left for it. Shop cards: 6px apart, 6% white fill, 10px radius, numbers centered in Lilita 16px (14px on
+small screens), labels muted 11px right-aligned, names in bold body 13px with the building in muted
+10px under it; owned cards 22% the owner's color with a 3px inset strip along the top. The district table then
 shows as many rows as fit (`marketView` measures them, a `ResizeObserver` re-counts) as a looping
 window onto the list (`holdingsGrid(..., order)`): the selection moving past either end shifts it
 by one, wrapping from the last district to the first. Its holder columns come from

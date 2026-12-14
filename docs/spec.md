@@ -765,14 +765,14 @@ four sides (12px; 8px on phones). The venture cards that pick a
 district (Gift shares, Bull and Bear market) work the same, with one button naming the district.
 Picking a district on the map or in the table updates the bar. The pop-up puts the mini map (drawn
 larger) in the top left, the selected district's **shop list** under it, and the district table down
-the right side, its rows stretched to the same height. The shop list has one row per shop in the
-district: its picture (the same art as on the board, buildings and an empty plot's vacant-plot
-art included, in the owner's color; shops with the owner's initial), the owner's name ("For sale" or
-"Vacant plot" otherwise, with the building's name under it), then its value, fee and max. capital
-(how much more can be invested); the owner's rows are tinted in their color with a strip of it on
-the left. Every row is the same height, and the list keeps room for the biggest district's shops,
-so it is the same size whichever district is shown. When the list is narrow it leaves out the names (the picture still shows who owns each
-shop), then, narrower still, the max. capital. Upright screens (tablets, narrow windows) stack the
+the right side, its rows stretched to the same height. The shop list is one row of cards, one per shop
+in the district, after a column naming the numbers: each card shows the shop's picture big (the
+same art as on the board, buildings and an empty plot's vacant-plot art included, in the owner's
+color; shops with the owner's initial), the owner's name ("For sale" or "Vacant plot" otherwise,
+with the building's name under it), then its value, fee and max. capital (how much more can be
+invested); the owner's cards are tinted in their color with a strip of it along the top. The row
+keeps a card slot for every shop of the biggest district (empty slots are faint), so it is the
+same size whichever district is shown. Upright screens (tablets, narrow windows) stack the
 map, the shop list and the table. In the table the Price heading is just the
 word (no coin), in larger gold text; the price column is kept narrow and each player's shares
 column is at least 46px wide. In **Teams** the table has one column per team instead of one per

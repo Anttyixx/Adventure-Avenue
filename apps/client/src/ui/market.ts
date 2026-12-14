@@ -150,7 +150,7 @@ export function marketView(
     mapWrap.append(miniMap(G, sel, select, split ? 1.6 : 1));
     drawTable();
     clear(shops);
-    shops.append(split ? shopList(G, sel) : shopStrip(G, sel));
+    shops.append(split ? shopCards(G, sel) : shopStrip(G, sel));
     fitMap();
   };
   /**
@@ -527,51 +527,47 @@ function shopNumbers(G: GameState, sq: Square) {
 }
 
 /**
- * The buy/sell pop-up's shops in the selected district: a compact list, one row per shop (its
- * picture, owner, value, fee and max. capital), so every shop shows at any screen size. Rows the
- * player owns are tinted in their color, like their column in the district table.
+ * The buy/sell pop-up's and the stocks page's shops in the selected district: one row of cards,
+ * one per shop (its picture big, the owner or "For sale", then its value, fee and max. capital),
+ * beside a column naming the numbers. There is a card slot for each shop of the biggest district,
+ * so the row is the same size for every district. Cards the player owns are tinted in their
+ * color, like their column in the district table.
  */
-function shopList(G: GameState, d: number): HTMLElement {
+function shopCards(G: GameState, d: number): HTMLElement {
   const squares = G.nodes.filter((s) => s.d === d);
-  const head = h(
-    'tr',
-    null,
-    h('th', { class: 'ms-ico' }, 'Shop'),
-    h('th', { class: 'ms-who' }),
-    h('th', null, 'Value'),
-    h('th', null, 'Fee'),
-    h('th', { title: 'Max. capital: how much more can be invested' }, 'Max. cap.'),
+  const most = Math.max(
+    squares.length,
+    ...G.nodes.map((s) => (s.d >= 0 ? G.nodes.filter((o) => o.d === s.d).length : 0)),
   );
-  const rows = squares.map((sq) => {
+  const labels = h(
+    'div',
+    { class: 'msc-labels', 'aria-hidden': 'true' },
+    h('span', null, 'Value'),
+    h('span', null, 'Fee'),
+    h('span', { title: 'Max. capital: how much more can be invested' }, 'Max. cap.'),
+  );
+  const cards = squares.map((sq) => {
     const owner = sq.owner >= 0 ? G.players[sq.owner] : null;
     const vacant = sq.t === 'plot' && !sq.b;
     const building = sq.t === 'plot' && sq.b ? BUILDINGS.find((b) => b.b === sq.b)!.name : null;
     const { fee, room } = shopNumbers(G, sq);
     const who = owner ? owner.name : vacant ? 'Vacant plot' : 'For sale';
     return h(
-      'tr',
+      'div',
       {
-        class: owner ? 'owned' : '',
+        class: `msc-card ${owner ? 'owned' : ''}`,
         style: owner ? `--pc:${PLAYER_COLORS[owner.color]}` : '',
       },
-      h('td', { class: 'ms-ico' }, shopIcon(G, sq)),
-      h(
-        'td',
-        { class: 'ms-who' },
-        h('span', { class: 'ms-name' }, who),
-        building ? h('small', null, building) : null,
-      ),
-      h('td', null, vacant ? '–' : fmt(sq.value)),
-      h('td', null, fee),
-      h('td', null, room),
+      shopIcon(G, sq),
+      h('span', { class: 'msc-who' }, h('b', null, who), building ? h('small', null, building) : null),
+      h('span', { class: 'msc-num' }, vacant ? '–' : fmt(sq.value)),
+      h('span', { class: 'msc-num' }, fee),
+      h('span', { class: 'msc-num' }, room),
     );
   });
-  // Room for the biggest district's shops, whichever district is shown, so the list (and the map
-  // above it) never changes size from one district to the next.
-  const most = Math.max(...G.nodes.map((s) => (s.d >= 0 ? G.nodes.filter((o) => o.d === s.d).length : 0)));
-  for (let i = rows.length; i < most; i++)
-    rows.push(h('tr', { class: 'ms-fill', 'aria-hidden': 'true' }, h('td', { colspan: '5' })));
-  return h('table', { class: 'm-shoplist' }, h('thead', null, head), h('tbody', null, ...rows));
+  for (let i = cards.length; i < most; i++)
+    cards.push(h('div', { class: 'msc-card msc-fill', 'aria-hidden': 'true' }));
+  return h('div', { class: 'm-shopcards', style: `--n:${most}` }, labels, ...cards);
 }
 
 /** A square's picture for the shop cards and list: owned ones in the owner's color, with their initial. */

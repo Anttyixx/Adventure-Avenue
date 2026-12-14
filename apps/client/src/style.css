@@ -5122,63 +5122,8 @@ input[type='range'] {
 :is(.stock-layer.fill, .info-pop) .m-split.no-map > .m-shops {
   align-self: start;
 }
-/* The selected district's shops, one row each (market.ts shopList): picture, owner, then the
-   numbers right-aligned in Lilita; rows owned by a player are tinted in their color with a strip
-   of it down the left, like their column in the district table. */
-.m-shoplist {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0 2px;
-}
-.m-shoplist th {
-  padding: 0 8px 1px;
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 700;
-  text-align: right;
-  white-space: nowrap;
-}
-.m-shoplist td {
-  padding: 3px 8px;
-  background: rgba(255, 255, 255, 0.06);
-  font-family: var(--head);
-  font-size: 16px;
-  text-align: right;
-  white-space: nowrap;
-}
-.m-shoplist td:first-child {
-  width: 1%;
-  padding: 2px 2px 2px 6px;
-  border-radius: 8px 0 0 8px;
-}
-.m-shoplist td:last-child {
-  border-radius: 0 8px 8px 0;
-}
-.m-shoplist .ms-who {
-  max-width: 0;
-  width: 100%;
-  overflow: hidden;
-  text-align: left;
-  text-overflow: ellipsis;
-}
-.m-shoplist td.ms-who {
-  font-family: var(--body);
-  font-size: 14px;
-  font-weight: 700;
-}
-.m-shoplist th.ms-ico {
-  padding-left: 6px;
-  text-align: left;
-}
-.ms-who small {
-  display: block;
-  overflow: hidden;
-  color: var(--muted);
-  font-size: 11px;
-  text-overflow: ellipsis;
-}
-/* Small screens: tighter cells in both tables so the shop list and the district table fit side
-   by side. */
+/* Small screens: tighter cells in the district table so the shops and the table fit side by
+   side. */
 @media (max-height: 500px), (max-width: 760px) {
   .m-split .m-grid .m-ph,
   .m-split .m-grid .m-cell {
@@ -5192,88 +5137,126 @@ input[type='range'] {
     padding-left: 6px;
     padding-right: 6px;
   }
-  .m-shoplist th {
-    padding: 0 4px 1px;
-    font-size: 10px;
-  }
-  .m-shoplist td {
-    padding: 2px 5px;
-    font-size: 13px;
-  }
-  .m-shoplist td.ms-who {
-    font-size: 12px;
-  }
-  /* (Smaller rows and pictures: after the list's own rules, below.) */
 }
-/* A narrow fitted list leaves out the owner's name (the picture already shows their color and
-   initial), then, narrower still, the max. capital. */
-@container (max-width: 300px) {
-  .m-shoplist .ms-who {
-    display: none;
-  }
+/* The selected district's shops as one row of cards (market.ts shopCards), after a column naming
+   the numbers: each card its picture big, the owner (or "For sale" / "Vacant plot", with the
+   building's name under it), then value, fee and max. capital in Lilita. A card slot for every
+   shop of the biggest district (`--n`, empty ones `.msc-fill`) and fixed row heights keep the row
+   one size for every district. Owned cards are tinted in the owner's color with a strip of it
+   along the top, like their column in the district table. */
+.m-shopcards {
+  --art: 58px;
+  --num: 20px;
+  display: grid;
+  grid-template-columns: auto repeat(var(--n, 4), minmax(0, 1fr));
+  gap: 6px;
 }
-@container (max-width: 210px) {
-  .m-shoplist th:last-child,
-  .m-shoplist td:last-child {
-    display: none;
-  }
-  .m-shoplist td:nth-last-child(2) {
-    border-radius: 0 8px 8px 0;
-  }
+.msc-labels,
+.msc-card {
+  display: grid;
+  grid-template-rows: var(--art) 32px repeat(3, var(--num));
+  align-items: center;
 }
-.m-shoplist tr:not(.owned) .ms-name {
+.msc-labels {
+  padding: 6px 2px 6px 0;
   color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: right;
+  white-space: nowrap;
 }
-.m-shoplist tr.owned td {
+/* (The labels line up with the numbers: the picture and name rows stay empty.) */
+.msc-labels > :nth-child(1) {
+  grid-row: 3;
+}
+.msc-labels > :nth-child(2) {
+  grid-row: 4;
+}
+.msc-labels > :nth-child(3) {
+  grid-row: 5;
+}
+.msc-card {
+  min-width: 0;
+  padding: 6px 4px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  text-align: center;
+}
+.msc-card.msc-fill {
+  background: rgba(255, 255, 255, 0.025);
+}
+.msc-card.owned {
   background: color-mix(in srgb, var(--pc) 22%, transparent);
+  box-shadow: inset 0 3px var(--pc);
 }
-.m-shoplist tr.owned td:first-child {
-  box-shadow: inset 3px 0 var(--pc);
-}
-.m-shoplist .m-shop-ico {
-  width: 42px;
-  height: 36px;
-  border-radius: 6px;
-}
-.m-shoplist .m-shop-ico.art img {
-  width: 42px;
-  height: 36px;
+.msc-card .m-shop-ico,
+.msc-card .m-shop-ico.art img {
+  width: calc(var(--art) * 1.15);
+  height: var(--art);
   object-fit: contain;
 }
-/* Every row is the same height (one line or two), and rows the district doesn't need stay as
-   empty room (.ms-fill), so the list is one fixed size for every district. */
-.m-shoplist tbody tr {
-  height: 46px;
+.msc-card .m-shop-ico {
+  justify-self: center;
+  border-radius: 8px;
 }
-.m-shoplist tr.ms-fill td {
-  background: none;
-  box-shadow: none;
-}
-@media (max-height: 500px), (max-width: 760px) {
-  .m-shoplist .m-shop-ico,
-  .m-shoplist .m-shop-ico.art img {
-    width: 32px;
-    height: 27px;
-  }
-  .m-shoplist tbody tr {
-    height: 32px;
-  }
-}
-.m-shoplist .m-shop-ico svg {
-  width: 18px;
-  height: 18px;
-}
-.m-shoplist .m-shop-ico.owned b {
-  inset: 6px 0 0;
-  font-size: 10px;
-}
-.m-shoplist .m-shop-ico.vacant {
+.msc-card .m-shop-ico.vacant {
   box-sizing: border-box;
   border-width: 1.5px;
   border-color: #8790aa;
 }
-.m-shoplist .m-shop-ico.vacant span {
-  display: none;
+.msc-card .m-shop-ico.vacant span {
+  color: var(--muted);
+}
+.msc-who {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  line-height: 1.15;
+}
+.msc-who b,
+.msc-who small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.msc-who b {
+  font-size: 13px;
+  color: var(--muted);
+}
+.msc-card.owned .msc-who b {
+  color: var(--text);
+}
+.msc-who small {
+  color: var(--muted);
+  font-size: 10px;
+}
+.msc-num {
+  font: 400 16px var(--head);
+  white-space: nowrap;
+}
+@media (max-height: 500px), (max-width: 760px) {
+  .m-shopcards {
+    --art: 40px;
+    --num: 17px;
+    gap: 4px;
+  }
+  .msc-labels,
+  .msc-card {
+    grid-template-rows: var(--art) 28px repeat(3, var(--num));
+  }
+  .msc-labels {
+    font-size: 10px;
+  }
+  .msc-card {
+    padding: 4px 2px;
+  }
+  .msc-who b {
+    font-size: 12px;
+  }
+  .msc-num {
+    font-size: 14px;
+  }
 }
 .m-deal {
   display: flex;
