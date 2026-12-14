@@ -5142,7 +5142,7 @@ input[type='range'] {
   padding: 3px 8px;
   background: rgba(255, 255, 255, 0.06);
   font-family: var(--head);
-  font-size: 15px;
+  font-size: 16px;
   text-align: right;
   white-space: nowrap;
 }
@@ -5163,7 +5163,7 @@ input[type='range'] {
 }
 .m-shoplist td.ms-who {
   font-family: var(--body);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
 }
 .m-shoplist th.ms-ico {
@@ -5174,7 +5174,7 @@ input[type='range'] {
   display: block;
   overflow: hidden;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 11px;
   text-overflow: ellipsis;
 }
 /* Small screens: tighter cells in both tables so the shop list and the district table fit side
@@ -5203,11 +5203,7 @@ input[type='range'] {
   .m-shoplist td.ms-who {
     font-size: 12px;
   }
-  .m-shoplist .m-shop-ico,
-  .m-shoplist .m-shop-ico.art img {
-    width: 26px;
-    height: 22px;
-  }
+  /* (Smaller rows and pictures: after the list's own rules, below.) */
 }
 /* A narrow fitted list leaves out the owner's name (the picture already shows their color and
    initial), then, narrower still, the max. capital. */
@@ -5235,13 +5231,33 @@ input[type='range'] {
   box-shadow: inset 3px 0 var(--pc);
 }
 .m-shoplist .m-shop-ico {
-  width: 30px;
-  height: 26px;
+  width: 42px;
+  height: 36px;
   border-radius: 6px;
 }
 .m-shoplist .m-shop-ico.art img {
-  width: 30px;
-  height: 26px;
+  width: 42px;
+  height: 36px;
+  object-fit: contain;
+}
+/* Every row is the same height (one line or two), and rows the district doesn't need stay as
+   empty room (.ms-fill), so the list is one fixed size for every district. */
+.m-shoplist tbody tr {
+  height: 46px;
+}
+.m-shoplist tr.ms-fill td {
+  background: none;
+  box-shadow: none;
+}
+@media (max-height: 500px), (max-width: 760px) {
+  .m-shoplist .m-shop-ico,
+  .m-shoplist .m-shop-ico.art img {
+    width: 32px;
+    height: 27px;
+  }
+  .m-shoplist tbody tr {
+    height: 32px;
+  }
 }
 .m-shoplist .m-shop-ico svg {
   width: 18px;
@@ -16018,6 +16034,14 @@ div.sl-inline label {
 .ib-note span {
   font-size: 12px;
   color: var(--muted);
+}
+/* A page's line about itself (the stock market, the properties): as big and bright as the
+   action bar's own text, so it reads as the bar's message. */
+.ib-note .ib-line {
+  font-size: 16px;
+  line-height: 1.3;
+  color: var(--text);
+  white-space: normal;
 }
 .prompt-center.info-bar .ib-back {
   padding: 7px 16px;

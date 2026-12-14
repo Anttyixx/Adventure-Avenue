@@ -766,10 +766,12 @@ district (Gift shares, Bull and Bear market) work the same, with one button nami
 Picking a district on the map or in the table updates the bar. The pop-up puts the mini map (drawn
 larger) in the top left, the selected district's **shop list** under it, and the district table down
 the right side, its rows stretched to the same height. The shop list has one row per shop in the
-district: its picture (in the owner's color, with their initial), the owner's name ("For sale" or
+district: its picture (the same art as on the board, buildings and an empty plot's vacant-plot
+art included, in the owner's color; shops with the owner's initial), the owner's name ("For sale" or
 "Vacant plot" otherwise, with the building's name under it), then its value, fee and max. capital
 (how much more can be invested); the owner's rows are tinted in their color with a strip of it on
-the left. When the list is narrow it leaves out the names (the picture still shows who owns each
+the left. Every row is the same height, and the list keeps room for the biggest district's shops,
+so it is the same size whichever district is shown. When the list is narrow it leaves out the names (the picture still shows who owns each
 shop), then, narrower still, the max. capital. Upright screens (tablets, narrow windows) stack the
 map, the shop list and the table. In the table the Price heading is just the
 word (no coin), in larger gold text; the price column is kept narrow and each player's shares

@@ -1794,7 +1794,9 @@ digit picker (`suffix: 'G'`, 0 and Max), then Invest (the amount under it) stack
 Buying and selling stock and the district venture cards (Gift shares, Bull/Bear market) follow the
 same pattern as the venture board: the stock market (`marketView(..., { split: true })`: a grid
 (`.m-split`, areas `map` / `shops` / `table`) with the map top left, the shop list (`shopList`,
-`.m-shoplist`) under it and the table on the right filling the height; the table keeps its width
+`.m-shoplist`: fixed 46px rows, 32px on small screens, with 42x36 board art from `shopIcon`
+for every kind of property, and empty `.ms-fill` rows up to the biggest district's count so the
+list never changes size) under it and the table on the right filling the height; the table keeps its width
 and the left column (`minmax(min-content, 1fr)`) gives up room first; upright screens
 (`orientation: portrait`) stack the three) sits in a centered glass pop-up that does not
 dim the board (`.stock-layer > .modal.stock-pop`, only the pop-up catches clicks; the layer's room is

@@ -28,6 +28,7 @@ import { motelFee } from '../names';
 import { SHOP_TIERS, SHOP_TIER_NAMES, STAR3_TIERS, STAR3_TIER_NAMES, propertyIconURL, tierFor } from '../art';
 import { cellAt, cellCenter, tileShape, worldSize } from '../geometry';
 import { portraitURL } from '../sprites';
+import { propIconURL, type PropKey } from '../props';
 import { sound } from '../audio';
 import { clear, fmt, h } from './dom';
 
@@ -565,6 +566,11 @@ function shopList(G: GameState, d: number): HTMLElement {
       h('td', null, room),
     );
   });
+  // Room for the biggest district's shops, whichever district is shown, so the list (and the map
+  // above it) never changes size from one district to the next.
+  const most = Math.max(...G.nodes.map((s) => (s.d >= 0 ? G.nodes.filter((o) => o.d === s.d).length : 0)));
+  for (let i = rows.length; i < most; i++)
+    rows.push(h('tr', { class: 'ms-fill', 'aria-hidden': 'true' }, h('td', { colspan: '5' })));
   return h('table', { class: 'm-shoplist' }, h('thead', null, head), h('tbody', null, ...rows));
 }
 
@@ -578,8 +584,7 @@ function shopIcon(G: GameState, sq: Square): HTMLElement {
     style: `--dc:${owner ? color : UNOWNED_ICON}`,
   });
   const initial = owner ? (owner.name[0] ?? '').toUpperCase() : undefined;
-  if (vacant) icon.innerHTML = '<span>VACANT</span>';
-  else if (sq.t === 'shop' || sq.b === 'star3') {
+  if (sq.t === 'shop' || sq.b === 'star3') {
     // Shops and 3-Star Shops use the same value-based art as the board.
     const star3 = sq.b === 'star3';
     const tier = tierFor(sq.value, star3 ? STAR3_TIERS : SHOP_TIERS);
@@ -592,9 +597,21 @@ function shopIcon(G: GameState, sq: Square): HTMLElement {
       }),
     );
   } else {
-    icon.innerHTML =
-      '<svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg>' +
-      (initial ? `<b>${initial}</b>` : '');
+    // Other buildings and an empty plot: the same art as the board (a circus by its tier, a
+    // vacant plot's own picture), in the owner's color.
+    const key = vacant ? 'vacant' : sq.b === 'circus' ? `circus${Math.min(3, sq.lv)}` : sq.b;
+    const src = key ? propIconURL(key as PropKey, owner ? color : UNOWNED_ICON) : '';
+    const name = vacant ? 'Vacant plot' : (BUILDINGS.find((b) => b.b === sq.b)?.name ?? '');
+    if (src) {
+      icon.classList.remove('vacant');
+      icon.classList.add('art');
+      icon.title = name;
+      icon.append(h('img', { src, alt: name }));
+    } else if (vacant) icon.innerHTML = '<span>VACANT</span>';
+    else
+      icon.innerHTML =
+        '<svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg>' +
+        (initial ? `<b>${initial}</b>` : '');
   }
   return icon;
 }

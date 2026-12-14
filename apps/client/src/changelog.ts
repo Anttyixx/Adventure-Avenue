@@ -44,8 +44,16 @@ export const CHANGELOG: ChangelogEntry[] = [
         title: 'A bigger Close button',
         text: 'The stock market and properties panels have a full-size Close button at the end of the action bar.',
       },
+      {
+        tag: 'better',
+        title: 'A clearer shop list in the stock market',
+        text: 'Each shop’s row is a little bigger and always the same size, so the list never jumps between districts, and every building and empty plot shows its picture from the board.',
+      },
     ],
-    extras: ['A picked property’s glow is soft all round on iPads, with no hard edges'],
+    extras: [
+      'A picked property’s glow is soft all round on iPads, with no hard edges',
+      'The stock market panel’s line at the bottom is bigger and easier to read',
+    ],
   },
   {
     id: '2026-12-13-full-screen',

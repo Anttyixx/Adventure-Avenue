@@ -648,7 +648,7 @@ export class InfoPopup {
           { class: 'ib-note' },
           h(
             'span',
-            null,
+            { class: 'ib-line' },
             page === 'stocks'
               ? 'Prices and shares in every district.'
               : 'Every property on the board. Tap one to see more about it.',
