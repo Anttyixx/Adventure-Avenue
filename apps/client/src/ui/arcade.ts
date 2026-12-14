@@ -767,9 +767,18 @@ export class ArcadeStage {
       ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
       ctx.shadowOffsetY = 3;
       ctx.shadowBlur = 2;
+      // The frame is copied out of its sheet at its own size first, then scaled up: scaling it
+      // straight from the sheet let Safari pick up a few pixels of the frame above, which the
+      // shadow turned into dark specks over the racer's head.
+      const one = document.createElement('canvas');
+      one.width = FRAME_W;
+      one.height = FRAME_H;
+      const oneCtx = one.getContext('2d')!;
       const draw = (walking: boolean, frame: number) => {
+        oneCtx.clearRect(0, 0, FRAME_W, FRAME_H);
+        drawCharacter(oneCtx, p.ch, walking, Facing.Right, frame, FRAME_W / 2, FRAME_H, 1);
         ctx.clearRect(0, 0, cv.width, cv.height);
-        drawCharacter(ctx, p.ch, walking, Facing.Right, frame, FRAME_W, FRAME_H * 2, 2);
+        ctx.drawImage(one, 0, 0, cv.width, cv.height);
       };
       draw(false, 0);
       const runner = h('span', { class: 'derby-runner' }, cv);
