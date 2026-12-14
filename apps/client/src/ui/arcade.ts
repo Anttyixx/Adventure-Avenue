@@ -763,6 +763,10 @@ export class ArcadeStage {
       }) as HTMLCanvasElement;
       const ctx = cv.getContext('2d')!;
       ctx.imageSmoothingEnabled = false;
+      // Its shadow is part of the picture (a CSS filter on the moving racer was redone every frame).
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+      ctx.shadowOffsetY = 3;
+      ctx.shadowBlur = 2;
       const draw = (walking: boolean, frame: number) => {
         ctx.clearRect(0, 0, cv.width, cv.height);
         drawCharacter(ctx, p.ch, walking, Facing.Right, frame, FRAME_W, FRAME_H * 2, 2);

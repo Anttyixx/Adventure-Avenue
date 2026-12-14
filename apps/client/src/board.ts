@@ -2444,7 +2444,9 @@ export class BoardView {
   private frame = (now: number) => {
     if (!this.alive) return;
     this.raf = requestAnimationFrame(this.frame);
-    if (!this.G) return;
+    // Frozen and drawn (behind a blurred pop-up or an arcade game): no work at all, not even
+    // measuring the window, so the pop-up has the device to itself.
+    if (!this.G || this.frozenAt === 2) return;
     if (this.host.clientWidth !== Math.round(this.w) || this.host.clientHeight !== Math.round(this.h))
       this.resize();
     // Frozen and drawn: the camera holds too, so it moves on smoothly from there once unfrozen

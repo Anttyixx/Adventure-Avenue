@@ -47,7 +47,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       {
         tag: 'better',
         title: 'Smoother arcade games',
-        text: 'While an arcade game is up, the town and the player cards behind it blur and hold still, so the game has the device to itself. On phones the game’s panel no longer shows View board.',
+        text: 'While an arcade game is up, the town and the player cards behind it blur and hold still, so the game has the device to itself. Coin Derby’s racers glide without redrawing their lanes. On phones the game’s panel no longer shows View board.',
       },
       {
         tag: 'better',

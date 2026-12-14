@@ -464,10 +464,14 @@ second):
   measured with the CPU slowed 4x it halved the arcade's frame rate (about 21 vs 50 frames a
   second). So while a pop-up's blurred wash is up (`.over-cards`, or `.wash-all`, which the arcade layer always has; which the phones' full-screen
   `.stock-layer.fill` also gets, or the growing action bar's `.ab-grow`), everything behind it is frozen: `Hud.updateLock` sets
-  `BoardView.frozen` (the board draws one last frame, then nothing until unfrozen) and `.hud.frozen`
+  `BoardView.frozen` (the board draws one last frame, then nothing until unfrozen: its frame
+  loop returns at once, without even measuring the window) and `.hud.frozen`
   (animations under the wash paused), so the blur is worked out once. The `.hud::after` strip
   under a spread action bar has no pop-up to freeze for, so it stays a plain wash. The arcade also
-  pauses the player cards' idle animations (`.hud.arcade-open`), and Lucky Reels reuses one set of
+  pauses the player cards' idle animations (`.hud.arcade-open`), the grown panel pauses the
+  hidden toolbar's loops, Coin Derby's racers move by `transform` on their own layers with the
+  shadow drawn into the sprite (moving them by `left` under a `drop-shadow` filter repainted
+  every lane each frame, and lagged on iPads), its stones fill without a fade, and Lucky Reels reuses one set of
   symbol images per slot, animating them with transforms only.
 - **Slow devices get a less sharp board** (`BoardView.watchSpeed`): if over 60% of 120 busy
   frames take longer than 28 ms, the canvas drops from 3x to 2x pixels (then to 1.5x), never

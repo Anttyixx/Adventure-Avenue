@@ -14742,8 +14742,8 @@ div.sl-inline label {
   height: 10px;
   margin: 0 1.5px;
   border-radius: 3px;
+  /* (No fade as a stone fills: it repainted the whole lane through each step of a run.) */
   background: rgba(255, 255, 255, 0.1);
-  transition: background-color 0.2s;
 }
 .derby-cells span.five {
   height: 14px;
@@ -14766,12 +14766,16 @@ div.sl-inline label {
   position: absolute;
   z-index: 2;
   bottom: 4px;
-  left: calc(var(--at, 0) * var(--cell) + var(--cell) / 2);
+  left: calc(var(--cell) / 2);
   width: 40px;
   height: 60px;
   margin-left: -20px;
-  filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.45));
-  transition: left 0.26s linear;
+  /* It moves on the graphics chip (transform, its own layer): moving it with left re-laid out
+     and repainted the whole lane every frame, which lagged on iPads. Its shadow is drawn with
+     the sprite (arcade.ts), not as a filter, so the layer never needs repainting as it moves. */
+  transform: translateX(calc(var(--at, 0) * var(--cell)));
+  will-change: transform;
+  transition: transform 0.26s linear;
 }
 .derby-runner canvas {
   width: 100%;
@@ -19163,6 +19167,12 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
 }
 .hud.grown > .toolbar > :nth-child(2) {
   transition-delay: 0.03s;
+}
+/* Out of sight, their loops (View board's glow) stop, so they cost nothing meanwhile. */
+.hud.grown > :is(.toolbar, .top-left) *,
+.hud.grown > :is(.toolbar, .top-left) *::before,
+.hud.grown > :is(.toolbar, .top-left) *::after {
+  animation-play-state: paused !important;
 }
 /* View board on the end of the tab (status-chip.ts places it). */
 .ab-view {
