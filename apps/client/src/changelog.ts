@@ -35,6 +35,19 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-14-close-glow',
+    date: 'Dec 14, 2026',
+    title: 'Easier to close, softer glow',
+    features: [
+      {
+        tag: 'better',
+        title: 'A bigger Close button',
+        text: 'The stock market and properties panels have a full-size Close button at the end of the action bar.',
+      },
+    ],
+    extras: ['A picked property’s glow is soft all round on iPads, with no hard edges'],
+  },
+  {
     id: '2026-12-13-full-screen',
     date: 'Dec 13, 2026',
     title: 'The town fills the screen',

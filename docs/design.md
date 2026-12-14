@@ -704,7 +704,7 @@ const yes = await hud.prompt(
   the screen width (`--cell` up to 46px) so the race runs across the frame; Lucky Wheel's wheel
   grows to 220px beside 420px of bet buttons; Lucky Reels puts its prize list in one column beside
   the reels; the venture board is as tall as the frame (4px edge); a player's page fills the
-  frame, its Close button moving down to the bottom row, right of the player tabs (`.ib-close`).
+  frame, its Close button moving down to the bottom row, right of the player tabs (`.ib-close`). The stock market's and the properties' Close is full size (44px tall, like the bar's other main buttons).
 
 ### 5.4 Side panel (right edge) — Board settings, tile info, Tiles pane
 
