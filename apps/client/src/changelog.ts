@@ -53,6 +53,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     extras: [
       'A picked property’s glow is soft all round on iPads, with no hard edges',
       'The stock market panel’s line at the bottom is bigger and easier to read',
+      'The board no longer twitches as the action panel opens or closes',
     ],
   },
   {

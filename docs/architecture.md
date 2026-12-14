@@ -287,7 +287,7 @@ stand-in in their own style) instead of asking, a guest's bot leaving `G.rng` un
     bottom-left bar and the cards. `bestView` frames a world box in whichever one fits it
     biggest (the roomier one on a near tie), centered there; `autoFrame`, `frameSquares`,
     `freeFit` and `wholeCenter` (the whole board's centre at a zoom) all use it.
-  - While `frozen`, the camera holds too (`updateCamera` is skipped), so it moves on smoothly
+  - While `frozen`, the camera holds too (`updateCamera` is skipped from the moment it freezes, the last frame included: a step towards the grown panel's room showed as a shake), so it moves on smoothly
     after the HUD unfreezes (e.g. the grown action bar finishing its shrink).
   - `insets` (set by `hud.updateInsets`) is the screen area covered by HUD panels, so framing
     keeps squares out from under them. They are where the panels rest, not where they are

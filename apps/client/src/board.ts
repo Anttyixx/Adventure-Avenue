@@ -2449,9 +2449,11 @@ export class BoardView {
     if (!this.G || this.frozenAt === 2) return;
     if (this.host.clientWidth !== Math.round(this.w) || this.host.clientHeight !== Math.round(this.h))
       this.resize();
-    // Frozen and drawn: the camera holds too, so it moves on smoothly from there once unfrozen
-    // (no jump to wherever it would have got to meanwhile).
-    if (this.frozenAt !== 2) this.updateCamera();
+    // Frozen: the camera holds too, from the moment of freezing (the last frame included: what
+    // froze it, like the action panel growing, also changes the room the HUD leaves, and a step
+    // towards that would show as a little shake, then another one back once the panel closes).
+    // It moves on smoothly from there once unfrozen.
+    if (!this.frozenAt) this.updateCamera();
     if (!this.pace(now)) return;
     // The chip reads 250% fully zoomed in and 100% fully zoomed out (the whole board, clear of the HUD).
     const near = this.followZoom();
