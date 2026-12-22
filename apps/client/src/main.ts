@@ -38,6 +38,7 @@ import { mainMenu, type MenuOptions } from './ui/menu';
 import { enterScreen, swapScreen } from './ui/screen-swap';
 import { guestSetup, randomName, setupScreen } from './ui/start';
 import { loadProfile } from './profile';
+import './fonts.css';
 import './style.css';
 
 const app = document.getElementById('app')!;

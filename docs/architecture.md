@@ -445,6 +445,8 @@ second):
   and the shops (`loadMenuProps`). Everything else downloads behind it (`artReady`), and leaving
   the menu waits for that. New art on the main menu must be added to `loadMenuProps`. Other first
   screens (labs, builder, going back into an online game) wait for everything.
+- **The fonts come with the game** (`fonts.css`, `assets/fonts`): the same files Google Fonts serves,
+  preloaded in `index.html`, so the first screen doesn't wait on another site.
 - **Images are only decoded at start-up.** Their pixels are read (`sourceOf`, `tintOf`) the first
   time an image is drawn recolored; images with nothing to recolor are copied straight to a
   canvas. This cut start-up work and memory (111 MB to 26 MB of heap).
