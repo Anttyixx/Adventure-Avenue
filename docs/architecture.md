@@ -441,6 +441,10 @@ second):
   again with it; `loadAllProps()` fetches everything (the Lab's sprite gallery). When switching a
   look back on or using a new image from those sets on plain grass, add it to `SOLID_GROUND_ART`
   (or nothing: it self-heals, a moment late).
+- **The menu opens before the rest of the art** (`main.ts`): it needs only the characters, the coin
+  and the shops (`loadMenuProps`). Everything else downloads behind it (`artReady`), and leaving
+  the menu waits for that. New art on the main menu must be added to `loadMenuProps`. Other first
+  screens (labs, builder, going back into an online game) wait for everything.
 - **Images are only decoded at start-up.** Their pixels are read (`sourceOf`, `tintOf`) the first
   time an image is drawn recolored; images with nothing to recolor are copied straight to a
   canvas. This cut start-up work and memory (111 MB to 26 MB of heap).

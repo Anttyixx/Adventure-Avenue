@@ -356,14 +356,16 @@ const SOLID_GROUND_ART = new Set([
  * fills plain grass instead). It is not downloaded at start-up; anything that does ask for one of
  * these (a Lab gallery, a look switched back on) loads it then (see `lateLoad`).
  */
-const LAZY_FILES: Set<string> = new Set(
-  GROUND_SET === 'solid'
+const LAZY_FILES: Set<string> = new Set([
+  // The painted gate, while closed shops use the drawn one.
+  ...(CLOSED_SET === 'sprite' ? [] : ['closed.png']),
+  ...(GROUND_SET === 'solid'
     ? [landscape, sharpTerrain, connected, details, modules, scenery, park]
         .flatMap((set) => Object.keys(set))
         .map((path) => path.replace(/^.*\//, '').replace('-base.png', '.png'))
         .filter((file) => !SOLID_GROUND_ART.has(file.replace(/(-tint)?\.png$/, '')))
-    : [],
-);
+    : []),
+]);
 
 /** Decoded image files by key ("shop", "shop-tint"...). */
 const images = new Map<string, HTMLImageElement>();
@@ -399,6 +401,12 @@ export function loadProps(): Promise<void> {
       .map(loadFile),
   ).then(() => undefined);
   return loading;
+}
+
+/** Just the shops, which are all the main menu's street draws, so the menu can open first. */
+export function loadMenuProps(): Promise<void> {
+  const files = Object.keys(urls).filter((file) => /^shop\d(-tint)?\.png$/.test(file));
+  return Promise.all(files.map(loadFile)).then(() => undefined);
 }
 
 /** Load every image, the ones the default look never draws too (the Lab's galleries show them all). */

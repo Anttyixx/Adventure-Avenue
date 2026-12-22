@@ -29,7 +29,7 @@ import { h } from './ui/dom';
 import { keepName, resumeLobby, savedName } from './ui/online';
 import { clearGuest, guestInGame, loadGuest, saveGuest, setGuestInGame, type SaveInfo } from './save';
 import { freeCharacter, loadCharacters, shuffledCharacters } from './sprites';
-import { loadProps } from './props';
+import { loadMenuProps, loadProps } from './props';
 import { installVersionChip } from './ui/devmenu';
 import { IS_DEV_BUILD } from './build';
 import type { EditorOptions } from './ui/editor';
@@ -42,34 +42,57 @@ import './style.css';
 
 const app = document.getElementById('app')!;
 
+/**
+ * Settles once the board's art is here (see the bottom of this file). The menu opens before it;
+ * every other screen waits for it.
+ */
+let artReady: Promise<void> = Promise.resolve();
+
 function showStart(opts: MenuOptions = {}) {
+  // Leaving the menu waits for the art, once (a second tap meanwhile does nothing more).
+  let leaving = false;
+  const leave = (go: () => void) => {
+    if (leaving) return;
+    leaving = true;
+    void artReady.then(go);
+  };
   const close = mainMenu(
     app,
     {
       onPlay(mode) {
-        swapScreen(app, () => {
-          close();
-          showSetup(mode);
-        });
+        leave(() =>
+          swapScreen(app, () => {
+            close();
+            showSetup(mode);
+          }),
+        );
       },
       onJoin(code, name) {
-        close();
-        void joinGame(code, name || loadProfile().name || savedName() || randomName());
+        leave(() => {
+          close();
+          void joinGame(code, name || loadProfile().name || savedName() || randomName());
+        });
       },
       onContinue(save) {
-        close();
-        // Every saved game reopens as a room, so friends can join (or rejoin) before it resumes.
-        void resumeOnline(save);
+        leave(() => {
+          close();
+          // Every saved game reopens as a room, so friends can join (or rejoin) before it resumes.
+          void resumeOnline(save);
+        });
       },
       onRejoin(g) {
-        close();
-        void joinGame(g.code, g.name);
+        leave(() => {
+          close();
+          void joinGame(g.code, g.name);
+        });
       },
       onCollection() {
-        swapScreen(app, () => {
-          close();
-          showCollection();
-        });
+        leave(() =>
+          swapScreen(app, () => {
+            close();
+            showCollection();
+          }),
+        );
       },
     },
     undefined,
@@ -486,7 +509,17 @@ function route() {
   } else showStart();
 }
 
-// Characters and properties are drawn from images, so load them before the first screen.
-Promise.all([loadCharacters(), loadProps(), loadCoinArt(), loadDieArt(), liveStockSettings()])
+// The menu draws the characters, the shops and the coin, so only those load before it opens; the
+// rest of the art follows behind it. Any other first screen (a lab, the builder, going back into
+// an online game) waits for everything.
+const menuFirst =
+  !/^#(ui-lab|arcade-lab|stocks-lab|editor)/.test(location.hash) && !(guestInGame() && loadGuest());
+const menuArt = Promise.all([loadCharacters(), loadMenuProps(), loadCoinArt(), liveStockSettings()]);
+artReady = menuArt
   .catch((err) => console.error(err))
-  .finally(route);
+  .then(() => Promise.all([loadProps(), loadDieArt()]))
+  .then(
+    () => undefined,
+    (err) => console.error(err),
+  );
+void (menuFirst ? menuArt.catch(() => undefined) : artReady).then(route);
