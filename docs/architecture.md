@@ -473,6 +473,11 @@ second):
   shadow drawn into the sprite (moving them by `left` under a `drop-shadow` filter repainted
   every lane each frame, and lagged on iPads), its stones fill without a fade, and Lucky Reels reuses one set of
   symbol images per slot, animating them with transforms only.
+- **The still parts are drawn once** (`BoardView.drawBackdrop`): scaling the whole board picture
+  onto the screen is most of a frame's work, so while the camera stands still the ground, foliage
+  and board picture are kept in a screen-sized canvas and copied over; only the moving parts are
+  drawn on top. Anything new that changes the still picture must clear `backdropFor` (as
+  `renderStatic` and `updateStatic` do).
 - **Slow devices get a less sharp board** (`BoardView.watchSpeed`): if over 60% of 120 busy
   frames take longer than 28 ms, the canvas drops from 3x to 2x pixels (then to 1.5x), never
   lower, and only on sharp screens.

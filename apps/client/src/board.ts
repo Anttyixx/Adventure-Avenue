@@ -2493,10 +2493,11 @@ export class BoardView {
     // Settled after a zoom: chunks may have been dropped for memory, so top the warm-up up again.
     if (this.wasZooming && !zooming) this.scheduleWarm();
     this.wasZooming = zooming;
-    chunkBudget.left = zooming ? 0 : 1;
-    paintLiveGrass(ctx, this.G);
-    chunkBudget.left = Infinity;
-    ctx.drawImage(this.cache, 0, 0, this.ww, this.wh);
+    if (!this.drawBackdrop(ctx)) {
+      chunkBudget.left = zooming ? 0 : 1;
+      this.paintBackdrop(ctx);
+      chunkBudget.left = Infinity;
+    }
 
     const motion = !reducedMotion();
     drawPortals(ctx, this.G!, motion ? now : 0, this.portalSpots);
@@ -2520,6 +2521,74 @@ export class BoardView {
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     this.drawDie(ctx, now);
   };
+
+  /** The ground, the river and foliage, and the board picture: everything that stands still. */
+  private paintBackdrop(ctx: CanvasRenderingContext2D) {
+    paintLiveGrass(ctx, this.G!);
+    ctx.drawImage(this.cache, 0, 0, this.ww, this.wh);
+  }
+
+  /** What `paintBackdrop` drew, at the screen's own size, for as long as the camera stands still. */
+  private backdrop: HTMLCanvasElement | null = null;
+  /** The game and the camera `backdrop` was drawn for (null: it must be drawn again). */
+  private backdropFor: { G: GameState; view: DOMMatrix } | null = null;
+  private lastView: DOMMatrix | null = null;
+
+  /**
+   * Scaling the whole board picture onto the screen is most of a frame's work. While the camera
+   * stands still the result never changes, so it is kept and copied over instead. Returns false
+   * while the camera moves (or with the textured ground, which fills in over several frames):
+   * then the caller paints it.
+   */
+  private drawBackdrop(ctx: CanvasRenderingContext2D): boolean {
+    if (GROUND_SET !== 'solid') return false;
+    const { width, height } = this.canvas;
+    const view = ctx.getTransform();
+    // The furthest any point on the canvas is from where another view puts it, in canvas pixels.
+    const shift = (v: DOMMatrix) => {
+      const k = v.a / view.a;
+      const dx = v.e - view.e * k;
+      const dy = v.f - view.f * k;
+      return Math.max(
+        Math.abs(dx),
+        Math.abs(dy),
+        Math.abs(dx + width * (k - 1)),
+        Math.abs(dy + height * (k - 1)),
+      );
+    };
+    // The camera eases towards its target ever more slowly: under a hundredth of a pixel a frame
+    // is still. Once it has landed, the picture is drawn one last time, exactly in place.
+    const step = this.lastView ? shift(this.lastView) : Infinity;
+    const still = step < 0.01;
+    this.lastView = view;
+    const drift = this.backdropFor ? shift(this.backdropFor.view) : Infinity;
+    let bd = this.backdrop;
+    const fits =
+      bd?.width === width &&
+      bd.height === height &&
+      this.backdropFor?.G === this.G &&
+      drift < 0.1 &&
+      (step > 1e-4 || drift < 2e-3);
+    if (!bd || !fits) {
+      if (!still) return false;
+      bd = this.backdrop ??= document.createElement('canvas');
+      if (bd.width !== width || bd.height !== height) {
+        bd.width = width;
+        bd.height = height;
+      }
+      const c = bd.getContext('2d', { alpha: false })!;
+      c.setTransform(view);
+      c.imageSmoothingEnabled = true;
+      this.paintBackdrop(c);
+      this.backdropFor = { G: this.G!, view };
+    }
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(bd, 0, 0);
+    ctx.restore();
+    return true;
+  }
 
   private drawAmbient(ctx: CanvasRenderingContext2D, now: number) {
     const t = now / 1000;
@@ -3491,12 +3560,14 @@ export class BoardView {
     if (changed.length > Math.max(8, G.nodes.length / 3)) return this.renderStatic(this.cacheScale);
     for (const id of changed) this.looks[id] = squareLook(G, G.nodes[id]);
     repaintSquares(this.cache, this.cacheScale, G, changed);
+    this.backdropFor = null;
   }
 
   private renderStatic(scale: number) {
     const G = this.G!;
     this.dirty = false;
     this.cacheScale = scale;
+    this.backdropFor = null;
     this.looks = G.nodes.map((sq) => squareLook(G, sq));
     const cv = this.cache;
     cv.width = Math.round(this.ww * scale);
