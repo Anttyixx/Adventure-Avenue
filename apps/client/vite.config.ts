@@ -1,4 +1,5 @@
 import { execSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import sharp from 'sharp';
 import { defineConfig, type Plugin } from 'vite';
 
@@ -75,10 +76,30 @@ function webpImages(): Plugin {
   };
 }
 
+/** Writes sw.js (the service worker), with the list of this build's files filled in. Runs last. */
+function serviceWorker(): Plugin {
+  return {
+    name: 'service-worker',
+    apply: 'build',
+    generateBundle(_options, bundle) {
+      const files = Object.keys(bundle)
+        .filter((name) => name.startsWith('assets/'))
+        .map((name) => name.slice('assets/'.length));
+      const code = readFileSync(new URL('./sw.js', import.meta.url), 'utf8');
+      if (!code.includes('new Set(__FILES__)')) this.error('sw.js: no place for the file list');
+      this.emitFile({
+        type: 'asset',
+        fileName: 'sw.js',
+        source: code.replace('new Set(__FILES__)', () => `new Set(${JSON.stringify(files)})`),
+      });
+    },
+  };
+}
+
 // Relative base so the build works from any GitHub Pages sub-path (/, /dev/, ...).
 export default defineConfig({
   base: './',
   build: { outDir: 'dist', emptyOutDir: true },
   define: { __BUILD__: JSON.stringify(info) },
-  plugins: [versionFile(), webpImages()],
+  plugins: [versionFile(), webpImages(), serviceWorker()],
 });

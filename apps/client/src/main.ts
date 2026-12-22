@@ -20,6 +20,7 @@ import { checkForUpdate } from './update';
 import { installCoins } from './coins';
 import { loadCoinArt } from './icons';
 import { loadDieArt } from './dice-art';
+import { keepFiles } from './keep-files';
 import { keepViewportFull } from './viewport';
 import { installScrollFades } from './ui/scroll-fade';
 import type { GuestEvents, GuestRoom } from './net/guestroom';
@@ -523,4 +524,6 @@ artReady = menuArt
     () => undefined,
     (err) => console.error(err),
   );
+// Once the downloads are done, so keeping the files never competes with them.
+void artReady.then(keepFiles);
 void (menuFirst ? menuArt.catch(() => undefined) : artReady).then(route);

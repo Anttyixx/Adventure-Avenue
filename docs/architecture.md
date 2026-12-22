@@ -447,6 +447,12 @@ second):
   screens (labs, builder, going back into an online game) wait for everything.
 - **The fonts come with the game** (`fonts.css`, `assets/fonts`): the same files Google Fonts serves,
   preloaded in `index.html`, so the first screen doesn't wait on another site.
+- **Files are kept on the device** (`sw.js`, a service worker, started by `keep-files.ts`). GitHub
+  Pages lets browsers trust a file for only ten minutes. Everything in `assets/` has a hash of its
+  contents in its name, so a kept copy is never out of date and is used without asking. The page and
+  `version.json` are never kept, so `update.ts` still finds new builds. `vite.config.ts` fills in
+  each build's file list, which also clears out older builds' files; each deploy folder has its own
+  cache. The dev server doesn't use it.
 - **Images are only decoded at start-up.** Their pixels are read (`sourceOf`, `tintOf`) the first
   time an image is drawn recolored; images with nothing to recolor are copied straight to a
   canvas. This cut start-up work and memory (111 MB to 26 MB of heap).
