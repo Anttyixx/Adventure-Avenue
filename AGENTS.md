@@ -117,7 +117,9 @@ When the spec and the code disagree, ask the owner which is right; then fix the 
   board builder and release notes load on demand with `import()`, so never import them from code
   the menu or a game uses; art the default look doesn't draw is not downloaded at start-up
   (`LAZY_FILES` in `props.ts`); built images ship as lossless WebP (source art stays PNG); the
-  board draws 30 frames a second while nothing moves (`BoardView.pace`).
+  board draws 30 frames a second while nothing moves (`BoardView.pace`). The menu opens before the
+  rest of the art, so new art on it goes in `loadMenuProps` (`props.ts`); a change to the board's
+  still picture must clear `BoardView.backdropFor`.
 - **Scroll areas in pop-ups and the action panel fade at their top and bottom** (`ui/scroll-fade.ts`):
   give every new one the `scroll-fade` class (or add it to `SCROLLERS`), and scroll an inner part,
   never the pop-up box itself.

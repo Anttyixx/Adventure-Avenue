@@ -506,6 +506,10 @@ The scripts used to measure this are not in the repo; the method: Playwright wit
   the page when a newer build is live).
 - GitHub Actions: `ci.yml` runs lint, typecheck, tests and build on every push.
   `pages.yml` deploys `dev` to `/dev/` and `main` to the site root on the `gh-pages` branch.
+- GitHub Pages only serves files: no game server, no custom cache headers (ten minutes at most, which
+  is why the service worker exists). Online play uses PeerJS's free public servers: one introduces the
+  browsers, and shared relay (TURN) servers help when a network blocks direct connections. There is
+  no promise they stay up.
 
 ## Recipes
 

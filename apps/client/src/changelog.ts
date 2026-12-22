@@ -35,6 +35,23 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-22-quicker',
+    date: 'Dec 22, 2026',
+    title: 'Quicker to open, smoother to play',
+    features: [
+      {
+        tag: 'better',
+        title: 'The game opens much sooner',
+        text: 'The main menu shows up without waiting for all the art, and later visits use the files already on your device.',
+      },
+      {
+        tag: 'better',
+        title: 'A smoother board',
+        text: 'The board takes much less work to draw while the view stands still, which helps phones and tablets most.',
+      },
+    ],
+  },
+  {
     id: '2026-12-14-close-glow',
     date: 'Dec 14, 2026',
     title: 'Easier to close, softer glow',
