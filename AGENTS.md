@@ -18,6 +18,7 @@ online (browser to browser), with CPU players filling empty seats.
 | `docs/codemap.md`                  | Where everything lives: every file, its key functions, and a "where is X" index  |
 | `docs/design.md`                   | How to design UI: deciding where things go, and a spec for every element         |
 | `docs/spec.md`                     | The game's rules and interface in full detail (the source of truth for behavior) |
+| `docs/planned.md`                  | Ideas planned for later (not built yet): check it before adding a feature        |
 | `packages/engine/src/constants.ts` | Every balance number, each with a comment                                        |
 
 When the spec and the code disagree, ask the owner which is right; then fix the other one.
