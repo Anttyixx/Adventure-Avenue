@@ -8,6 +8,13 @@ import { BUILD, IS_DEV_BUILD, VERSION_LABEL } from '../build';
 import { clearSave, loadSave } from '../save';
 import { h } from './dom';
 import { LAB_SECTIONS } from './lab-sections';
+import {
+  plainDrawing,
+  restoreSpeedMeter,
+  setPlainDrawing,
+  speedMeterOn,
+  toggleSpeedMeter,
+} from './speed-meter';
 
 const HOLD_MS = 1500;
 /** How long the chip takes to grow into the menu (and the menu to shrink back). */
@@ -35,6 +42,7 @@ export function installVersionChip() {
   document.body.append(chip);
   document.documentElement.classList.add('has-badge');
   if (!IS_DEV_BUILD) return;
+  restoreSpeedMeter();
 
   // Hold for 1.5 seconds: the chip swells and shakes harder and harder (CSS), then grows into
   // the menu. Letting go early cancels.
@@ -107,6 +115,9 @@ function morph(wrap: HTMLElement, menu: HTMLElement, chip: HTMLElement | null, o
     () => undefined,
   );
 }
+
+const speedLabel = () => (speedMeterOn() ? 'Hide speed' : 'Show speed');
+const drawingLabel = () => `Board drawing: ${plainDrawing() ? 'Canvas' : 'Auto'}`;
 
 /** Open the dev menu, grown out of `chip` (which hides while the menu is up) when given. */
 function openDevMenu(chip: HTMLElement | null = null) {
@@ -227,6 +238,31 @@ function openDevMenu(chip: HTMLElement | null = null) {
           'Board editor',
         ),
         h('button', { class: 'btn', onclick: () => go('#arcade-lab') }, 'Arcade Lab'),
+        h(
+          'button',
+          {
+            class: `btn${speedMeterOn() ? ' on' : ''}`,
+            onclick: (e: Event) => {
+              toggleSpeedMeter();
+              const btn = e.currentTarget as HTMLElement;
+              btn.classList.toggle('on', speedMeterOn());
+              btn.textContent = speedLabel();
+            },
+          },
+          speedLabel(),
+        ),
+        h(
+          'button',
+          {
+            class: 'btn',
+            title: 'Which way the board is drawn, to compare speeds. Applies to the next game you open.',
+            onclick: (e: Event) => {
+              setPlainDrawing(!plainDrawing());
+              (e.currentTarget as HTMLElement).textContent = drawingLabel();
+            },
+          },
+          drawingLabel(),
+        ),
         h('button', { class: 'btn', onclick: () => location.reload() }, 'Reload page'),
       ),
     )),

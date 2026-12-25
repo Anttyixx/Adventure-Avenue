@@ -582,7 +582,10 @@ export function propIconURL(key: PropKey, color: string): string {
   const ck = `${key}|${color}`;
   let url = iconURLs.get(ck);
   if (!url) {
-    url = propCanvas(key, color)?.toDataURL() ?? '';
+    // Nothing to recolor: the image file itself. Writing a new one takes long enough to be felt
+    // when a pop-up opens with a dozen of them.
+    const plain = !images.has(`${key}-tint`) && urls[`${key}.png`]?.explicit ? images.get(key) : null;
+    url = plain?.src ?? propCanvas(key, color)?.toDataURL() ?? '';
     if (url) iconURLs.set(ck, url);
   }
   return url;

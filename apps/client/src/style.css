@@ -712,8 +712,16 @@ input[type='range'] {
   inset: 0;
 }
 .board-canvas {
+  position: relative;
   display: block;
   touch-action: none;
+}
+/* The board's still layer (board-gl.ts), under the canvas with everything that moves. */
+.board-back {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
 }
 .hud {
   position: absolute;
@@ -6666,6 +6674,21 @@ input[type='range'] {
     animation: none;
   }
 }
+/* The dev menu's speed readout (ui/speed-meter.ts). */
+.speed-meter {
+  position: fixed;
+  left: 50%;
+  top: 2px;
+  transform: translateX(-50%);
+  z-index: 9999;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(5, 10, 25, 0.85);
+  color: #fff;
+  font: 700 11px var(--body);
+  white-space: nowrap;
+  pointer-events: none;
+}
 .dev-wrap {
   position: fixed;
   inset: 0;
@@ -8641,23 +8664,30 @@ input[type='range'] {
   background: linear-gradient(180deg, rgba(28, 40, 74, 0.94), rgba(16, 26, 51, 0.94));
 }
 .prompt-center.show:not(.status) {
+  box-shadow:
+    0 0 0 4px rgba(0, 0, 0, 0.12),
+    0 12px 30px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+/* The glow is its own layer that only fades: animating the shadow itself would repaint the whole
+   bar every frame. */
+.prompt-center.show:not(.status)::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  box-shadow: 0 0 22px color-mix(in srgb, var(--pc, transparent) 55%, transparent);
+  opacity: 0;
+  pointer-events: none;
   animation: ab-glow 2.4s ease-in-out infinite;
 }
+.hud.grown > .prompt-center.show::after,
+.hud > .prompt-center.panel-morph::after {
+  display: none;
+}
 @keyframes ab-glow {
-  0%,
-  100% {
-    box-shadow:
-      0 0 0 4px rgba(0, 0, 0, 0.12),
-      0 12px 30px rgba(0, 0, 0, 0.35),
-      inset 0 1px 0 rgba(255, 255, 255, 0.1),
-      0 0 0 transparent;
-  }
   50% {
-    box-shadow:
-      0 0 0 4px rgba(0, 0, 0, 0.12),
-      0 12px 30px rgba(0, 0, 0, 0.35),
-      inset 0 1px 0 rgba(255, 255, 255, 0.1),
-      0 0 22px color-mix(in srgb, var(--pc, transparent) 55%, transparent);
+    opacity: 1;
   }
 }
 .prompt-center.status {
@@ -19306,4 +19336,33 @@ button.sb-slot.empty.move:focus-visible .sb-tag {
     #000 calc(100% - var(--fade-b, 0px)),
     transparent 100%
   ) !important;
+}
+
+/* ------------------------------------------------------------ always over the board
+   What floats over the live board is never see-through glass with a blur: the browser would redo
+   every one of those blurs each time the board moves, which costs phones more than drawing the
+   board. A more solid panel in the color the glass had over grass looks the same. */
+.hud .info-chip,
+.hud .info-btn,
+.hud .cards-chip,
+.hud .cards-mode-chip,
+.hud .pcard,
+.hud .toolbar .btn,
+.hud .zoom-chip,
+.hud .view-chip,
+.hud .tooltip,
+.hud .pc-glance,
+.hud > .prompt-center {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.hud .info-chip,
+.hud .cards-chip,
+.hud .pcard,
+.hud .toolbar .btn,
+.hud .zoom-chip,
+.hud .view-chip,
+.hud .tooltip,
+.hud .pc-glance {
+  --glass: rgba(31, 44, 57, 0.92);
 }

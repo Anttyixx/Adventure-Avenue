@@ -14,7 +14,7 @@ import { propCanvas, type PropKey } from './props';
 import { landscapeRandom } from './scenery';
 
 /** A piece of scenery: its picture, where it stands (center) and its size in world units. */
-interface Piece {
+export interface Piece {
   key: PropKey;
   x: number;
   y: number;
@@ -24,14 +24,19 @@ interface Piece {
 /** A river running top to bottom beside the board: its middle line is `x(y)`. */
 interface River {
   x: (y: number) => number;
+  /** Length along the middle line from y = 0 (for the ripples), and the line's average x. */
+  along: (y: number) => number;
+  middle: number;
   width: number;
 }
 
-interface Scene {
+export interface Scene {
   /** Tile centers and portal openings that scenery keeps away from. */
   clear: { x: number; y: number }[];
   river: River | null;
   chunks: Map<string, Piece[]>;
+  /** Pieces smaller than this on screen (in pixels) are not drawn. */
+  leastPixels: number;
 }
 
 const CHUNK = 800;
@@ -48,7 +53,23 @@ const MIN_PIXELS = 14;
 /** River bank (darker grass), water and highlight colors. */
 const BANK = '#7fae58';
 const WATER = '#4cb8cf';
-const SHINE = 'rgba(255,255,255,0.45)';
+const SHINE_ALPHA = 0.45;
+const SHINE = `rgba(255,255,255,${SHINE_ALPHA})`;
+/** The river's look, for the WebGL layer (`board-gl.ts`): widths in world units. */
+export const RIVER = { width: RIVER_WIDTH, bank: 9, bankColor: BANK, waterColor: WATER, shine: SHINE_ALPHA };
+/** Every picture the scenery uses. */
+export const FOLIAGE_KEYS: PropKey[] = [
+  'pond-lilies',
+  'pond-rocks',
+  'pond-reeds',
+  'park-tree',
+  'orchard-apple',
+  'scenery-shrubs',
+  'park-flowers',
+  'scenery-rocks',
+  'scenery-sapling',
+  'scenery-mushrooms',
+];
 
 const scenes = new WeakMap<GameState, Scene>();
 
@@ -70,7 +91,7 @@ function noise(x: number, y: number, salt: number) {
  * The scene for a board. `portals` are the portal openings (world points), which stick out past
  * their tiles.
  */
-function sceneFor(G: GameState, portals: { x: number; y: number }[]): Scene {
+export function sceneFor(G: GameState, portals: { x: number; y: number }[]): Scene {
   let scene = scenes.get(G);
   if (scene) return scene;
   const tiles = G.nodes.map((n) => cellCenter(G.layout, n.x, n.y));
@@ -85,19 +106,57 @@ function sceneFor(G: GameState, portals: { x: number; y: number }[]): Scene {
     const right = h % 2 === 0;
     const base = right ? Math.max(...xs) + 430 : Math.min(...xs) - 430;
     const phase = (h % 997) / 997;
-    river = {
-      width: RIVER_WIDTH,
-      // Two gentle bends of different lengths, never swinging back toward the board by more than 90.
-      x: (y) =>
-        base +
-        60 * Math.sin(y / 420 + phase * 6.28) +
-        30 * Math.sin(y / 170 + phase * 17) +
-        (right ? 30 : -30),
-    };
+    const middle = base + (right ? 30 : -30);
+    // Two gentle bends of different lengths, never swinging back toward the board by more than 90.
+    const x = (y: number) =>
+      middle + 60 * Math.sin(y / 420 + phase * 6.28) + 30 * Math.sin(y / 170 + phase * 17);
+    river = { width: RIVER_WIDTH, middle, x, along: lengthAlong(x) };
   }
-  scene = { clear, river, chunks: new Map() };
+  scene = { clear, river, chunks: new Map(), leastPixels: MIN_PIXELS };
   scenes.set(G, scene);
   return scene;
+}
+
+/** How long the line `x(y)` is between y = 0 and any y, measured in short steps and remembered. */
+function lengthAlong(x: (y: number) => number) {
+  const step = 20;
+  const sums = new Map<number, number>([[0, 0]]);
+  const at = (i: number): number => {
+    const dir = Math.sign(i);
+    let k = i;
+    while (!sums.has(k)) k -= dir;
+    let sum = sums.get(k)!;
+    for (; k !== i; k += dir) {
+      sum += dir * Math.hypot(step, x((k + dir) * step) - x(k * step));
+      sums.set(k + dir, sum);
+    }
+    return sum;
+  };
+  return (y: number) => {
+    const i = Math.floor(y / step);
+    return at(i) + (at(i + 1) - at(i)) * (y / step - i);
+  };
+}
+
+/**
+ * The scenery in the chunks around these world coordinates, back to front, so lower pieces
+ * overlap the ones behind them. `key` names the chunks; `pieces` gathers them.
+ */
+export function piecesIn(scene: Scene, left: number, top: number, right: number, bottom: number) {
+  const m = 50;
+  const x0 = Math.floor((left - m) / CHUNK),
+    x1 = Math.floor((right + m) / CHUNK);
+  const y0 = Math.floor((top - m) / CHUNK),
+    y1 = Math.floor((bottom + m) / CHUNK);
+  return {
+    key: `${x0},${y0},${x1},${y1}`,
+    pieces: () => {
+      const all: Piece[] = [];
+      for (let cy = y0; cy <= y1; cy++)
+        for (let cx = x0; cx <= x1; cx++) all.push(...chunkPieces(scene, cx, cy));
+      return all.sort((a, b) => a.y - b.y);
+    },
+  };
 }
 
 /** Plan one chunk's pieces (cached). */
@@ -255,15 +314,9 @@ export function paintFoliage(
       ctx.restore();
     }
   }
-  const pieces: Piece[] = [];
   const m = 50;
-  for (let cy = Math.floor((top - m) / CHUNK); cy <= Math.floor((bottom + m) / CHUNK); cy++)
-    for (let cx = Math.floor((left - m) / CHUNK); cx <= Math.floor((right + m) / CHUNK); cx++)
-      for (const p of chunkPieces(scene, cx, cy))
-        if (p.x > left - m && p.x < right + m && p.y > top - m && p.y < bottom + m) pieces.push(p);
-  // Back to front, so lower pieces overlap the ones behind them.
-  pieces.sort((a, b) => a.y - b.y);
-  for (const p of pieces) {
+  for (const p of piecesIn(scene, left, top, right, bottom).pieces()) {
+    if (p.x < left - m || p.x > right + m || p.y < top - m || p.y > bottom + m) continue;
     // Zoomed far out, the small pieces would be a few pixels across: leave them out (the trees
     // still show), which keeps a whole-board view from drawing hundreds of specks.
     if (p.size * scale < MIN_PIXELS) continue;

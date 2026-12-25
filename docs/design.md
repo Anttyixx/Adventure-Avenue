@@ -144,20 +144,20 @@ two options (use segmented pills), tiny ✕ glyphs as close buttons.
 
 ### 3.1 Color tokens (`:root` in `style.css`)
 
-| Token          | Value                       | Use                                                         |
-| -------------- | --------------------------- | ----------------------------------------------------------- |
-| `--navy`       | `#101a33`                   | Page background behind everything                           |
-| `--navy-2`     | `#18244a`                   | Raised dark surfaces, `<option>` backgrounds                |
-| `--glass`      | `rgba(16, 26, 51, 0.82)`    | Floating HUD panels (with `backdrop-filter: blur(8px)`)     |
-| `--glass-line` | `rgba(255, 255, 255, 0.12)` | 1px borders on glass, ghost buttons, inputs, dividers       |
-| `--text`       | `#eef2ff`                   | Main text on dark                                           |
-| `--muted`      | `#a9b4d6`                   | Labels, captions, section headings, secondary text          |
-| `--accent`     | `#ffd166`                   | Gold: selected, focus outline, important numbers, top edges |
-| `--good`       | `#7cf29a`                   | Gains, rises, "complete" (e.g. a full 4/4 count)            |
-| `--bad`        | `#ff8a8a`                   | Losses, falls, problems, delete hover                       |
-| `--radius`     | `14px`                      | Glass panels                                                |
-| `--head`       | Lilita One                  | Display font                                                |
-| `--body`       | Atkinson Hyperlegible       | Text font                                                   |
+| Token          | Value                       | Use                                                                   |
+| -------------- | --------------------------- | --------------------------------------------------------------------- |
+| `--navy`       | `#101a33`                   | Page background behind everything                                     |
+| `--navy-2`     | `#18244a`                   | Raised dark surfaces, `<option>` backgrounds                          |
+| `--glass`      | `rgba(16, 26, 51, 0.82)`    | Floating panels; over the live board `rgba(31, 44, 57, .92)`, no blur |
+| `--glass-line` | `rgba(255, 255, 255, 0.12)` | 1px borders on glass, ghost buttons, inputs, dividers                 |
+| `--text`       | `#eef2ff`                   | Main text on dark                                                     |
+| `--muted`      | `#a9b4d6`                   | Labels, captions, section headings, secondary text                    |
+| `--accent`     | `#ffd166`                   | Gold: selected, focus outline, important numbers, top edges           |
+| `--good`       | `#7cf29a`                   | Gains, rises, "complete" (e.g. a full 4/4 count)                      |
+| `--bad`        | `#ff8a8a`                   | Losses, falls, problems, delete hover                                 |
+| `--radius`     | `14px`                      | Glass panels                                                          |
+| `--head`       | Lilita One                  | Display font                                                          |
+| `--body`       | Atkinson Hyperlegible       | Text font                                                             |
 
 Use tokens, not new literal colors, for anything on the dark interface. Meaning colors:
 
@@ -195,16 +195,16 @@ h('div', { class: 'ed-dcard', style: `--dc:${district.color}` }, ...)
 
 ### 3.2 Surfaces (lighter = closer)
 
-| Surface         | Value                                                                       | Where                                         |
-| --------------- | --------------------------------------------------------------------------- | --------------------------------------------- |
-| HUD glass       | `--glass`, 1px `--glass-line`, blur 8px, shadow `0 8px 28px rgba(0,0,0,.3)` | Info chip, toolbar buttons, cards, action bar |
-| Panel / pop-up  | `rgba(16, 26, 51, 0.94-0.97)` (more opaque: for reading)                    | Side panels, pop-ups                          |
-| Inset box       | `rgba(255, 255, 255, 0.05)`; hover `0.07-0.12`                              | Cards in panels, fact boxes, list rows        |
-| Input           | `rgba(255, 255, 255, 0.08)` + `--glass-line` border                         | Text fields, selects                          |
-| Dark well       | `rgba(0, 0, 0, 0.22)` + inset 1px `--glass-line` ring                       | Stepper track                                 |
-| Backdrop        | `rgba(5, 10, 25, 0.45)`                                                     | Behind pop-ups                                |
-| Gold tint       | `rgba(255, 209, 102, 0.16)` + inset 2px gold ring                           | Selected item in a grid/list                  |
-| Good / bad tint | `rgba(124,242,154,.16)` / `rgba(255,138,138,.18)`                           | Count chips, problem rows                     |
+| Surface         | Value                                                                                                           | Where                                         |
+| --------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| HUD glass       | `--glass` (92% solid over the live board, never a blur), 1px `--glass-line`, shadow `0 8px 28px rgba(0,0,0,.3)` | Info chip, toolbar buttons, cards, action bar |
+| Panel / pop-up  | `rgba(16, 26, 51, 0.94-0.97)` (more opaque: for reading)                                                        | Side panels, pop-ups                          |
+| Inset box       | `rgba(255, 255, 255, 0.05)`; hover `0.07-0.12`                                                                  | Cards in panels, fact boxes, list rows        |
+| Input           | `rgba(255, 255, 255, 0.08)` + `--glass-line` border                                                             | Text fields, selects                          |
+| Dark well       | `rgba(0, 0, 0, 0.22)` + inset 1px `--glass-line` ring                                                           | Stepper track                                 |
+| Backdrop        | `rgba(5, 10, 25, 0.45)`                                                                                         | Behind pop-ups                                |
+| Gold tint       | `rgba(255, 209, 102, 0.16)` + inset 2px gold ring                                                               | Selected item in a grid/list                  |
+| Good / bad tint | `rgba(124,242,154,.16)` / `rgba(255,138,138,.18)`                                                               | Count chips, problem rows                     |
 
 ### 3.3 Typography
 

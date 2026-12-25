@@ -57,6 +57,7 @@ const SLOW_FRAME_MS = 28;
 const SPEED_WINDOW = 120;
 import { openingPlayerPose } from './game-opening';
 import { portalFlows, portalPartner } from './portal-links';
+import { createBoardGL, type BoardGL, type PatchPainter } from './board-gl';
 import { drawLink } from './portal-link-art';
 import { portalTravelPose } from './portal-travel';
 import { drawBalloon, drawBeam, drawPuff, drawStar, drawTaxi, drawVortex } from './travel-art';
@@ -80,6 +81,8 @@ const DIE_GAP = 62;
 // Asked several times a frame: keep the media query instead of parsing it each time.
 let motionQuery: MediaQueryList | null = null;
 const reducedMotion = () => (motionQuery ??= window.matchMedia('(prefers-reduced-motion: reduce)')).matches;
+
+const DIE_PHASES = ['rolling', 'shown', 'small', 'motel'];
 
 /** How long one ring takes to spread out from a highlighted square. */
 const RING_MS = 1400;
@@ -153,8 +156,12 @@ export class BoardView {
     return worldSize(this.G).h;
   }
 
+  /** Everything that moves, and (without `gl`) the still layer under it too. */
   canvas: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D;
+  /** The still layer (ground, scenery, board picture) on its own canvas underneath: board-gl.ts. */
+  private back: HTMLCanvasElement | null = null;
+  gl: BoardGL | null = null;
   G: GameState | null = null;
   tokens = new Map<number, Token>();
   openingActive = false;
@@ -389,14 +396,15 @@ export class BoardView {
   constructor(private host: HTMLElement) {
     this.canvas = document.createElement('canvas');
     this.canvas.className = 'board-canvas';
+    this.startGL();
     host.appendChild(this.canvas);
     this.ctx = this.canvas.getContext('2d')!;
     this.resize();
     window.addEventListener('resize', this.resize);
     // An image that wasn't loaded at start-up arrived (see props.ts): draw the board again with it.
     this.offLateProp = onLateProp(() => {
-      this.looks = [];
-      this.dirty = true;
+      this.gl?.reloadPictures();
+      this.redrawAll();
     });
     this.canvas.addEventListener('pointermove', this.pointerMove);
     this.canvas.addEventListener('pointerleave', () => {
@@ -425,8 +433,44 @@ export class BoardView {
 
   private offLateProp: () => void = () => {};
 
+  /**
+   * Put the still layer on the graphics card where the device can. If the browser takes the card
+   * away (a phone short of memory does, for apps in the background), everything is drawn on the
+   * one canvas until it comes back.
+   */
+  private startGL() {
+    const want = boardDrawing();
+    if (GROUND_SET !== 'solid' || want === 'canvas') return;
+    const back = document.createElement('canvas');
+    this.gl = createBoardGL(back, SOLID_GRASS, want === 'webgl');
+    if (!this.gl) return;
+    this.back = back;
+    back.className = 'board-back';
+    this.host.appendChild(back);
+    const changed = () => {
+      this.cacheScale = 0;
+      this.redrawAll();
+      // A frozen board draws once more, or it would stay blank behind the pop-up.
+      if (this.frozenAt) this.frozenAt = 1;
+    };
+    back.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      this.gl = null;
+      if (this.alive) changed();
+    });
+    back.addEventListener('webglcontextrestored', () => {
+      if (!this.alive) return;
+      this.gl = createBoardGL(back, SOLID_GRASS, want === 'webgl');
+      this.cache.width = this.cache.height = 0;
+      this.backdrop = this.backdropFor = null;
+      changed();
+    });
+  }
+
   destroy() {
     this.alive = false;
+    this.gl?.destroy();
+    this.back?.remove();
     this.offLateProp();
     this.stopOpening?.();
     this.gateTimers.forEach(clearTimeout);
@@ -2017,6 +2061,9 @@ export class BoardView {
     return this.frameSquares(ids).z >= this.followZoom() * 0.7;
   }
 
+  /** When the camera last eased (see `updateCamera`). */
+  private lastEase = 0;
+
   updateCamera() {
     if (this.openingActive) {
       this.camTarget = this.openingCamera();
@@ -2085,7 +2132,14 @@ export class BoardView {
       if (t === 1) this.handoff = null;
       return;
     }
-    const k = reducedMotion() ? 1 : 0.12;
+    // 12% of the way each sixtieth of a second, however many frames the device really draws, so the
+    // camera moves the same on a slow phone, a plain screen and a 120 Hz one.
+    const now = performance.now();
+    const dt = now - this.lastEase;
+    this.lastEase = now;
+    const k = reducedMotion()
+      ? 1
+      : 1 - Math.pow(0.88, (dt > 0 && dt < 500 ? Math.min(dt, 100) : 1000 / 60) / (1000 / 60));
     this.cam.x += (this.camTarget.x - this.cam.x) * k;
     this.cam.y += (this.camTarget.y - this.cam.y) * k;
     this.cam.z += (this.camTarget.z - this.cam.z) * k;
@@ -2286,6 +2340,13 @@ export class BoardView {
     this.canvas.height = Math.round((this.h + below) * this.dpr);
     this.canvas.style.width = `${this.w}px`;
     this.canvas.style.height = `${this.h + below}px`;
+    if (this.back) {
+      this.back.width = this.canvas.width;
+      this.back.height = this.canvas.height;
+      this.back.style.width = this.canvas.style.width;
+      this.back.style.height = this.canvas.style.height;
+      this.gl?.resized();
+    }
   };
 
   // ------------------------------------------------------------ ground warm-up
@@ -2304,6 +2365,9 @@ export class BoardView {
   /** Recolored images still to make ahead of time (see `tintJobs`). */
   private tints: [PropKey, string][] = [];
 
+  /** Other slow first times to get out of the way while idle (set by the host). */
+  warmUps: (() => void)[] = [];
+
   private warm = (deadline?: IdleDeadline) => {
     this.warming = false;
     const G = this.G;
@@ -2313,6 +2377,10 @@ export class BoardView {
     while (this.tints.length) {
       const [key, color] = this.tints.pop()!;
       propCanvas(key, color);
+      if (!deadline || deadline.timeRemaining() < 8) return this.scheduleWarm();
+    }
+    while (this.warmUps.length) {
+      this.warmUps.pop()!();
       if (!deadline || deadline.timeRemaining() < 8) return this.scheduleWarm();
     }
     if (GROUND_SET === 'solid') return;
@@ -2364,7 +2432,7 @@ export class BoardView {
   private busyUntil = 0;
   private lastDraw = 0;
   /** What could move between frames, as it was last frame (see `pace`). */
-  private lastScene = '';
+  private lastScene: number[] = [];
   /** Frames drawn in a row while busy, and how many of them were slow (see `watchSpeed`). */
   private busyFrames = 0;
   private slowFrames = 0;
@@ -2380,19 +2448,46 @@ export class BoardView {
    * waiting for someone to choose, so this saves a lot of battery.
    */
   private pace(now: number): boolean {
-    let scene = `${this.cam.x.toFixed(1)},${this.cam.y.toFixed(1)},${this.cam.z.toFixed(4)}|${this.fx.length}|${this.dirty}|${this.activePid}|${this.hoverPid}|${this.hoverId}|${this.glow.length}|${this.spot}|${this.walkTarget}|${this.w}x${this.h}`;
-    for (const t of this.tokens.values())
-      scene += `|${t.x.toFixed(1)},${t.y.toFixed(1)},${t.hop.toFixed(1)},${t.visible}`;
-    if (this.die) scene += `|d${this.die.phase}${this.die.count}`;
-    if (this.savedDie) scene += `|s${this.savedDie.count}`;
+    // Numbers written over last frame's in place: no text built (and thrown away) every frame.
+    const last = this.lastScene;
+    let n = 0;
+    let changed = false;
+    const see = (v: number) => {
+      if (last[n] !== v) {
+        last[n] = v;
+        changed = true;
+      }
+      n++;
+    };
+    see(Math.round(this.cam.x * 10));
+    see(Math.round(this.cam.y * 10));
+    see(Math.round(this.cam.z * 10000));
+    see(this.fx.length);
+    see(Number(this.dirty));
+    see(this.activePid);
+    see(this.hoverPid);
+    see(this.hoverId ?? -1);
+    see(this.glow.length);
+    see(this.spot);
+    see(this.walkTarget);
+    see(this.w);
+    see(this.h);
+    for (const t of this.tokens.values()) {
+      see(Math.round(t.x * 10));
+      see(Math.round(t.y * 10));
+      see(Math.round(t.hop * 10));
+      see(Number(t.visible));
+    }
+    see(this.die ? DIE_PHASES.indexOf(this.die.phase) * 100 + this.die.count : -1);
+    see(this.savedDie?.count ?? -1);
     const moving =
-      scene !== this.lastScene ||
+      changed ||
       this.fx.length > 0 ||
       this.die?.phase === 'rolling' ||
       this.dances.size > 0 ||
       this.gates.size > 0 ||
+      !!this.gl?.pending ||
       this.openingActive;
-    this.lastScene = scene;
     if (this.frozenAt) {
       // One last frame with everything where it is now, then nothing until unfrozen.
       if (this.frozenAt === 2) return false;
@@ -2493,7 +2588,18 @@ export class BoardView {
     // Settled after a zoom: chunks may have been dropped for memory, so top the warm-up up again.
     if (this.wasZooming && !zooming) this.scheduleWarm();
     this.wasZooming = zooming;
-    if (!this.drawBackdrop(ctx)) {
+    if (this.gl) {
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      ctx.restore();
+      const view = {
+        z,
+        x: (fx - this.cam.x * this.cam.z) * this.dpr,
+        y: (fy - this.cam.y * this.cam.z) * this.dpr,
+      };
+      this.gl.draw(this.G!, portalMouths(this.G!), view, this.frozenAt > 0);
+    } else if (!this.drawBackdrop(ctx)) {
       chunkBudget.left = zooming ? 0 : 1;
       this.paintBackdrop(ctx);
       chunkBudget.left = Infinity;
@@ -3559,6 +3665,11 @@ export class BoardView {
     if (!changed.length) return;
     if (changed.length > Math.max(8, G.nodes.length / 3)) return this.renderStatic(this.cacheScale);
     for (const id of changed) this.looks[id] = squareLook(G, G.nodes[id]);
+    if (this.gl)
+      return this.gl.repaintAround(
+        changed.map((id) => this.center(G.nodes[id])),
+        SQUARE_REACH,
+      );
     repaintSquares(this.cache, this.cacheScale, G, changed);
     this.backdropFor = null;
   }
@@ -3569,6 +3680,8 @@ export class BoardView {
     this.cacheScale = scale;
     this.backdropFor = null;
     this.looks = G.nodes.map((sq) => squareLook(G, sq));
+    this.portalSpots = portalGates(G);
+    if (this.gl) return this.gl.repaintAll(this.ww, this.wh, scale, patchPainter(G));
     const cv = this.cache;
     cv.width = Math.round(this.ww * scale);
     cv.height = Math.round(this.wh * scale);
@@ -3579,8 +3692,42 @@ export class BoardView {
     // Portals spin, so they're drawn every frame instead (drawPortals).
     paintBoard(ctx, G, false, true, false);
     ctx.restore();
-    this.portalSpots = portalGates(G);
   }
+}
+
+/** Where to draw the board's still layer: normally whatever suits the device (dev menu, tests). */
+function boardDrawing(): 'auto' | 'canvas' | 'webgl' {
+  try {
+    const set = localStorage.getItem('aa-board-drawing');
+    return set === 'canvas' || set === 'webgl' ? set : 'auto';
+  } catch {
+    return 'auto';
+  }
+}
+
+/** Paints one patch of the board picture for the WebGL layer: the same picture `renderStatic` draws. */
+function patchPainter(G: GameState): PatchPainter {
+  const roads = roadPieces(G);
+  return (ctx, _scale, left, top, size) => {
+    // Roads and their verge reach further than the squares (`drawParkGround`).
+    const near = (x: number, y: number, reach: number) =>
+      x + reach > left && x - reach < left + size && y + reach > top && y - reach < top + size;
+    const squares = G.nodes.filter((sq) => {
+      const c = squareCenter(sq, G.layout);
+      return near(c.x, c.y, SQUARE_REACH);
+    });
+    const road = roads.some(
+      ({ from: a, to: b }) =>
+        Math.max(a.x, b.x) + 70 > left &&
+        Math.min(a.x, b.x) - 70 < left + size &&
+        Math.max(a.y, b.y) + 70 > top &&
+        Math.min(a.y, b.y) - 70 < top + size,
+    );
+    if (!squares.length && !road) return false;
+    drawScenery(ctx, G, true);
+    for (const sq of squares) drawSquareClean(ctx, G, sq);
+    return true;
+  };
 }
 
 /**
@@ -4121,6 +4268,16 @@ function paintSolidGrass(
 
 const portalOpenings = new WeakMap<GameState, { x: number; y: number }[]>();
 
+/** The board's portal openings (world points), which scenery keeps away from. */
+function portalMouths(G: GameState) {
+  let portals = portalOpenings.get(G);
+  if (!portals) {
+    portals = portalGates(G).map((g) => portalPoint(G, G.nodes[g.node], g.side));
+    portalOpenings.set(G, portals);
+  }
+  return portals;
+}
+
 /** The river and foliage around the board (`foliage.ts`), clear of tiles and portal openings. */
 function paintSceneryOnGrass(
   ctx: CanvasRenderingContext2D,
@@ -4130,11 +4287,7 @@ function paintSceneryOnGrass(
   right: number,
   bottom: number,
 ) {
-  let portals = portalOpenings.get(G);
-  if (!portals) {
-    portals = portalGates(G).map((g) => portalPoint(G, G.nodes[g.node], g.side));
-    portalOpenings.set(G, portals);
-  }
+  const portals = portalMouths(G);
   const t = ctx.getTransform();
   ctx.save();
   paintFoliage(ctx, G, portals, left, top, right, bottom, Math.hypot(t.a, t.b));

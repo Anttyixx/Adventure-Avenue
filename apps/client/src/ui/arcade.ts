@@ -55,6 +55,13 @@ const ABOUT: Record<ArcadeGame, string> = {
 function arcadeURL(name: ArcadeSprite, color = '#3e7bfa'): string {
   return ARCADE_ART_SET === 'painted' ? propIconURL(`arcade-${name}`, color) : '';
 }
+/** The three treasure chests' colors, left to right. */
+const CHEST_COLORS = ['#3e7bfa', '#35b779', '#a05bea'];
+/** Recolored pictures an arcade game opens with, for the board to make ready while it is idle. */
+export const arcadeWarmUps = (): (() => void)[] =>
+  (['chest-closed', 'chest-open'] as const).flatMap((name) =>
+    CHEST_COLORS.map((color) => () => void arcadeURL(name, color)),
+  );
 function arcadeImage(name: ArcadeSprite, className = '') {
   return h('img', { src: arcadeURL(name), alt: '', class: `arcade-art ${className}`, draggable: false });
 }
@@ -1109,14 +1116,14 @@ export class ArcadeStage {
           arcadeURL('chest-closed')
             ? h('img', {
                 class: 'chest-sprite closed',
-                src: arcadeURL('chest-closed', ['#3e7bfa', '#35b779', '#a05bea'][i]),
+                src: arcadeURL('chest-closed', CHEST_COLORS[i]),
                 alt: '',
               })
             : null,
           arcadeURL('chest-open')
             ? h('img', {
                 class: 'chest-sprite opened',
-                src: arcadeURL('chest-open', ['#3e7bfa', '#35b779', '#a05bea'][i]),
+                src: arcadeURL('chest-open', CHEST_COLORS[i]),
                 alt: '',
               })
             : null,

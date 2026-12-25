@@ -34,7 +34,7 @@ import { SUIT_CHARS } from './icons';
 import { FAST_CPU_SPEED, TIMING as T } from './timing';
 import { fmt, h } from './ui/dom';
 import { VentureView } from './ui/games';
-import { ArcadeStage, type ArcadeGame } from './ui/arcade';
+import { ArcadeStage, arcadeWarmUps, type ArcadeGame } from './ui/arcade';
 import { Hud, type PromptButton } from './ui/hud';
 import { buildPrompt, districtStockModal, stockModal } from './ui/modals';
 import { guideModal } from './ui/guide';
@@ -194,6 +194,7 @@ export class HotSeat implements GameIO {
     const boardHost = h('div', { class: 'board-host' });
     this.root.append(boardHost);
     this.board = new BoardView(boardHost);
+    this.board.warmUps = arcadeWarmUps();
     this.board.onGate = (opening) => sound.play(opening ? 'shutterUp' : 'shutterDown');
     this.hud = new Hud(this.root, this.board, {
       onToggleFast: () => this.toggleFast(),
