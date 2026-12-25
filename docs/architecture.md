@@ -485,11 +485,28 @@ second):
   shadow drawn into the sprite (moving them by `left` under a `drop-shadow` filter repainted
   every lane each frame, and lagged on iPads), its stones fill without a fade, and Lucky Reels reuses one set of
   symbol images per slot, animating them with transforms only.
-- **The still parts are drawn once** (`BoardView.drawBackdrop`): scaling the whole board picture
-  onto the screen is most of a frame's work, so while the camera stands still the ground, foliage
-  and board picture are kept in a screen-sized canvas and copied over; only the moving parts are
-  drawn on top. Anything new that changes the still picture must clear `backdropFor` (as
-  `renderStatic` and `updateStatic` do).
+- **The board is two layers** (`board-gl.ts`). The still layer (grass, river, foliage, board picture)
+  is drawn by the graphics card (WebGL 2) on its own canvas (`.board-back`); everything that moves is
+  on the ordinary canvas above it (`BoardView.ctx`), which is see-through. While the camera is still
+  the lower layer isn't drawn at all; while it moves, pictures already on the card are only put
+  somewhere else. The board picture is kept in 256-unit patches: a square that changed repaints only
+  its patches (`repaintAround`), and a sharper board fills in a few patches a frame
+  (`repaintAll`, `BUDGET_MS`) instead of stopping the game. If the browser takes the card away
+  (`webglcontextlost`), the plain canvas takes over until it is back.
+- **Without a graphics card** (no WebGL 2, or one imitated by the processor: `createBoardGL` returns
+  null) one canvas draws everything. `drawBackdrop` then keeps the still parts in a screen-sized
+  picture while the camera stands still. Anything new that changes the still picture must clear
+  `backdropFor` and tell `gl` (as `renderStatic` and `updateStatic` do).
+- **The camera moves by time, not by frame** (`updateCamera`): the same speed at 30, 60 or 120 frames
+  a second. Do the same for any new easing.
+- **No live blurs over the board**: a `backdrop-filter` over the board is redone every time the board
+  moves. HUD panels are nearly solid instead (end of `style.css`); only pop-ups over a frozen
+  board blur. Endless animations change only `transform` and `opacity`.
+- **Art in pop-ups**: `propIconURL` gives the image file itself when there is nothing to recolor.
+  Recolored art a pop-up opens with is made while idle (`BoardView.warmUps`).
+- **Measuring on a real device**: the dev menu's **Show speed** puts frames a second on the screen
+  (`ui/speed-meter.ts`), and **Board drawing** switches the graphics card off to compare
+  (`localStorage['aa-board-drawing']`: `canvas` or `webgl`, the latter also where it would be slow).
 - **Slow devices get a less sharp board** (`BoardView.watchSpeed`): if over 60% of 120 busy
   frames take longer than 28 ms, the canvas drops from 3x to 2x pixels (then to 1.5x), never
   lower, and only on sharp screens.

@@ -119,7 +119,9 @@ When the spec and the code disagree, ask the owner which is right; then fix the 
   (`LAZY_FILES` in `props.ts`); built images ship as lossless WebP (source art stays PNG); the
   board draws 30 frames a second while nothing moves (`BoardView.pace`). The menu opens before the
   rest of the art, so new art on it goes in `loadMenuProps` (`props.ts`); a change to the board's
-  still picture must clear `BoardView.backdropFor`.
+  still picture must clear `BoardView.backdropFor` and repaint `BoardView.gl` (the still layer,
+  `board-gl.ts`, drawn by the graphics card under the canvas with everything that moves). Never put
+  a `backdrop-filter` over the live board, and move things by time, not by frame.
 - **Scroll areas in pop-ups and the action panel fade at their top and bottom** (`ui/scroll-fade.ts`):
   give every new one the `scroll-fade` class (or add it to `SCROLLERS`), and scroll an inner part,
   never the pop-up box itself.

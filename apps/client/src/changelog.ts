@@ -35,6 +35,24 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-25-smooth',
+    date: 'Dec 25, 2026',
+    title: 'A much lighter board',
+    features: [
+      {
+        tag: 'better',
+        title: 'Smoother moving and zooming',
+        text: 'The graphics card now draws the board, and only the parts that change are painted again.',
+      },
+      {
+        tag: 'better',
+        title: 'The same camera on every device',
+        text: 'The camera moves at the same speed on slow phones, regular screens and fast 120 Hz ones.',
+      },
+    ],
+    extras: ['Arcade games open faster', 'Panels over the board take less work to draw'],
+  },
+  {
     id: '2026-12-22-quicker',
     date: 'Dec 22, 2026',
     title: 'Quicker to open, smoother to play',
